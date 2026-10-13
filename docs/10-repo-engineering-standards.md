@@ -19,7 +19,7 @@
 
 ## 1. Repository layout
 
-```
+```text
 .
 ├── android/                 # Gradle project (doc 08)
 ├── ios/                     # XcodeGen project (doc 09)
@@ -131,7 +131,7 @@ Use `docs/adr/NNNN-title.md` (MADR format: context, decision, consequences, stat
 
 ## 9. CODEOWNERS
 
-```
+```text
 *              @vanowarna
 /docs/07-*     @vanowarna
 /.github/      @vanowarna

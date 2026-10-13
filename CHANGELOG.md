@@ -5,5 +5,6 @@ All notable changes to this project are documented here. The format is based on 
 ## [Unreleased]
 
 ### Added
+
 - Design documentation set (docs 00–21), ADR-0001, agent handbook.
 - Phase 0: licence, community files, GitHub templates, docs/hygiene/security workflows.

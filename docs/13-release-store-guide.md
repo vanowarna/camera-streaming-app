@@ -37,6 +37,7 @@
 
 Requirements: 100% FOSS dependencies (✅ by D-34), source-built, no proprietary blobs, no tracking. Anti-features: none expected.
 Steps:
+
 1. Add Fastlane-format metadata to the repo: `fastlane/metadata/android/en-US/{title.txt, short_description.txt, full_description.txt, images/icon.png, images/phoneScreenshots/*.png, changelogs/<versionCode>.txt}`. F-Droid reads this automatically.
 2. Make builds reproducible (no timestamps in the APK, a fixed JDK, `android.enableR8.fullMode` kept deterministic) [VERIFY with F-Droid's reproducible-builds docs].
 3. Open a merge request on `gitlab.com/fdroid/fdroiddata` adding `metadata/io.github.vanowarna.afterlens.yml` (the template is created by an agent task), or file a Request For Packaging issue.

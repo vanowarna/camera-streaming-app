@@ -29,7 +29,7 @@
 
 ## Repo map (target layout; parts appear as phases complete)
 
-```
+```text
 android/   Gradle project: app, core/*, feature/*        (from P1)
 ios/       XcodeGen project + Swift packages              (from P11)
 docs/      design docs 00–20, adr/, agents/, reports/

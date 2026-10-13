@@ -1,0 +1,15 @@
+# markdownlint configuration (docs.yml workflow)
+config:
+  default: true
+  MD013: false          # line length: long table rows and prose are fine
+  MD024:
+    siblings_only: true # repeated headings allowed in different sections
+  MD033: false          # inline HTML allowed (e.g. <img> examples)
+  MD036: false          # emphasis used as small headings in templates
+  MD041: false          # first line need not be a top-level heading
+  MD060: false          # table column style: compact tables are fine
+globs:
+  - "**/*.md"
+ignores:
+  - "**/node_modules/**"
+  - "**/build/**"

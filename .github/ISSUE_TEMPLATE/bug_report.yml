@@ -1,0 +1,51 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: ["type:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! **Security problems must not be reported here.** See SECURITY.md.
+  - type: input
+    id: app-version
+    attributes:
+      label: Afterlens version
+      description: Settings → About (or the APK/release name)
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone model and OS version
+      placeholder: "Samsung Galaxy S21, Android 15 (One UI 7)"
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Viewer / client app
+      description: What are you using to watch the stream?
+      placeholder: "VLC 3.0.21 on Windows 11 / Frigate 0.16 / Home Assistant"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start streaming
+        2. Turn the screen off
+        3. After 20 minutes the stream stops
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics / logs
+      description: Attach the in-app diagnostics export (it contains no passwords) or paste relevant output (e.g. ffprobe).
+      render: text

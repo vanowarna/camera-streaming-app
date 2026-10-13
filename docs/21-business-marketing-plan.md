@@ -90,6 +90,7 @@ Spending order of the first revenue: 1) Apple fee, 2) Google fee, 3) a used iPho
 ### 5.3 Permanent search traffic
 
 Turn the client recipes (doc 04) into one page each on a GitHub Pages site:
+
 - "Use an old Android phone as a Frigate camera"
 - "iPhone as an RTSP camera for Home Assistant"
 - "Phone as an OBS webcam without DroidCam"

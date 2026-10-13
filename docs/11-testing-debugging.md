@@ -36,6 +36,7 @@ tools/conformance/run.sh rtsp://cam:PASS@192.168.1.50:8554/live
 ```
 
 Checks:
+
 1. `ffprobe -rtsp_transport tcp` → codec, width, height, avg fps within ±5%.
 2. The same with `udp`.
 3. No credentials → 401; wrong password → 401.

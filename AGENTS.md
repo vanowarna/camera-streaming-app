@@ -31,7 +31,7 @@ If the owner's request isn't a backlog task, say so, then do it the same way (br
 
 ## 2. Task workflow
 
-```
+```text
 git switch develop && git pull origin develop
 git switch -c phase/p2-streaming-core   # once per phase
 # implement in small commits (git commit -s)

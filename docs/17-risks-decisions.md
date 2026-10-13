@@ -7,6 +7,7 @@
 | Version | 1.0.0 |
 
 ## Decisions
+
 This document *is* the decision log. ADRs live in `docs/adr/`.
 
 ## 1. Phase 1 questions: resolved (owner delegated, 2026-10-13)
