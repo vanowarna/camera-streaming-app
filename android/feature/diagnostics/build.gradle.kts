@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "io.github.vanowarna.afterlens.feature.diagnostics"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

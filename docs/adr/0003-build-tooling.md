@@ -12,7 +12,7 @@ Agents develop Afterlens in a sandbox that cannot reach `dl.google.com` (Android
 
 | Topic | Decision | Revisit |
 |---|---|---|
-| Versions | AGP **9.3.2**, Gradle **9.7.1** (checksum-pinned wrapper), Kotlin **2.4.10**, compileSdk/targetSdk **36**, minSdk **26**. These were checked against projects building in CI on 2026-10-13 (RootEncoder, RTSP-Server, Now in Android). | Dependabot |
+| Versions | AGP **9.3.2**, Gradle **9.7.1** (checksum-pinned wrapper), Kotlin **2.4.10**, **compileSdk 37** (required by RTSP-Server 1.4.3's AAR metadata, found in P2 CI), **targetSdk 36**, minSdk **26**. These were checked against projects building in CI on 2026-10-13 (RootEncoder, RTSP-Server, Now in Android). | Dependabot |
 | Kotlin on Android | AGP 9 **built-in Kotlin**: Android modules do not apply `org.jetbrains.kotlin.android`; `kotlin-jvm` (apply false) pins the Kotlin Gradle Plugin version. | — |
 | JDK | Java 17 target via `compileOptions` + `compilerOptions.jvmTarget`, **no toolchains** (no JDK downloads needed; CI installs JDK 17). | — |
 | Dependency injection | **Manual DI** (constructor injection + one small app container), no Hilt/KSP for now. D-32 is deferred. | When there are more than ~10 injectable services (P5–P7) |

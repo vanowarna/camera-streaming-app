@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "io.github.vanowarna.afterlens"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.vanowarna.afterlens"

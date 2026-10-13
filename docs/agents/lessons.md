@@ -76,3 +76,10 @@ Template:
 ## L-010 Testing RTSP tooling locally (2026-10-13, P2)
 
 - `ffmpeg` is installed. A full RTSP server (MediaMTX) can be built from the Go proxy: copy the module from `~/go/pkg/mod/github.com/bluenviron/mediamtx@v1.15.3`, add `internal/core/VERSION` and an empty `internal/servers/hls/hls.min.js`, then `go build`. Publish a test stream with `ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=15 -c:v libx264 -f rtsp rtsp://127.0.0.1:18554/live`, then run `tools/conformance/check-stream.sh` against it.
+
+## L-011 Libraries can force a higher compileSdk (2026-10-13, P2)
+
+- **Symptom:** CI `checkDebugAarMetadata` failed: "Dependency 'com.github.pedroSG94:RTSP-Server:1.4.3' requires … compile against version 37".
+- **Cause:** The library's AAR metadata sets a minimum compileSdk. Our local checks can't see this (no Android build locally).
+- **Fix:** compileSdk 37 in all Android modules; targetSdk stays 36 (independent setting).
+- **Prevent:** When adding an Android library, check its `compileSdk` in its build file (we can `git clone` it) before pushing.

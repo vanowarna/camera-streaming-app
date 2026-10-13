@@ -11,7 +11,7 @@
 | ID | Decision |
 |---|---|
 | D-29 | Kotlin 2.x, JDK 17 toolchain, Gradle Kotlin DSL, version catalog (`gradle/libs.versions.toml`). |
-| D-30 | **minSdk 26, targetSdk 36, compileSdk 36.** |
+| D-30 | **minSdk 26, targetSdk 36, compileSdk 37** (compileSdk raised in P2: RTSP-Server 1.4.3 requires it; targetSdk, i.e. runtime behaviour, stays 36). |
 | D-31 | UI: Jetpack Compose + Material 3 with a custom dark theme. Single Activity. Navigation Compose. |
 | D-32 | DI: Hilt (**deferred by ADR-0003: manual DI until P5–P7**). Async: coroutines + Flow. Persistence: DataStore. |
 | D-33 | Streaming: RootEncoder `library` + `RTSP-Server` from JitPack, versions pinned. |
