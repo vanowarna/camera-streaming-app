@@ -26,6 +26,14 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Free disk space for the emulator
+        # The emulator needs ~7 GB for its data partition; the runner image ships large toolchains
+        # we never use (.NET, Haskell, Swift, Boost, Android NDK). See lessons L-012.
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /usr/local/share/boost /usr/local/lib/android/sdk/ndk
+          df -h /
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -50,6 +58,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          disk-size: 4096M
           # Each script line runs in its own shell, so the steps live in one line.
           script: tools/conformance/emulator-smoke.sh android/app/build/outputs/apk/debug/app-debug.apk && cd android && ./gradlew :app:connectedDebugAndroidTest --stacktrace
       - name: Upload logs and test reports

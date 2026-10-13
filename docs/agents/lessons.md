@@ -83,3 +83,10 @@ Template:
 - **Cause:** The library's AAR metadata sets a minimum compileSdk. Our local checks can't see this (no Android build locally).
 - **Fix:** compileSdk 37 in all Android modules; targetSdk stays 36 (independent setting).
 - **Prevent:** When adding an Android library, check its `compileSdk` in its build file (we can `git clone` it) before pushing.
+
+## L-012 GitHub runner disk too small for the default emulator (2026-10-13, P2)
+
+- **Symptom:** android-conformance timed out with `adb: device 'emulator-5554' not found`. Earlier in the log: `FATAL | Not enough space to create userdata partition. Available: 6649 MB, need 7372 MB`.
+- **Cause:** `ubuntu-24.04` runners have little free disk after Gradle caches + system image.
+- **Fix:** Delete unused preinstalled toolchains (.NET, GHC, Swift, Boost, NDK) and set `disk-size: 4096M` on the emulator runner.
+- **Prevent:** When an emulator "never boots", search the log for `FATAL` around "Launch Emulator" first. The boot-poll lines hide it (filter them out).
