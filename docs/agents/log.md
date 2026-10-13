@@ -69,3 +69,9 @@ Entry template:
 - **Verified:** Locally: Spotless clean; 13 JVM unit tests pass (7 model, 6 logger/redaction). Android build: see CI on the PR.
 - **Decisions:** D-80, ADR-0003. Lessons L-005..L-008.
 - **Open / next:** Get the P1 CI green; merge P0 then P1; then start P2 with the RTSP-Server spike (findings so far: Basic auth only, binds 0.0.0.0, shared session state; see ADR-0002 in P2).
+
+## 2026-10-13 — fix — Build outputs leaked into `develop`
+
+- **What happened:** P0 fix commit 41c1ce2 included 209 `android/core/*/build/` files (fallout from the stash mix-up, L-005), and the P0 squash merge carried them into `develop`.
+- **Fix:** The P1 branch deletes them and adds a root `.gitignore` for build outputs, caches and signing material; merging P1 cleans `develop`.
+- **Prevent:** The root `.gitignore`; check `git diff --stat` for `/build/` before every push.
