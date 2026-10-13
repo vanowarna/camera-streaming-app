@@ -14,7 +14,7 @@ ANDROID="$REPO/android"
 WORK="${LOCAL_CHECK_DIR:-${TMPDIR:-/tmp}/afterlens-local-check}"
 GRADLE="${GRADLE:-gradle}"
 # Pure JVM modules (no Android plugin). Keep in sync with android/settings.gradle.kts.
-JVM_MODULES="${JVM_MODULES:-core:model core:common core:stream-logic}"
+JVM_MODULES="${JVM_MODULES:-core:model core:common core:stream}"
 
 mkdir -p "$WORK"
 modules_kts=""

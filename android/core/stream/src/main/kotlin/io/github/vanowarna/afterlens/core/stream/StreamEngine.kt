@@ -1,0 +1,34 @@
+package io.github.vanowarna.afterlens.core.stream
+
+import io.github.vanowarna.afterlens.core.model.StreamConfig
+
+/** Things the engine reports after it has started. */
+sealed interface EngineEvent {
+    data class ClientConnected(val address: String) : EngineEvent
+    data class ClientDisconnected(val address: String) : EngineEvent
+    data class Failed(val error: StreamError) : EngineEvent
+}
+
+sealed interface StartResult {
+    data class Started(val endpoints: List<String>) : StartResult
+    data class Failed(val error: StreamError) : StartResult
+}
+
+/**
+ * The capture → encode → serve pipeline behind one interface (ADR-0002). The Android
+ * implementation (`RtspStreamEngine` in `:core:server`) wraps RootEncoder + RTSP-Server;
+ * tests use a fake.
+ *
+ * Calls come only from [StreamController]'s single worker, never concurrently.
+ */
+interface StreamEngine {
+    /** Starts streaming. May block (encoder and socket setup). Events go to [onEvent]. */
+    fun start(
+        config: StreamConfig,
+        source: VideoSourceKind,
+        onEvent: (EngineEvent) -> Unit
+    ): StartResult
+
+    /** Stops streaming and releases the camera, encoder and sockets. Safe to call twice. */
+    fun stop()
+}

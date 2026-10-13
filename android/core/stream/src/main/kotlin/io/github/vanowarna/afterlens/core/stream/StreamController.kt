@@ -1,0 +1,148 @@
+package io.github.vanowarna.afterlens.core.stream
+
+import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.model.StreamConfig
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * Owns the stream state (doc 03 §4–5). All commands and engine events are queued and handled
+ * one at a time on [worker], so only this class ever changes [state].
+ *
+ * @param worker a single-threaded dispatcher; [StreamEngine.start] may block on it.
+ */
+class StreamController(
+    private val engine: StreamEngine,
+    scope: CoroutineScope,
+    worker: CoroutineDispatcher,
+    private val clock: () -> Long = System::currentTimeMillis
+) {
+    private val _state = MutableStateFlow<StreamState>(StreamState.Idle)
+    val state: StateFlow<StreamState> = _state.asStateFlow()
+
+    private val inbox = Channel<Message>(Channel.UNLIMITED)
+
+    init {
+        scope.launch(worker) {
+            for (message in inbox) handle(message)
+        }
+    }
+
+    fun start(config: StreamConfig, source: VideoSourceKind) {
+        inbox.trySend(Message.Start(config, source))
+    }
+
+    fun stop() {
+        inbox.trySend(Message.Stop)
+    }
+
+    private fun handle(message: Message) {
+        when (message) {
+            is Message.Start -> onStart(message.config, message.source)
+            Message.Stop -> onStop()
+            is Message.Engine -> onEngineEvent(message.event)
+        }
+    }
+
+    private fun onStart(config: StreamConfig, source: VideoSourceKind) {
+        val current = _state.value
+        if (current !is StreamState.Idle && current !is StreamState.Error) {
+            Logger.w(TAG, "Start ignored in state ${current::class.simpleName}")
+            return
+        }
+        val problems = config.validate()
+        if (problems.isNotEmpty()) {
+            transition(
+                StreamState.Error(StreamError(StreamErrorCode.CONFIG_INVALID, problems.toString()))
+            )
+            return
+        }
+        transition(StreamState.Starting(config, source))
+        val result = try {
+            engine.start(config, source) { event -> inbox.trySend(Message.Engine(event)) }
+        } catch (e: Exception) {
+            Logger.e(TAG, "Engine start threw", e)
+            StartResult.Failed(StreamError(StreamErrorCode.UNKNOWN, e.message.orEmpty()))
+        }
+        when (result) {
+            is StartResult.Started -> transition(
+                StreamState.Live(
+                    config = config,
+                    source = source,
+                    endpoints = result.endpoints,
+                    clients = emptyList(),
+                    startedAtMillis = clock()
+                )
+            )
+
+            is StartResult.Failed -> {
+                engine.stop()
+                transition(StreamState.Error(result.error))
+            }
+        }
+    }
+
+    private fun onStop() {
+        when (_state.value) {
+            StreamState.Idle, StreamState.Stopping -> return
+
+            is StreamState.Error -> transition(StreamState.Idle)
+
+            is StreamState.Starting, is StreamState.Live -> {
+                transition(StreamState.Stopping)
+                engine.stop()
+                transition(StreamState.Idle)
+            }
+        }
+    }
+
+    private fun onEngineEvent(event: EngineEvent) {
+        val live = _state.value as? StreamState.Live ?: return
+        when (event) {
+            is EngineEvent.ClientConnected -> transition(
+                live.copy(clients = live.clients + ClientInfo(event.address, clock()))
+            )
+
+            is EngineEvent.ClientDisconnected -> {
+                val index = live.clients.indexOfFirst { it.address == event.address }
+                if (index >= 0) {
+                    transition(
+                        live.copy(
+                            clients = live.clients.filterIndexed { i, _ ->
+                                i != index
+                            }
+                        )
+                    )
+                }
+            }
+
+            is EngineEvent.Failed -> {
+                engine.stop()
+                transition(StreamState.Error(event.error))
+            }
+        }
+    }
+
+    private fun transition(next: StreamState) {
+        val previous = _state.value
+        _state.value = next
+        if (previous::class != next::class) {
+            Logger.i(TAG, "${previous::class.simpleName} -> ${next::class.simpleName}")
+        }
+    }
+
+    private sealed interface Message {
+        data class Start(val config: StreamConfig, val source: VideoSourceKind) : Message
+        data object Stop : Message
+        data class Engine(val event: EngineEvent) : Message
+    }
+
+    private companion object {
+        const val TAG = "StreamController"
+    }
+}

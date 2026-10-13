@@ -1,0 +1,199 @@
+package io.github.vanowarna.afterlens.core.stream
+
+import io.github.vanowarna.afterlens.core.model.QualityPreset
+import io.github.vanowarna.afterlens.core.model.ServerConfig
+import io.github.vanowarna.afterlens.core.model.StreamConfig
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class StreamControllerTest {
+
+    private val config = StreamConfig(video = QualityPreset.LOW.video)
+
+    private class FakeEngine(var nextResult: StartResult = StartResult.Started(listOf(URL))) :
+        StreamEngine {
+        var startCalls = 0
+        var stopCalls = 0
+        var onEvent: ((EngineEvent) -> Unit)? = null
+        var throwOnStart: Exception? = null
+
+        override fun start(
+            config: StreamConfig,
+            source: VideoSourceKind,
+            onEvent: (EngineEvent) -> Unit
+        ): StartResult {
+            startCalls++
+            this.onEvent = onEvent
+            throwOnStart?.let { throw it }
+            return nextResult
+        }
+
+        override fun stop() {
+            stopCalls++
+        }
+    }
+
+    private fun TestScope.controller(engine: StreamEngine) = StreamController(
+        engine = engine,
+        scope = backgroundScope,
+        worker = StandardTestDispatcher(testScheduler),
+        clock = { 1_000L }
+    )
+
+    @Test
+    fun startsInIdle() = runTest {
+        assertEquals(StreamState.Idle, controller(FakeEngine()).state.value)
+    }
+
+    @Test
+    fun successfulStartGoesLiveWithEndpoints() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        val state = controller.state.value as StreamState.Live
+        assertEquals(listOf(URL), state.endpoints)
+        assertEquals(VideoSourceKind.SYNTHETIC, state.source)
+        assertEquals(1_000L, state.startedAtMillis)
+        assertEquals(1, engine.startCalls)
+    }
+
+    @Test
+    fun failedStartGoesToErrorAndReleasesEngine() = runTest {
+        val error = StreamError(StreamErrorCode.NET_PORT_IN_USE, "8554")
+        val engine = FakeEngine(StartResult.Failed(error))
+        val controller = controller(engine)
+
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        assertEquals(StreamState.Error(error), controller.state.value)
+        assertEquals(1, engine.stopCalls)
+    }
+
+    @Test
+    fun engineExceptionBecomesUnknownError() = runTest {
+        val engine = FakeEngine().apply { throwOnStart = IllegalStateException("boom") }
+        val controller = controller(engine)
+
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        val state = controller.state.value as StreamState.Error
+        assertEquals(StreamErrorCode.UNKNOWN, state.error.code)
+    }
+
+    @Test
+    fun invalidConfigNeverReachesEngine() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+
+        controller.start(
+            config.copy(server = ServerConfig(rtspPort = 80)),
+            VideoSourceKind.SYNTHETIC
+        )
+        runCurrent()
+
+        val state = controller.state.value as StreamState.Error
+        assertEquals(StreamErrorCode.CONFIG_INVALID, state.error.code)
+        assertEquals(0, engine.startCalls)
+    }
+
+    @Test
+    fun stopFromLiveReturnsToIdle() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        controller.stop()
+        runCurrent()
+
+        assertEquals(StreamState.Idle, controller.state.value)
+        assertEquals(1, engine.stopCalls)
+    }
+
+    @Test
+    fun secondStartWhileLiveIsIgnored() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        assertEquals(1, engine.startCalls)
+        assertTrue(controller.state.value is StreamState.Live)
+    }
+
+    @Test
+    fun stopFromErrorClearsError() = runTest {
+        val controller =
+            controller(FakeEngine(StartResult.Failed(StreamError(StreamErrorCode.UNKNOWN))))
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        controller.stop()
+        runCurrent()
+
+        assertEquals(StreamState.Idle, controller.state.value)
+    }
+
+    @Test
+    fun clientsAreTrackedWhileLive() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        engine.onEvent!!(EngineEvent.ClientConnected("192.168.1.20"))
+        engine.onEvent!!(EngineEvent.ClientConnected("192.168.1.21"))
+        engine.onEvent!!(EngineEvent.ClientDisconnected("192.168.1.20"))
+        runCurrent()
+
+        val live = controller.state.value as StreamState.Live
+        assertEquals(listOf("192.168.1.21"), live.clients.map { it.address })
+    }
+
+    @Test
+    fun engineFailureWhileLiveGoesToError() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        val error = StreamError(StreamErrorCode.SERVER_FAILED, "socket closed")
+        engine.onEvent!!(EngineEvent.Failed(error))
+        runCurrent()
+
+        assertEquals(StreamState.Error(error), controller.state.value)
+        assertEquals(1, engine.stopCalls)
+    }
+
+    @Test
+    fun canRestartAfterError() = runTest {
+        val engine = FakeEngine(StartResult.Failed(StreamError(StreamErrorCode.UNKNOWN)))
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        engine.nextResult = StartResult.Started(listOf(URL))
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        assertTrue(controller.state.value is StreamState.Live)
+        assertEquals(2, engine.startCalls)
+    }
+
+    private companion object {
+        const val URL = "rtsp://192.168.1.50:8554/live"
+    }
+}
