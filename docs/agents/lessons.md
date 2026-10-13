@@ -90,3 +90,9 @@ Template:
 - **Cause:** `ubuntu-24.04` runners have little free disk after Gradle caches + system image.
 - **Fix:** Delete unused preinstalled toolchains (.NET, GHC, Swift, Boost, NDK) and set `disk-size: 4096M` on the emulator runner.
 - **Prevent:** When an emulator "never boots", search the log for `FATAL` around "Launch Emulator" first. The boot-poll lines hide it (filter them out).
+
+## L-013 Clean up APKs between emulator test steps (2026-10-13, P2)
+
+- **Symptom:** After the RTSP smoke test passed, `connectedDebugAndroidTest` failed with `INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match`.
+- **Cause:** The smoke test left the debug APK installed; Gradle's test run installs a build signed with a different debug key.
+- **Fix:** `emulator-smoke.sh` uninstalls the app when it finishes.

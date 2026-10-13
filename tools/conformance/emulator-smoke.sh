@@ -33,3 +33,5 @@ adb forward "tcp:$PORT" "tcp:$PORT"
 
 adb shell am force-stop "$PKG"
 dump_logs > /dev/null
+# Leave the emulator clean: the instrumented tests install their own (differently signed) build.
+adb uninstall "$PKG" > /dev/null || true
