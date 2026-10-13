@@ -9,6 +9,9 @@ permissions:
 jobs:
   review:
     name: dependency-review
+    # Needs the repository's Dependency graph to be enabled (Settings → Code security).
+    # The owner turns it on and sets the repository variable DEPENDENCY_REVIEW_ENABLED=true (doc 16, P0-T06).
+    if: vars.DEPENDENCY_REVIEW_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

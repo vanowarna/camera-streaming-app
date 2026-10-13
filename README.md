@@ -34,7 +34,7 @@ The code and the free builds are identical to the paid store builds. Buying in a
 
 ## Building (developers)
 
-The Android project lives in [`android/`](android/) (from Phase 1). CI builds every change. Debug APKs are attached to each `android-ci` run in GitHub Actions.
+The Android project lives in the `android/` folder (from Phase 1). CI builds every change. Debug APKs are attached to each `android-ci` run in GitHub Actions.
 
 ```bash
 cd android
