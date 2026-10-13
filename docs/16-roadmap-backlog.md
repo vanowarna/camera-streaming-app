@@ -146,6 +146,8 @@ Same pattern. ACs:
 - T05: CI green; the artifact `afterlens-debug-apk` is downloadable.
 - T06: `./gradlew testDebugUnitTest` runs ≥ 5 tests; the Compose test runs in the emulator job (added in P2) or Robolectric.
 
+**P1 as built (2026-10-13, ADR-0003):** T02 is Spotless/ktlint + Android Lint (detekt deferred); no convention plugins yet; modules: `app`, `core:model`, `core:common`, `core:designsystem`, `feature:live`; the Compose UI test is compiled in P1 and run on the emulator from P2.
+
 **P1 Exit test (you):** Actions → latest `android-ci` run on develop → download `afterlens-debug-apk` → unzip → install on your phone (doc 18 §4) → the app opens to the Afterlens standby screen. Tag `v0.1.0-dev`.
 
 ---

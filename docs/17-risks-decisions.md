@@ -52,6 +52,7 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | D-72 | One branch + one PR into `develop` per **phase** (one commit per task); the agent merges after green CI when the owner has authorized the phase | 10, 16, AGENTS.md |
 | D-73..78 | Business model: free source, paid store builds, prices, iOS focus, Setup Pack, marketing, brand protection | 21 |
 | D-79 | Store pricing per channel | 13 |
+| D-80 | Build tooling for CI-only builds: AGP 9.3.2 / Gradle 9.7.1 / Kotlin 2.4.10, built-in Kotlin, no toolchains, manual DI (Hilt deferred), detekt and convention plugins deferred | ADR-0003 |
 
 ## 3. ADRs
 
@@ -59,9 +60,10 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 |---|---|---|
 | [0001](adr/0001-native-architecture.md) | Native Kotlin + Swift instead of a cross-platform framework | Accepted |
 | 0002 | RTSP server choice on Android | Planned (P2-T01) |
-| 0003 | HTTP server for snapshot/MJPEG | Planned (P8) |
-| 0004 | Screenshot testing tool | Planned (P1-T03) |
-| 0005 | Changelog / release tooling | Planned (P10) |
+| [0003](adr/0003-build-tooling.md) | Build tooling for an agent-built, CI-verified project | Accepted |
+| 0004 | HTTP server for snapshot/MJPEG | Planned (P8) |
+| 0005 | Screenshot testing tool | Planned (P9) |
+| 0006 | Changelog / release tooling | Planned (P10) |
 
 ## 4. Risk register
 

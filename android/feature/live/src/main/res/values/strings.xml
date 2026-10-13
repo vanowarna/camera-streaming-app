@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="live_wordmark">AFTERLENS</string>
+    <string name="live_tally_standby">Standby</string>
+    <string name="live_placeholder_title">Your phone is almost a camera</string>
+    <string name="live_placeholder_body">Live camera streaming arrives in Phase 3. This build checks that the app installs and runs on your phone.</string>
+    <string name="live_default_url_label">Stream address (from Phase 2)</string>
+</resources>

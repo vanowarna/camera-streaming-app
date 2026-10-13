@@ -56,6 +56,8 @@ git push -u origin phase/p2-streaming-core
 
 Commands that don't exist yet (early phases) are skipped. Say so in the PR.
 
+**Sandbox without Google/JitPack access?** Android modules can't build locally. Run `tools/dev/local-check.sh apply` (Spotless + pure-Kotlin unit tests) and let GitHub Actions build the Android modules. Read CI logs with the GitHub tools. See `docs/agents/lessons.md` L-006.
+
 ## 3. PR description must contain
 
 1. Task ID and goal.

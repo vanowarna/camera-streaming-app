@@ -1,0 +1,16 @@
+# Build outputs and caches (any module, any platform)
+build/
+.gradle/
+.kotlin/
+node_modules/
+*.class
+# IDEs and OS files
+.idea/
+*.iml
+.DS_Store
+# Signing material and local config: never commit
+*.jks
+*.keystore
+keystore.b64
+local.properties
+.env

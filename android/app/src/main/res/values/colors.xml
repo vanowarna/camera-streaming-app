@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mirrors AfterlensColors (core/designsystem) for XML-only places: window, launcher icon. -->
+    <color name="bg_base">#FF0B0B0C</color>
+    <color name="text_primary">#FFF2F2F2</color>
+    <color name="accent_red">#FFE10600</color>
+</resources>
