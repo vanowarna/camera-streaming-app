@@ -7,9 +7,13 @@ import io.github.vanowarna.afterlens.core.common.LogSink
 import io.github.vanowarna.afterlens.core.common.Logger
 
 class AfterlensApplication : Application() {
+    lateinit var container: AppContainer
+        private set
+
     override fun onCreate() {
         super.onCreate()
         Logger.install(LogcatSink)
+        container = AppContainer(this)
         Logger.i("App", "Afterlens ${BuildConfig.VERSION_NAME} started")
     }
 }

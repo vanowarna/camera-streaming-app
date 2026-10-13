@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Serving the RTSP stream on the local network (doc 07 §6). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".AfterlensApplication"
         android:allowBackup="false"

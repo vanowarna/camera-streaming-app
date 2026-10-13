@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Diagnostics</string>
+    <string name="diag_back">Back</string>
+    <string name="diag_test_pattern_title">Test pattern stream</string>
+    <string name="diag_test_pattern_body">Streams moving colour bars over RTSP without using the camera. Open the address below in VLC on a computer on the same Wi-Fi. No password yet: only use it on a network you trust (security arrives in Phase 5).</string>
+    <string name="diag_start">Start test pattern</string>
+    <string name="diag_stop">Stop</string>
+    <string name="diag_state">State</string>
+    <string name="diag_clients">Clients</string>
+    <string name="diag_addresses">Stream addresses</string>
+    <string name="diag_debug_only">The test pattern is available in debug builds only.</string>
+    <string name="diag_state_idle">Standby</string>
+    <string name="diag_state_starting">Starting</string>
+    <string name="diag_state_live">Live</string>
+    <string name="diag_state_stopping">Stopping</string>
+    <string name="diag_state_error">Error</string>
+</resources>
