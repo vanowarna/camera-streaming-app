@@ -84,3 +84,10 @@ Entry template:
 - **Verified:** Locally: 27 JVM unit tests pass (7 model, 6 logger, 11 controller, 3 endpoints); Spotless clean. `check-stream.sh` validated against a local MediaMTX + ffmpeg test stream (pass) and with a wrong expected resolution (fails as it should). Android build and emulator: see CI on the PR.
 - **Decisions:** ADR-0002. The P2 design differs from doc 03 in that `StreamEngine` replaces `StreamServer` (docs 03, 11 and 16 updated). Lessons L-009, L-010.
 - **Open / next:** Green CI → merge. Owner exit test: VLC on the phone's test pattern. P3 (camera) needs the owner's go.
+
+## 2026-10-13 — P2 — CI fixes and merge
+
+- **Branch / PR:** `phase/p2-streaming-core` → `develop`, vanowarna/camera-streaming-app#4
+- **Done:** Three CI fixes. (1) compileSdk 37, required by RTSP-Server's AAR metadata (L-011). (2) Emulator disk space: free runner space and `disk-size: 4096M` (L-012). (3) Uninstall the app after the smoke test (L-013).
+- **Verified (CI, emulator API 34):** RTSP/TCP reachable, H.264, 1280×720, two simultaneous clients got 74 and 72 frames in 10 s (~7 fps; software encoder on the emulator). Instrumented `LiveScreenTest` passes. android-ci green (Spotless, 27 unit tests, lint, APK).
+- **Open / next:** Owner: P1/P2 exit tests on a real phone (install the APK, then VLC on the test pattern). P3 (camera) needs the owner's go.
