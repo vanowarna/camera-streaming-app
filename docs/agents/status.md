@@ -22,7 +22,7 @@
 | Design (docs 00–21) | ✅ Done | — |
 | P0 Repo foundation | 🔄 PR open (T02 done earlier; T06 = owner settings, pending) | — |
 | P1 Android skeleton + CI | 🔄 PR open | — |
-| P2 Streaming core (synthetic) | ⬜ | — |
+| P2 Streaming core (synthetic) | 🔄 Code complete on `phase/p2-streaming-core` (waits for P1 merge) | — |
 | P3 Live camera → RTSP | ⬜ | — |
 | P4 Background streaming | ⬜ | — |
 | P5 Connect & security | ⬜ | — |
