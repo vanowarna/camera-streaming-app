@@ -1,0 +1,87 @@
+# 17 — Risk Register, Open Questions & Decision Log
+
+| Field | Value |
+|---|---|
+| Purpose | A single place to track risks, unresolved questions and every decision (with ADR links) |
+| Status | Living document. Updated at the end of every phase (task R-02). |
+| Version | 1.0.0 |
+
+## Decisions
+This document *is* the decision log. ADRs live in `docs/adr/`.
+
+## 1. Phase 1 questions: resolved (owner delegated, 2026-10-13)
+
+| Q | Resolution |
+|---|---|
+| 1 Primary use case | 24/7 CCTV on spare phones (D-02) |
+| 2 Audio in v1 | Yes, off by default (D-07) |
+| 3 minSdk | 26 (D-30) |
+| 4 MJPEG + snapshot in v1 | Yes (F-10, F-11) |
+| 5 Licence | Apache-2.0 (D-58) |
+| 6 Name | TallyCam, with a trademark check before v1.0 (D-01) |
+| 7 First public channel | GitHub Releases + F-Droid; Play/App Store when funded (D-55). Play account type: decide when funded (organization preferred). |
+| 8 Contributions | DCO (D-59) |
+| 9 Android RTSP server | RTSP-Server behind an interface; spike P2-T01 (D-10) |
+| 10 UI toolkit | Compose / SwiftUI (D-31, D-35) |
+| 11 Crash reporting | Local-only export (D-27) |
+| 12 Test hardware / review time | **Open:** owner to record the device model(s) and weekly review hours here |
+
+## 2. Decision index
+
+| ID | Summary | Doc |
+|---|---|---|
+| D-01..04 | Name, persona, local-first, Android first | 01 |
+| D-05..08 | Ports/paths, credentials, audio off, client limit | 02 |
+| D-09..13 | Native, RootEncoder behind interfaces, synthetic source, UDF, engine in service | 03 |
+| D-14..16 | `/live` path, TCP in examples, VPN-only remote | 04 |
+| D-17..19 | Camera2, capability-driven UI, debounced manual controls | 05 |
+| D-20..23 | HW encoders, H.264 default, thermal ladder, per-client queues | 06 |
+| D-24..28 | Secure defaults, no telemetry, no stealth, local crash data, disclosure | 07 |
+| D-29..34 | Kotlin/JDK17, SDK levels, Compose, Hilt, RootEncoder, no GMS | 08 |
+| D-35..39 | Swift 6/iOS 17/XcodeGen, own server, VideoToolbox, screen-on, CI-only build | 09 |
+| D-40..45 | Monorepo, branching model, Conventional Commits, merge strategy, SemVer, DCO | 10 |
+| D-46..49 | Camera-less protocol tests, emulator scope, manual device matrix, local crash | 11 |
+| D-50..54 | Actions, path filters, SHA pinning, protected release, release artifacts | 12 |
+| D-55..57 | Channel order, single flavour, rollout | 13 |
+| D-58..62 | Apache-2.0, DCO, BDFL, CoC, Sponsors | 14 |
+| D-63..66 | Phase gating, one task per branch, task template, phase tags | 16 |
+
+## 3. ADRs
+
+| ADR | Title | Status |
+|---|---|---|
+| [0001](adr/0001-native-architecture.md) | Native Kotlin + Swift instead of a cross-platform framework | Accepted |
+| 0002 | RTSP server choice on Android | Planned (P2-T01) |
+| 0003 | HTTP server for snapshot/MJPEG | Planned (P8) |
+| 0004 | Screenshot testing tool | Planned (P1-T03) |
+| 0005 | Changelog / release tooling | Planned (P10) |
+
+## 4. Risk register
+
+| # | Risk | L | I | Mitigation | Owner | Status |
+|---|---|---|---|---|---|---|
+| R1 | Play rejects the camera FGS / stalkerware classification | M | H | D-26, demo video, F-Droid first | owner | Open |
+| R2 | OEM battery killers stop the stream | H | H | P4-T04/T05, device matrix | agent | Open |
+| R3 | RTSP-Server gaps / abandonment | M | M | Interface, spike P2-T01, fork option | agent | Open |
+| R4 | No iOS RTSP server library | Certain | H | Own server (P12), same conformance suite | agent | Accepted |
+| R5 | No iOS hardware for testing | Certain | M | TestFlight testers, buy a used device later | owner | Open |
+| R6 | Thermal damage / battery swelling | M | H | Thermal ladder, guidance | agent | Open |
+| R7 | Manual controls vary by device | H | M | Capability-driven UI | agent | Open |
+| R8 | Privacy/legal misuse | M | M | Audio off, legal notes, no stealth | owner | Open |
+| R9 | Trademark conflict for "TallyCam" | L | M | Search before v1.0 | owner | Open |
+| R10 | Inconsistent agent output | M | M | AGENTS.md, CI gates, small tasks | owner | Open |
+| R11 | Play 12-tester rule | Certain | L | Recruit during v1 beta; organization account | owner | Open |
+| R12 | Policy / API churn (targetSdk, 16 KB) | H | L | R-03, Dependabot | agent | Open |
+| R13 | Maintainer burnout | M | H | Phase gating, scope discipline | owner | Open |
+| R14 | JitPack availability / F-Droid build of JitPack deps | M | M | Gradle dependency verification; vendor as submodule if needed | agent | Open |
+| R15 | Emulator encoder differs from devices | H | L | Emulator only for correctness; device checklist | agent | Accepted |
+
+## 5. Open questions
+
+| # | Question | Needed by |
+|---|---|---|
+| OQ-1 | Owner's test phone(s): model, Android version | P1 exit |
+| OQ-2 | Does RTSP-Server support Digest + multi-client + keyframe on demand? | P2-T01 |
+| OQ-3 | Does F-Droid accept JitPack artifacts for RootEncoder? | P10 |
+| OQ-4 | Exact Android 15 boot rule wording for camera FGS | P4 |
+| OQ-5 | Play acceptance of `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` for this use case | P15 |

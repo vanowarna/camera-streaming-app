@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft, waiting on owner answers (Section 7) |
+| Status | Superseded: questions resolved with the defaults (see doc 17 §1). Working title changed to **TallyCam**. |
 | Version | 0.1.0 |
 | Date | 2026-10-13 |
-| Next step | Owner answers the questions in Section 7, then says "Proceed to Phase 2" |
+| Next step | Done. Phase 2 documents 01–20 written. |
 
 Working title: **LensCast** (this is a placeholder; see Section 3.9 for naming risk).
 
