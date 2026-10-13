@@ -61,7 +61,7 @@ gitGraph
 ```
 
 1. `git switch develop && git pull`
-2. `git switch -c feature/<phase>-<task-id>-<slug>`, e.g. `feature/p2-t03-synthetic-source`
+2. `git switch -c phase/p<N>-<slug>`, e.g. `phase/p2-streaming-core` (one branch per phase, D-72; one commit per task with the task ID)
 3. Commit small, signed-off Conventional Commits.
 4. Push and open a PR into `develop` (draft until CI is green).
 5. CI green + review → squash-merge → delete the branch.

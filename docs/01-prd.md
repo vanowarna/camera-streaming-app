@@ -76,7 +76,7 @@ Old phones have excellent cameras, hardware video encoders, Wi-Fi and a built-in
 | Audio | — | AAC, off by default | same | — |
 | Background | Foreground service, screen off | Watchdog, thermal ladder, OEM guide | Keep-Awake dim mode | — |
 | UI | Functional dark UI | Final design system | Same design | Translations |
-| Distribution | CI artifacts | GitHub Releases + F-Droid | TestFlight (when funded) | Google Play, App Store |
+| Distribution | CI artifacts | GitHub Releases + F-Droid (free) | TestFlight (when funded) | Google Play (USD 4.99) + App Store (USD 5.99), one-time; see doc 21 |
 
 ## 8. Constraints
 

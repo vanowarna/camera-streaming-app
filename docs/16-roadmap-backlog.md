@@ -11,7 +11,7 @@
 | ID | Decision |
 |---|---|
 | D-63 | Work proceeds **one phase at a time**. A phase starts only after the previous phase's **Exit test** passes and the owner says "go". |
-| D-64 | **One task = one branch = one PR into `develop`.** Branch name `feature/p<phase>-t<nn>-<slug>` (or `ci/`, `docs/`, `chore/`). |
+| D-64 | ~~One task = one branch = one PR~~ → superseded by **D-72: one phase = one branch `phase/p<N>-<slug>` = one PR into `develop`**, one commit per task (task ID in the message). The branch names listed per task below are now only labels. |
 | D-65 | Every task has: goal, inputs, steps, files, acceptance criteria (AC), verification, rollback. Later phases get the same level of detail when they become "Next". |
 | D-66 | At the end of each phase, `develop` is tagged `v0.<phase>.0-dev` as a restore point, and a short phase report is added to `docs/reports/phase-N.md`. |
 | D-70 | **PRs target `develop` only.** No PR to `main` until development is finished and tested for real (v1.0.0 after the P10 exit test). MVP and other pre-releases are tagged on `develop`. |

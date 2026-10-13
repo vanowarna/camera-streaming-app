@@ -16,7 +16,7 @@ If the owner's request isn't a backlog task, say so, then do it the same way (br
 
 | # | Rule |
 |---|---|
-| H1 | **One task ID = one branch = one PR into `develop`.** Branch: `feature/p<phase>-t<nn>-<slug>` (or `fix/`, `docs/`, `ci/`, `chore/`, `test/`, `refactor/`). |
+| H1 | **One phase = one branch = one PR into `develop`** (D-72). Branch: `phase/p<N>-<slug>`. Inside it, **one commit (or a small series) per task**, with the task ID in the message, e.g. `feat(server): add RTSP adapter (P2-T03)`. Fixes outside a phase use `fix/`, `docs/`, `ci/` or `chore/` branches, also PR'd into `develop`. |
 | H2 | **Never open a PR to `main`.** The only PR to `main` is the tested v1.0.0 release (`release/1.0.0`), opened when the owner explicitly asks. (D-70) |
 | H3 | Never push directly to `develop` or `main` unless the owner explicitly says so for that change. |
 | H4 | Do not start the next **phase** until the owner confirms the current phase's exit test passed. |
@@ -33,13 +33,14 @@ If the owner's request isn't a backlog task, say so, then do it the same way (br
 
 ```
 git switch develop && git pull origin develop
-git switch -c feature/p2-t03-rtsp-adapter
+git switch -c phase/p2-streaming-core   # once per phase
 # implement in small commits (git commit -s)
 # run the task's Verify commands + the standard checks (below)
 # update docs/agents/status.md + log.md (+ lessons.md, + any doc whose behaviour changed)
-git push -u origin feature/p2-t03-rtsp-adapter
-# open a DRAFT PR into develop using .github/pull_request_template.md
-# fix CI until green, then mark the PR ready and tell the owner how to test
+git push -u origin phase/p2-streaming-core
+# open ONE DRAFT PR per phase into develop (.github/pull_request_template.md), list every task ID
+# push each task's commits to the same branch; fix CI until green
+# when all tasks are green: mark ready; merge (squash) only if the owner authorized the phase, else wait for the owner
 ```
 
 ### Standard checks before every push

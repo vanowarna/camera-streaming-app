@@ -25,6 +25,7 @@ Design and engineering documents for Afterlens, a free and open-source app that 
 | 18 | [Glossary & primer](18-glossary-primer.md) | Terms and beginner how-tos |
 | 19 | [Accessibility & localization](19-accessibility-localization.md) | a11y rules, translations |
 | 20 | [QA checklist & support](20-qa-device-checklist.md) | Device tests, triage |
+| 21 | [Business & marketing plan](21-business-marketing-plan.md) | Free + paid store builds, pricing, launch plan |
 
 ADRs: [`adr/`](adr/). Agent handbook (rules, status, work log, best practices): [`agents/`](agents/README.md) and the root [`AGENTS.md`](../AGENTS.md).
 

@@ -10,7 +10,9 @@ A repeatable recipe. Follow it top to bottom for every task in doc 16.
 ## Step 2 — Branch
 ```bash
 git fetch origin develop
-git switch -c <type>/p<N>-t<NN>-<slug> origin/develop
+# first task of a phase:
+git switch -c phase/p<N>-<slug> origin/develop
+# later tasks of the same phase: continue on the same branch
 ```
 
 ## Step 3 — Plan (write it in the draft PR description)

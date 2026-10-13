@@ -10,7 +10,7 @@ Quick start for Claude Code sessions:
 4. `docs/agents/best-practices.md` and `docs/agents/lessons.md` before you write code.
 
 Key reminders:
-- One task = one branch = one **draft PR into `develop`**. **Never open a PR to `main`** (only the tested v1.0.0 release goes there, and only when the owner asks).
+- One phase = one branch (`phase/p<N>-<slug>`) = one **draft PR into `develop`**; one commit per task with the task ID. **Never open a PR to `main`** (only the tested v1.0.0 release goes there, and only when the owner asks).
 - Commit with `git commit -s` (DCO) and Conventional Commit messages.
 - Update `docs/agents/status.md` and append to `docs/agents/log.md` in every task PR.
 - The owner is new to mobile development. Write "How to test" steps a beginner can follow.
