@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Purpose | Defines what TallyCam is, who it is for, and what each release contains |
+| Purpose | Defines what Afterlens is, who it is for, and what each release contains |
 | Status | Approved (owner delegated decisions, 2026-10-13) |
 | Version | 1.0.0 |
 | Owner | @vanowarna |
@@ -11,7 +11,7 @@
 
 | ID | Decision |
 |---|---|
-| D-01 | Product name **TallyCam**. "Tally" is the red on-air lamp on broadcast cameras. App ID `io.github.vanowarna.tallycam`. Run a trademark check before the first public release [VERIFY]. |
+| D-01 | Product name **Afterlens**: the *after-life of a lens*. It gives the camera in an old or spare phone a second life as a network camera. App ID `io.github.vanowarna.afterlens`. Renamed from "TallyCam" on 2026-10-13 because that name already exists. A web search found no app, project or brand called Afterlens; a formal trademark check is still due before the first public release [VERIFY]. |
 | D-02 | The primary persona is **24/7 CCTV on spare phones**. The webcam/OBS persona is secondary and is served by the same RTSP output. |
 | D-03 | Local network first. Remote access only through the user's own VPN. No cloud service, no accounts, no telemetry. |
 | D-04 | Android first (MVP → v1). iOS after Android v1. |
@@ -37,7 +37,7 @@ Old phones have excellent cameras, hardware video encoders, Wi-Fi and a built-in
 
 | ID | Use case | Persona | Release |
 |---|---|---|---|
-| UC-1 | Put a phone on a shelf, start TallyCam, add the RTSP URL to Frigate, turn the screen off, and it keeps running for weeks | P1 | MVP |
+| UC-1 | Put a phone on a shelf, start Afterlens, add the RTSP URL to Frigate, turn the screen off, and it keeps running for weeks | P1 | MVP |
 | UC-2 | Scan a QR code from a laptop or copy the URL, then open it in VLC | all | MVP |
 | UC-3 | Add the phone as an OBS Media Source and use the OBS Virtual Camera in Zoom | P2 | MVP (docs) |
 | UC-4 | Lock exposure/WB/focus manually for a stable production look | P2 | v1 |

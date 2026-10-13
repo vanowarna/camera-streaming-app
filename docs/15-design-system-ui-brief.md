@@ -1,4 +1,4 @@
-# TallyCam — Design System & UI Brief
+# Afterlens — Design System & UI Brief
 
 | Field | Value |
 |---|---|
@@ -13,7 +13,7 @@
 
 ## 1. Product summary
 
-TallyCam turns a phone into a network camera (RTSP/IP camera, CCTV source, OBS webcam). Free and open source. Users: home-lab/CCTV hobbyists (primary), streamers and creators, makers/developers. Core loop: open → Start → copy the URL or scan the QR → screen off.
+Afterlens turns a phone into a network camera (RTSP/IP camera, CCTV source, OBS webcam). Free and open source. Users: home-lab/CCTV hobbyists (primary), streamers and creators, makers/developers. Core loop: open → Start → copy the URL or scan the QR → screen off.
 
 ## 2. Brand principles
 
@@ -110,7 +110,7 @@ Fallbacks: Android Roboto / Roboto Mono; iOS SF Pro / SF Mono. Fonts are bundled
 - Start button: "START" / "STOP"
 - Empty URL state: "Connect to Wi-Fi to get a stream address."
 - Thermal T2: "Phone is hot. Quality reduced to keep streaming."
-- Stopped by system: "Android stopped TallyCam in the background. Allow unrestricted battery use to prevent this."
+- Stopped by system: "Android stopped Afterlens in the background. Allow unrestricted battery use to prevent this."
 
 ## 6. Platform differences
 

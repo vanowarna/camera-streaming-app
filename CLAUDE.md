@@ -4,7 +4,7 @@
 
 Quick start for Claude Code sessions:
 
-1. `docs/agents/context.md`: what TallyCam is, the key decisions, the repo map.
+1. `docs/agents/context.md`: what Afterlens is, the key decisions, the repo map.
 2. `docs/agents/status.md`: the current phase, the next task, blockers.
 3. `docs/agents/log.md`: what happened recently (newest at the bottom).
 4. `docs/agents/best-practices.md` and `docs/agents/lessons.md` before you write code.

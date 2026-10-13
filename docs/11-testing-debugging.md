@@ -75,7 +75,7 @@ A zip containing `logs.txt`, `capabilities.json`, `settings.json` (secrets remov
 
 ## 7. Crash handling
 
-A `Thread.setDefaultUncaughtExceptionHandler` writes `crash-<timestamp>.txt` (stack trace, state snapshot, no secrets). On the next start: "TallyCam crashed last time — share report?" → share sheet with a prefilled GitHub issue template link.
+A `Thread.setDefaultUncaughtExceptionHandler` writes `crash-<timestamp>.txt` (stack trace, state snapshot, no secrets). On the next start: "Afterlens crashed last time — share report?" → share sheet with a prefilled GitHub issue template link.
 
 ## 8. Profiling playbook
 
@@ -93,6 +93,6 @@ A `Thread.setDefaultUncaughtExceptionHandler` writes `crash-<timestamp>.txt` (st
 
 1. Install a debug APK from the CI artifacts (doc 18 explains how).
 2. Enable Developer options + USB debugging; install `platform-tools` (adb) on your computer.
-3. `adb logcat -s TallyCam:*` shows the app logs live.
+3. `adb logcat -s Afterlens:*` shows the app logs live.
 4. Run the conformance script against your phone.
 5. Attach the diagnostics export to GitHub issues.

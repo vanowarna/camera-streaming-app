@@ -22,7 +22,7 @@
 | RTSP with credentials inline | `rtsp://cam:<password>@<ip>:8554/live` | MVP | Digest |
 | Snapshot JPEG | `http://<ip>:8080/snapshot.jpg` | v1 | Digest (Basic if "legacy clients" is on) |
 | MJPEG | `http://<ip>:8080/mjpeg` | v1 | same |
-| mDNS name | `TallyCam-<name>.local` | v1 | — |
+| mDNS name | `Afterlens-<name>.local` | v1 | — |
 | RTSPS | `rtsps://<ip>:8555/live` | v2 | Digest + TLS |
 
 Ports: RTSP 8554/TCP (UDP RTP/RTCP uses dynamic even/odd pairs from 50000 upward), HTTP 8080/TCP. Port 554 needs root on Android, which is why we use 8554, the common unprivileged RTSP port.
@@ -33,7 +33,7 @@ Ports: RTSP 8554/TCP (UDP RTP/RTCP uses dynamic even/odd pairs from 50000 upward
 
 1. The Connect sheet lists every local IPv4 address with a QR code.
 2. Set a **DHCP reservation** in your router so the IP never changes (router menu: "LAN → DHCP → Address reservation").
-3. v1: use the mDNS name on macOS/Linux/Windows 10+ (`ping TallyCam-Kitchen.local`).
+3. v1: use the mDNS name on macOS/Linux/Windows 10+ (`ping Afterlens-Kitchen.local`).
 
 ## 3. Client recipes
 
@@ -63,7 +63,7 @@ cap = cv2.VideoCapture("rtsp://cam:PASS@192.168.1.50:8554/live", cv2.CAP_FFMPEG)
 while True:
     ok, frame = cap.read()
     if not ok: break
-    cv2.imshow("TallyCam", frame)
+    cv2.imshow("Afterlens", frame)
     if cv2.waitKey(1) == 27: break
 ```
 
@@ -100,7 +100,7 @@ Add camera → "User define" / "Generic RTSP" → full RTSP URL.
 
 ### Browser (v1)
 ```html
-<img src="http://192.168.1.50:8080/mjpeg" alt="TallyCam">
+<img src="http://192.168.1.50:8080/mjpeg" alt="Afterlens">
 ```
 (Browsers block inline credentials in many cases; open the URL once to log in, or use a reverse proxy.)
 
@@ -110,10 +110,10 @@ Add camera → "User define" / "Generic RTSP" → full RTSP URL.
 |---|---|
 | Windows / macOS | OBS Media Source → Start Virtual Camera |
 | Linux | `v4l2loopback` + ffmpeg (below), or OBS |
-| Any, via USB without the network | Android 14+ phones with the built-in **USB webcam** mode (Settings → USB → Webcam) [VERIFY per device]. This does not use TallyCam. |
+| Any, via USB without the network | Android 14+ phones with the built-in **USB webcam** mode (Settings → USB → Webcam) [VERIFY per device]. This does not use Afterlens. |
 
 ```bash
-sudo modprobe v4l2loopback devices=1 video_nr=10 card_label="TallyCam" exclusive_caps=1
+sudo modprobe v4l2loopback devices=1 video_nr=10 card_label="Afterlens" exclusive_caps=1
 ffmpeg -rtsp_transport tcp -i rtsp://cam:PASS@192.168.1.50:8554/live -vf format=yuv420p -f v4l2 /dev/video10
 ```
 
@@ -131,7 +131,7 @@ ffmpeg -rtsp_transport tcp -i rtsp://cam:PASS@192.168.1.50:8554/live -vf format=
 
 **Recommended: Tailscale** (free personal plan [VERIFY limits]).
 1. Install Tailscale on the phone and on the viewing computer/server; log in to the same tailnet.
-2. In TallyCam Settings → Network, enable "Allow VPN interfaces" (v1; the default is off).
+2. In Afterlens Settings → Network, enable "Allow VPN interfaces" (v1; the default is off).
 3. Use the phone's Tailscale IP (100.x.y.z): `rtsp://cam:PASS@100.x.y.z:8554/live`.
 
 WireGuard works the same way with your own server.
@@ -142,7 +142,7 @@ WireGuard works the same way with your own server.
 
 - Keep the phone on a charger and enable the OS "battery protection / 80% limit" (doc 06).
 - Android: disable OS auto-updates at night, or schedule them.
-- Device-owner / kiosk mode (for example with an MDM or `dpm set-device-owner`) can keep TallyCam pinned. This is documented for experts only [VERIFY workflow].
+- Device-owner / kiosk mode (for example with an MDM or `dpm set-device-owner`) can keep Afterlens pinned. This is documented for experts only [VERIFY workflow].
 
 ## 8. Troubleshooting
 
@@ -153,7 +153,7 @@ WireGuard works the same way with your own server.
 | Works on phone hotspot, not on home Wi-Fi | Client isolation / guest network | Use the main SSID or disable isolation |
 | Plays a few seconds, then freezes | UDP blocked/lossy | Use `rtsp_transport tcp` |
 | Green/grey smearing | Packet loss, bitrate too high | Lower the preset, move closer to the AP, use 5 GHz |
-| Stops after some minutes with screen off | OEM battery killer | Settings → Battery → Unrestricted for TallyCam; see dontkillmyapp.com |
+| Stops after some minutes with screen off | OEM battery killer | Settings → Battery → Unrestricted for Afterlens; see dontkillmyapp.com |
 | High latency (> 2 s) | Client buffering | VLC network caching 300 ms; ffplay `-fflags nobuffer` |
 | H.265 won't play | Client lacks HEVC | Switch the codec to H.264 |
 | Windows firewall blocks VLC | Firewall | Allow VLC on private networks |

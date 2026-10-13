@@ -1,6 +1,6 @@
-# TallyCam documentation
+# Afterlens documentation
 
-Design and engineering documents for TallyCam, a free and open-source app that turns a phone into an RTSP/IP camera, CCTV source or webcam.
+Design and engineering documents for Afterlens, a free and open-source app that turns a phone into an RTSP/IP camera, CCTV source or webcam.
 
 | # | Document | What it answers |
 |---|---|---|

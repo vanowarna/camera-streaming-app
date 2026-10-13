@@ -77,7 +77,7 @@ jobs:
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
-          name: tallycam-debug-apk
+          name: afterlens-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 14
 ```
@@ -228,17 +228,17 @@ jobs:
         env: { KEYSTORE_B64: "${{ secrets.ANDROID_KEYSTORE_B64 }}" }
       - name: Build signed release
         env:
-          TALLY_KEYSTORE: ${{ runner.temp }}/release.jks
-          TALLY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          TALLY_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          TALLY_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          AFTERLENS_KEYSTORE: ${{ runner.temp }}/release.jks
+          AFTERLENS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AFTERLENS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          AFTERLENS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease :app:bundleRelease :app:cyclonedxBom
       - name: Collect artifacts
         run: |
           mkdir -p ../dist
-          cp app/build/outputs/apk/release/*.apk ../dist/tallycam-${GITHUB_REF_NAME}.apk
-          cp app/build/outputs/bundle/release/*.aab ../dist/tallycam-${GITHUB_REF_NAME}.aab
-          cp app/build/reports/bom.json ../dist/tallycam-${GITHUB_REF_NAME}.sbom.cdx.json
+          cp app/build/outputs/apk/release/*.apk ../dist/afterlens-${GITHUB_REF_NAME}.apk
+          cp app/build/outputs/bundle/release/*.aab ../dist/afterlens-${GITHUB_REF_NAME}.aab
+          cp app/build/reports/bom.json ../dist/afterlens-${GITHUB_REF_NAME}.sbom.cdx.json
           cd ../dist && sha256sum * > SHA256SUMS
       - uses: actions/attest-build-provenance@v2
         with: { subject-path: "dist/*.apk" }
@@ -270,10 +270,10 @@ jobs:
       - run: swiftlint --strict
       - run: xcodegen generate
       - run: |
-          xcodebuild test -scheme TallyCam \
+          xcodebuild test -scheme Afterlens \
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             -resultBundlePath TestResults CODE_SIGNING_ALLOWED=NO
-      - run: swift test --package-path Packages/TallyServer
+      - run: swift test --package-path Packages/AfterlensServer
 ```
 
 ### `docs.yml`
@@ -310,9 +310,9 @@ Losing the Android signing key means users can't update the F-Droid/GitHub build
 
 Key generation (one time, on your computer, by following doc 18):
 ```bash
-keytool -genkeypair -v -keystore tallycam-release.jks -alias tallycam \
+keytool -genkeypair -v -keystore afterlens-release.jks -alias afterlens \
   -keyalg EC -groupname secp256r1 -validity 10000   # or RSA 4096
-base64 -w0 tallycam-release.jks > keystore.b64       # paste into the GitHub secret
+base64 -w0 afterlens-release.jks > keystore.b64       # paste into the GitHub secret
 ```
 
 ## 5. Versioning and changelog

@@ -31,3 +31,9 @@ Template:
 - **Cause:** Android 12+ background FGS start limits; Android 15 forbids starting camera-type FGS from `BOOT_COMPLETED` [VERIFY exact rule in P4].
 - **Fix:** A "Tap to resume" notification after boot (F-22).
 - **Prevent:** Start camera FGS only from a visible Activity or a user action.
+
+### L-004 Name checks need more than one search (2026-10-13, naming)
+- **Symptom:** "TallyCam" passed a quick web search but the owner found it already exists.
+- **Cause:** A single general web search misses store listings and small products.
+- **Fix:** Renamed to Afterlens after several searches (apps, GitHub, brand).
+- **Prevent:** For any name, search the Play Store, App Store, F-Droid, GitHub, USPTO/EUIPO and the domain before adopting it; record the evidence in doc 14.

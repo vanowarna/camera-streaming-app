@@ -5,7 +5,7 @@
 
 ## Context
 
-TallyCam is mostly camera capture, a GPU pipeline, hardware video encoding and a network server. The UI has about 8 screens. Development is done by AI agents and reviewed by a beginner owner. iOS must be built without a local Mac.
+Afterlens is mostly camera capture, a GPU pipeline, hardware video encoding and a network server. The UI has about 8 screens. Development is done by AI agents and reviewed by a beginner owner. iOS must be built without a local Mac.
 
 ## Options
 

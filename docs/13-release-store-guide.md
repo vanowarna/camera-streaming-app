@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Purpose | How TallyCam reaches users: GitHub Releases, F-Droid, Google Play, Apple App Store. A step-by-step checklist for a beginner. |
+| Purpose | How Afterlens reaches users: GitHub Releases, F-Droid, Google Play, Apple App Store. A step-by-step checklist for a beginner. |
 | Status | Approved. Fees and policies change, so re-check every [VERIFY] before each submission. |
 | Version | 1.0.0 |
 
@@ -37,7 +37,7 @@ Requirements: 100% FOSS dependencies (✅ by D-34), source-built, no proprietary
 Steps:
 1. Add Fastlane-format metadata to the repo: `fastlane/metadata/android/en-US/{title.txt, short_description.txt, full_description.txt, images/icon.png, images/phoneScreenshots/*.png, changelogs/<versionCode>.txt}`. F-Droid reads this automatically.
 2. Make builds reproducible (no timestamps in the APK, a fixed JDK, `android.enableR8.fullMode` kept deterministic) [VERIFY with F-Droid's reproducible-builds docs].
-3. Open a merge request on `gitlab.com/fdroid/fdroiddata` adding `metadata/io.github.vanowarna.tallycam.yml` (the template is created by an agent task), or file a Request For Packaging issue.
+3. Open a merge request on `gitlab.com/fdroid/fdroiddata` adding `metadata/io.github.vanowarna.afterlens.yml` (the template is created by an agent task), or file a Request For Packaging issue.
 4. JitPack dependencies: F-Droid builds them from source or accepts them if reproducible [VERIFY: may require `srclibs`]. Mitigation: vendor RootEncoder as a git submodule if requested.
 5. Respond to reviewer comments; the first inclusion takes days to weeks.
 
@@ -58,7 +58,7 @@ Steps:
 ## 5. Apple App Store (when funded)
 
 1. Enroll in the Apple Developer Program (individual).
-2. In App Store Connect create the app record with bundle ID `io.github.vanowarna.tallycam`.
+2. In App Store Connect create the app record with bundle ID `io.github.vanowarna.afterlens`.
 3. Create an App Store Connect API key → CI secrets; fastlane `match` (certificates in a private repo) or the Xcode cloud-signing alternative [ADR in P14].
 4. **TestFlight**: internal (up to 100 team members) and external testers (needs Beta App Review) [VERIFY limits].
 5. Privacy "nutrition label": Data Not Collected.

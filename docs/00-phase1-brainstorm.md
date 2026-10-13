@@ -9,6 +9,8 @@
 
 Working title: **LensCast** (this is a placeholder; see Section 3.9 for naming risk).
 
+> **Name update (2026-10-13):** the product is now **Afterlens**. "TallyCam" was dropped because the name already exists. This document is kept as the historical record.
+
 **How to read tags:** `[V]` = I checked a current source during this session (sources are listed at the end). `[M]` = from my own knowledge, not re-checked today. `[VERIFY]` = must be confirmed before anyone relies on it.
 
 ---

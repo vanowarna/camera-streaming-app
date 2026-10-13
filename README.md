@@ -1,4 +1,4 @@
-# TallyCam
+# Afterlens
 
 Free, open-source app that turns a phone into an RTSP/IP camera, CCTV source or webcam. Android first, iOS second.
 

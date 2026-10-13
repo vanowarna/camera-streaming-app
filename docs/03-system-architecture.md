@@ -20,7 +20,7 @@
 
 ```mermaid
 flowchart LR
-  user((User)) --> app[TallyCam app]
+  user((User)) --> app[Afterlens app]
   app -- RTSP/RTP --> vlc[VLC / ffmpeg / OBS]
   app -- RTSP/RTP --> nvr[Frigate / Blue Iris / HA / ZoneMinder]
   app -- HTTP snapshot / MJPEG --> browser[Browser / scripts]
@@ -138,7 +138,7 @@ sequenceDiagram
 
 ## 8. iOS architecture (summary; details in doc 09)
 
-Same layering in Swift packages: `TallyCore` (models), `TallyCamera` (AVFoundation), `TallyEncoder` (VideoToolbox), `TallyServer` (our own RTSP/RTP on Network.framework), `TallyStream` (controller), `TallyUI` (SwiftUI). The `StreamState` names and the state machine are **identical** to Android so that docs, tests and agents share vocabulary.
+Same layering in Swift packages: `AfterlensCore` (models), `AfterlensCamera` (AVFoundation), `AfterlensEncoder` (VideoToolbox), `AfterlensServer` (our own RTSP/RTP on Network.framework), `AfterlensStream` (controller), `AfterlensUI` (SwiftUI). The `StreamState` names and the state machine are **identical** to Android so that docs, tests and agents share vocabulary.
 
 ## 9. Error handling
 

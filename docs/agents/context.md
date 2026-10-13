@@ -4,7 +4,7 @@
 
 ## What we are building
 
-**TallyCam**: a free, open-source (Apache-2.0) app that turns a phone into a network camera. It serves the camera as an **RTSP** stream (`rtsp://<ip>:8554/live`) for VLC, OBS, ffmpeg, Frigate, Home Assistant, Blue Iris and NVRs. **Android first** (keeps streaming with the screen off), **iOS second** (screen stays on, dimmed). Dark "RED cinema camera" UI with one red accent.
+**Afterlens**: a free, open-source (Apache-2.0) app that turns a phone into a network camera. It serves the camera as an **RTSP** stream (`rtsp://<ip>:8554/live`) for VLC, OBS, ffmpeg, Frigate, Home Assistant, Blue Iris and NVRs. **Android first** (keeps streaming with the screen off), **iOS second** (screen stays on, dimmed). Dark "RED cinema camera" UI with one red accent.
 
 ## Owner
 
@@ -17,7 +17,7 @@
 | Persona | 24/7 CCTV on spare phones first; webcam/OBS second |
 | Stack | Native: Kotlin + Jetpack Compose + Hilt + coroutines (Android); Swift 6 + SwiftUI + XcodeGen (iOS) |
 | Android levels | minSdk 26, targetSdk/compileSdk 36, JDK 17 |
-| App ID | `io.github.vanowarna.tallycam` |
+| App ID | `io.github.vanowarna.afterlens` |
 | Streaming (Android) | RootEncoder + RTSP-Server (Apache-2.0) **behind our interfaces** in `:core:server`/`:core:camera`/`:core:stream` |
 | Streaming (iOS) | Our own Swift RTSP/RTP server (no OSS option exists) |
 | Testability | `SyntheticSource` test pattern, so CI can test RTSP with ffprobe without a camera |

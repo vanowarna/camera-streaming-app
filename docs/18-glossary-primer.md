@@ -53,18 +53,18 @@
 ## 2. How-to: download and install a CI build on your Android phone
 
 1. On GitHub, open **Actions** → choose the **android-ci** workflow → click the latest green run on `develop`.
-2. Scroll to **Artifacts** → download `tallycam-debug-apk` (a zip). You must be logged in.
+2. Scroll to **Artifacts** → download `afterlens-debug-apk` (a zip). You must be logged in.
 3. Unzip it; you get `app-debug.apk`.
 4. Move it to the phone (USB, Google Drive, email to yourself), or download it directly on the phone from GitHub in the browser.
 5. Tap the APK. Android asks to allow "Install unknown apps" for that app (Files/Chrome) → allow → Install.
-6. Debug builds are named "TallyCam Debug" and can sit next to a release version.
+6. Debug builds are named "Afterlens Debug" and can sit next to a release version.
 
 ## 3. How-to: enable Developer options and USB debugging (optional, for logs)
 
 1. Settings → About phone → tap **Build number** 7 times.
 2. Settings → System → Developer options → enable **USB debugging**.
 3. On the computer install "Android SDK Platform-Tools" (from developer.android.com) and run `adb devices` → accept the prompt on the phone.
-4. Logs: `adb logcat -s TallyCam:*`.
+4. Logs: `adb logcat -s Afterlens:*`.
 
 ## 4. How-to: test a stream from your computer
 

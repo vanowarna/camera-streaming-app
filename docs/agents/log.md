@@ -39,3 +39,11 @@ Entry template:
 - **Verified:** Cross-checked doc references and the decision IDs.
 - **Decisions:** D-70, D-71.
 - **Open / next:** wait for roadmap approval → P0-T01.
+
+## 2026-10-13 — ad-hoc — Rename product to Afterlens
+- **Branch / PR:** `develop` (direct, owner-requested).
+- **Goal:** The owner reported that "TallyCam" already exists; pick a meaningful, unused name and update everything.
+- **Done:** Name changed to **Afterlens** ("the after-life of a lens": old phones get a second life as cameras). App ID `io.github.vanowarna.afterlens`; iOS packages `Afterlens*`; CI env vars `AFTERLENS_*`; mDNS `Afterlens-<name>`. Updated every doc except the history in `00-phase1-brainstorm.md` (note added) and earlier log entries. "Tally pill" stays as a UI term (broadcast "tally light" = LIVE lamp).
+- **Verified:** Web searches for Afterlens (apps, GitHub, brand) found nothing; also rejected: Ocellus (Sony camera-tracking product), ReLens (existing camera app), Kino/KinoEye (Kino app by Lux), Vigil (3xLOGIC VMS). `grep` confirms no stale TallyCam references outside the history files.
+- **Decisions:** D-01 updated.
+- **Open / next:** formal trademark search before v1.0 (USPTO/EUIPO/WIPO); the owner may want to reserve the GitHub org or handle and a domain.

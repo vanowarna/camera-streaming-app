@@ -18,7 +18,7 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | 3 minSdk | 26 (D-30) |
 | 4 MJPEG + snapshot in v1 | Yes (F-10, F-11) |
 | 5 Licence | Apache-2.0 (D-58) |
-| 6 Name | TallyCam, with a trademark check before v1.0 (D-01) |
+| 6 Name | **Afterlens** (renamed 2026-10-13: "TallyCam" already exists), with a trademark check before v1.0 (D-01) |
 | 7 First public channel | GitHub Releases + F-Droid; Play/App Store when funded (D-55). Play account type: decide when funded (organization preferred). |
 | 8 Contributions | DCO (D-59) |
 | 9 Android RTSP server | RTSP-Server behind an interface; spike P2-T01 (D-10) |
@@ -71,7 +71,7 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | R6 | Thermal damage / battery swelling | M | H | Thermal ladder, guidance | agent | Open |
 | R7 | Manual controls vary by device | H | M | Capability-driven UI | agent | Open |
 | R8 | Privacy/legal misuse | M | M | Audio off, legal notes, no stealth | owner | Open |
-| R9 | Trademark conflict for "TallyCam" | L | M | Search before v1.0 | owner | Open |
+| R9 | Trademark conflict for "Afterlens" | L | M | Search before v1.0 | owner | Open |
 | R10 | Inconsistent agent output | M | M | AGENTS.md, CI gates, small tasks | owner | Open |
 | R11 | Play 12-tester rule | Certain | L | Recruit during v1 beta; organization account | owner | Open |
 | R12 | Policy / API churn (targetSdk, 16 KB) | H | L | R-03, Dependabot | agent | Open |

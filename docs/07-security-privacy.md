@@ -93,8 +93,8 @@ Explicitly **not** requested: location, storage, contacts, phone, `SYSTEM_ALERT_
 
 ## 8. Privacy policy (draft, to be hosted in the repo and linked in the stores)
 
-> **TallyCam Privacy Policy** — effective <date>
-> TallyCam does not collect, transmit, sell or share any personal data with the developers or any third party. The app has no analytics, advertising or tracking. Camera and microphone data are sent only to devices on your network (or VPN) that you connect with the credentials shown in the app, and are not recorded by the app. Logs and crash information stay on your device unless you choose to export and share them. Settings are stored only on your device. You are responsible for complying with local laws on video and audio surveillance. Contact: via GitHub issues or the security policy.
+> **Afterlens Privacy Policy** — effective <date>
+> Afterlens does not collect, transmit, sell or share any personal data with the developers or any third party. The app has no analytics, advertising or tracking. Camera and microphone data are sent only to devices on your network (or VPN) that you connect with the credentials shown in the app, and are not recorded by the app. Logs and crash information stay on your device unless you choose to export and share them. Settings are stored only on your device. You are responsible for complying with local laws on video and audio surveillance. Contact: via GitHub issues or the security policy.
 
 ## 9. Legal and ethical notices (in-app, Settings → About → Legal)
 

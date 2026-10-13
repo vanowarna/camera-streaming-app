@@ -72,7 +72,7 @@ android/
 - `onTimeout(int, int)` (Android 15 FGS timeouts) does **not** apply to the camera type [VERIFY]; implement it defensively anyway (stop cleanly).
 
 ### Screen off
-The camera keeps delivering frames to the encoder surface. The preview surface is removed from the GL pipeline on `onStop` and re-added on `onStart`. Locks: `PARTIAL_WAKE_LOCK` (tag `tallycam:stream`) and a `WifiLock` while Live; both are released in `finally`.
+The camera keeps delivering frames to the encoder surface. The preview surface is removed from the GL pipeline on `onStop` and re-added on `onStart`. Locks: `PARTIAL_WAKE_LOCK` (tag `afterlens:stream`) and a `WifiLock` while Live; both are released in `finally`.
 
 ## 5. Permissions by Android version
 

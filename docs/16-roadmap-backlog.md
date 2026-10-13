@@ -41,7 +41,7 @@ flowchart LR
 | Phase | Name | Testable outcome (Exit test) | Release |
 |---|---|---|---|
 | **P0** | Repo foundation | A PR shows green docs/hygiene/CodeQL checks; branch protection blocks a direct push | — |
-| **P1** | Android skeleton + CI | You download the APK from Actions, install it, and see the dark TallyCam screen | — |
+| **P1** | Android skeleton + CI | You download the APK from Actions, install it, and see the dark Afterlens screen | — |
 | **P2** | Streaming core without a camera | CI: ffprobe reads a test pattern over RTSP. Your phone: VLC on your computer plays the test pattern from the phone | — |
 | **P3** | Live camera → RTSP (app open) | VLC shows your phone camera; preview on the phone | — |
 | **P4** | Background streaming (screen off) | 60 min screen-off stream without gaps; Stop from the notification | — |
@@ -124,7 +124,7 @@ flowchart LR
 
 ### P1-T01 Gradle skeleton
 - **Inputs:** doc 03 §2, doc 08 §1–3.
-- **Steps:** create `android/` with the Gradle wrapper (pinned), `settings.gradle.kts` including all modules, `build-logic` convention plugins, `libs.versions.toml`, the app ID `io.github.vanowarna.tallycam`, minSdk 26 / target 36, JDK 17 toolchain, `.gitignore` (local.properties, *.jks, build/).
+- **Steps:** create `android/` with the Gradle wrapper (pinned), `settings.gradle.kts` including all modules, `build-logic` convention plugins, `libs.versions.toml`, the app ID `io.github.vanowarna.afterlens`, minSdk 26 / target 36, JDK 17 toolchain, `.gitignore` (local.properties, *.jks, build/).
 - **AC:** `./gradlew assembleDebug` succeeds locally in the agent environment; every module has a placeholder class.
 - **Verify:** `cd android && ./gradlew assembleDebug projects`.
 - **Rollback:** revert; nothing else depends on it yet.
@@ -133,11 +133,11 @@ flowchart LR
 Same pattern. ACs:
 - T02: `./gradlew spotlessCheck detekt lintDebug` passes; a deliberately misformatted file fails locally.
 - T03: the theme uses only tokens; a preview screenshot (Compose Preview rendered via a Paparazzi/Roborazzi test [ADR]) is attached to the PR.
-- T04: the app launches to a black screen with "TALLYCAM" and a grey STANDBY pill; edge-to-edge correct.
-- T05: CI green; the artifact `tallycam-debug-apk` is downloadable.
+- T04: the app launches to a black screen with "AFTERLENS" and a grey STANDBY pill; edge-to-edge correct.
+- T05: CI green; the artifact `afterlens-debug-apk` is downloadable.
 - T06: `./gradlew testDebugUnitTest` runs ≥ 5 tests; the Compose test runs in the emulator job (added in P2) or Robolectric.
 
-**P1 Exit test (you):** Actions → latest `android-ci` run on develop → download `tallycam-debug-apk` → unzip → install on your phone (doc 18 §4) → the app opens to the TallyCam standby screen. Tag `v0.1.0-dev`.
+**P1 Exit test (you):** Actions → latest `android-ci` run on develop → download `afterlens-debug-apk` → unzip → install on your phone (doc 18 §4) → the app opens to the Afterlens standby screen. Tag `v0.1.0-dev`.
 
 ---
 

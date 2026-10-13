@@ -31,18 +31,18 @@ Codec note: we use the phone's built-in hardware encoders (the OEM pays the H.26
 |---|---|
 | `README.md` | What/why, screenshots, quick start (install APK, open VLC), client recipes link, status badges, roadmap link, sponsor link |
 | `LICENSE` | Apache-2.0 full text |
-| `NOTICE` | "TallyCam, Copyright 2026 the TallyCam contributors" + third-party notices |
+| `NOTICE` | "Afterlens, Copyright 2026 the Afterlens contributors" + third-party notices |
 | `CONTRIBUTING.md` | Dev setup, branch workflow (doc 10), DCO, how to pick an issue, PR checklist, AI-assisted contributions policy (allowed; the contributor is responsible, must review and test) |
 | `CODE_OF_CONDUCT.md` | Contributor Covenant 2.1, contact via a private GitHub method |
 | `SECURITY.md` | Doc 07 §10 |
 | `GOVERNANCE.md` | D-60 |
 | `SUPPORT.md` | Where to ask (Discussions), what to include (diagnostics export) |
 | `.github/ISSUE_TEMPLATE/` | `bug_report.yml` (device, Android version, app version, client app, steps, diagnostics), `feature_request.yml`, `device_report.yml` (capabilities.json), `config.yml` (security link → private reporting) |
-| `TRADEMARK.md` | Forks must rename and change the icon; "Compatible with TallyCam" is fine |
+| `TRADEMARK.md` | Forks must rename and change the icon; "Compatible with Afterlens" is fine |
 
 ## 3. Roadmap publication
 
-GitHub Projects board "TallyCam Roadmap" with columns Backlog / Next / In progress / Done, fed from doc 16 task IDs (one issue per task with the label `phase:N`). Milestones per phase.
+GitHub Projects board "Afterlens Roadmap" with columns Backlog / Next / In progress / Done, fed from doc 16 task IDs (one issue per task with the label `phase:N`). Milestones per phase.
 
 Labels: `type:bug`, `type:feature`, `type:docs`, `area:android`, `area:ios`, `area:server`, `area:camera`, `good first issue`, `help wanted`, `security`, `needs-device-test`.
 
@@ -54,7 +54,9 @@ Labels: `type:bug`, `type:feature`, `type:docs`, `area:android`, `area:ios`, `ar
 
 ## 5. Name and trademark
 
-- The working name TallyCam is clear of exact app-name conflicts in a basic web search (2026-10-13). **Before v1.0:** search USPTO (TESS replacement), EUIPO eSearch, WIPO Global Brand Database, Google Play, the App Store and F-Droid [VERIFY]. "Tally" is also used by broadcast products (vMix tally features, generic "tally light" term), which is descriptive use and acceptable.
+- Name history: "LensCast" (rejected: overlaps with Google Lens / Google Cast) → "TallyCam" (rejected: the name already exists) → **Afterlens** (2026-10-13). Web searches for Afterlens found no app, GitHub project or brand; the nearest names are unrelated photo editors (AfterFocus, Afterlight).
+- **Before v1.0:** search USPTO, EUIPO eSearch, the WIPO Global Brand Database, Google Play, the App Store and F-Droid [VERIFY]. Also register the GitHub organization or handle and a domain if available.
+- Brand story for marketing: *"Your old phone's lens has an afterlife."*
 - Registration is optional (costly); use ™ informally.
 
 ## 6. Third-party notices

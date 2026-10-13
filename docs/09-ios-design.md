@@ -23,7 +23,7 @@
 | Stream with the screen off / app in background | Capture is interrupted when the app leaves the foreground (`AVCaptureSession.InterruptionReason.videoDeviceNotAvailableInBackground`) | Keep-Awake mode: idle timer off + black UI (OLED pixels off) + low brightness |
 | Keep streaming during Split View / Stage Manager | Possible on **iPad** with `isMultitaskingCameraAccessSupported` (iPadOS 16+) [VERIFY entitlement needs] | Enable it on iPad; a v1-iOS stretch goal |
 | Bind to port 554 | Not allowed (privileged) | 8554, as on Android |
-| Silent background auto-start | Not allowed | User opens the app; optional Shortcuts automation "When charger connected → open TallyCam" [VERIFY] |
+| Silent background auto-start | Not allowed | User opens the app; optional Shortcuts automation "When charger connected → open Afterlens" [VERIFY] |
 | Install without the App Store/TestFlight | Only for 7 days with a free Apple ID via Xcode (needs a Mac), or via the EU alternative distribution | TestFlight when funded |
 
 ## 2. Capture session lifecycle
@@ -70,13 +70,13 @@ Size estimate: 2–3k lines. This is the largest iOS risk; it is done before the
 ```
 ios/
   project.yml                # XcodeGen
-  TallyCam/                  # App target (SwiftUI)
+  Afterlens/                  # App target (SwiftUI)
   Packages/
-    TallyCore/               # models, state machine, settings
-    TallyCamera/             # AVFoundation
-    TallyEncoder/            # VideoToolbox, AAC
-    TallyServer/             # RTSP/RTP/Digest, HTTP (v1)
-    TallyStream/             # controller wiring
+    AfterlensCore/               # models, state machine, settings
+    AfterlensCamera/             # AVFoundation
+    AfterlensEncoder/            # VideoToolbox, AAC
+    AfterlensServer/             # RTSP/RTP/Digest, HTTP (v1)
+    AfterlensStream/             # controller wiring
   .swiftlint.yml
 ```
 

@@ -20,7 +20,7 @@ Priority: **P0** = MVP, **P1** = v1, **P2** = v2.
 ---
 
 ## F-01 Onboarding and permissions — P0
-**Behaviour:** The first launch shows 3 short screens: what TallyCam does, then permissions (camera required; notifications required on Android 13+; mic only if audio is enabled later), then (Android) a battery-optimization exemption request with OEM-specific hints.
+**Behaviour:** The first launch shows 3 short screens: what Afterlens does, then permissions (camera required; notifications required on Android 13+; mic only if audio is enabled later), then (Android) a battery-optimization exemption request with OEM-specific hints.
 **Edge cases:** Permission permanently denied → show an explanation with a "Open settings" button. A notification denial on 13+ is allowed but warned against (the foreground service still runs, but the notification is hidden in the drawer [VERIFY]).
 **Platform:** iOS asks for camera and Local Network access (prompt triggered by the first Bonjour advert or connection), with no battery step.
 **AC:** (1) The app never shows a system prompt without the rationale screen first. (2) Denying the camera leads to a blocking state with a settings link. (3) Onboarding is shown only once (stored flag).
@@ -72,7 +72,7 @@ AAC-LC 48 kHz mono 64 kbps (stereo optional). Off by default. Turning it on asks
 `GET /mjpeg` returns `multipart/x-mixed-replace` at a configurable 5–15 fps and ≤ 720p. **AC:** Plays in Chrome/Firefox/Safari `<img>`, and is stopped when no client is connected (no wasted CPU).
 
 ## F-12 mDNS discovery — P1
-Advertises `_rtsp._tcp` and `_http._tcp` named "TallyCam-<device name>". **AC:** `avahi-browse -rt _rtsp._tcp` and `dns-sd -B _rtsp._tcp` list it.
+Advertises `_rtsp._tcp` and `_http._tcp` named "Afterlens-<device name>". **AC:** `avahi-browse -rt _rtsp._tcp` and `dns-sd -B _rtsp._tcp` list it.
 
 ## F-13 Timestamp / name OSD in the stream — P1
 Optional text burned into the video (date-time, camera name), position selectable, rendered on the GPU. **AC:** The text appears in the stream and updates every second; there is no fps loss at 1080p30.
@@ -102,7 +102,7 @@ Version, git commit, licence (Apache-2.0), third-party notices, links to the rep
 Disables the idle timer; after 10 s without a touch, shows a pure-black screen with a tiny dim LIVE dot that moves every 60 s (burn-in protection). Tap to wake.
 
 ## F-22 Boot behaviour (Android) — P1
-Android 15+ does not allow starting a camera foreground service from `BOOT_COMPLETED` [VERIFY]. Instead, after a reboot TallyCam posts a "Tap to resume streaming" notification (if the user enabled it). Kiosk/device-owner setups are documented in doc 04.
+Android 15+ does not allow starting a camera foreground service from `BOOT_COMPLETED` [VERIFY]. Instead, after a reboot Afterlens posts a "Tap to resume streaming" notification (if the user enabled it). Kiosk/device-owner setups are documented in doc 04.
 
 ## Platform difference summary
 
