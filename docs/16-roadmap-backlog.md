@@ -107,7 +107,7 @@ flowchart LR
 
 1. Settings → General: default branch **develop** (so PRs target it by default); allow squash merge; allow merge commits (for releases); auto-delete head branches.
 2. Settings → Rules → Rulesets: create "develop" and "main" rulesets per doc 10 §3 (required checks: `docs`, `pr-hygiene`, `codeql`, `dependency-review`).
-3. Settings → Code security: **Dependency graph** on, Dependabot alerts + security updates, secret scanning + push protection, private vulnerability reporting. Then Settings → Secrets and variables → Actions → **Variables** → New repository variable `DEPENDENCY_REVIEW_ENABLED` = `true` (this switches on the `dependency-review` check).
+3. Settings → Code security: **Dependency graph** on, Dependabot alerts + security updates, secret scanning + push protection, private vulnerability reporting. Then Settings → Secrets and variables → Actions → **Variables** → New repository variable `DEPENDENCY_REVIEW_ENABLED` = `true` (this switches on the `dependency-review` check). Also enable **Code scanning** (Settings → Code security → Code scanning → set up → **Advanced**, keep our `codeql.yml`) and add the variable `CODE_SCANNING_ENABLED` = `true` (this switches on the `codeql` check).
 4. Settings → Actions → General: workflow permissions "Read repository contents".
 5. Settings → Environments: create `release` with yourself as the required reviewer (used in P10).
 

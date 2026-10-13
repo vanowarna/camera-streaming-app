@@ -17,6 +17,9 @@ concurrency:
 jobs:
   analyze:
     name: analyze (${{ matrix.language }})
+    # Needs Code scanning enabled in the repository settings. The owner enables it and sets the
+    # repository variable CODE_SCANNING_ENABLED=true (doc 16, P0-T06).
+    if: vars.CODE_SCANNING_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
