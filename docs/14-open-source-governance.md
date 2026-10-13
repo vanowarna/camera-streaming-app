@@ -14,7 +14,7 @@
 | D-59 | **DCO 1.1** sign-off; no CLA. |
 | D-60 | Governance model: **BDFL** (owner) until there are ≥ 3 regular maintainers; then a lightweight maintainer council (documented in `GOVERNANCE.md`). |
 | D-61 | Code of Conduct: **Contributor Covenant 2.1**. |
-| D-62 | Funding: **GitHub Sponsors** first, Open Collective later if expenses (Apple fee, devices) need transparent accounting. |
+| D-62 | Funding: **paid official store builds** (doc 21) as the main income, plus GitHub Sponsors for donations; Open Collective later if expenses need transparent accounting. |
 
 ## 1. Why Apache-2.0
 

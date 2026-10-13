@@ -41,7 +41,7 @@
 
 ## 3. Project layout
 
-```
+```text
 android/
   settings.gradle.kts
   build.gradle.kts
@@ -72,6 +72,7 @@ android/
 - `onTimeout(int, int)` (Android 15 FGS timeouts) does **not** apply to the camera type [VERIFY]; implement it defensively anyway (stop cleanly).
 
 ### Screen off
+
 The camera keeps delivering frames to the encoder surface. The preview surface is removed from the GL pipeline on `onStop` and re-added on `onStart`. Locks: `PARTIAL_WAKE_LOCK` (tag `afterlens:stream`) and a `WifiLock` while Live; both are released in `finally`.
 
 ## 5. Permissions by Android version
@@ -109,6 +110,7 @@ MediaFormat.createVideoFormat(mime, w, h).apply {
   setInteger(KEY_PROFILE, AVCProfileHigh) // if supported
 }
 ```
+
 Keyframe on demand for new clients: `setParameters(Bundle().apply { putInt(PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })`. Bitrate changes at runtime: `PARAMETER_KEY_VIDEO_BITRATE`.
 
 ## 8. Build variants

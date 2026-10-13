@@ -23,13 +23,13 @@
 | Testability | `SyntheticSource` test pattern, so CI can test RTSP with ffprobe without a camera |
 | Security | Digest auth on by default, generated password, never bind to cellular, no telemetry, no stealth |
 | Audio | Optional, off by default |
-| Distribution | GitHub Releases + F-Droid first; Play/App Store when funded |
+| Distribution | Free on GitHub Releases + F-Droid; paid one-time on Google Play (USD 4.99) and App Store (USD 5.99), doc 21 |
 | Git | `main` ← `develop` ← task branches; **PRs only into `develop`**; first PR to `main` = tested v1.0.0 |
 | Commits | Conventional Commits + DCO sign-off |
 
 ## Repo map (target layout; parts appear as phases complete)
 
-```
+```text
 android/   Gradle project: app, core/*, feature/*        (from P1)
 ios/       XcodeGen project + Swift packages              (from P11)
 docs/      design docs 00–20, adr/, agents/, reports/

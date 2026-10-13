@@ -35,7 +35,10 @@ Repo settings (Phase 0): Dependabot alerts + security updates, secret scanning +
 
 ## 2. Reference YAML
 
+> **Source of truth:** once a workflow exists in `.github/workflows/`, that file wins. The YAML below is the original design; the real files use newer action versions pinned to commit SHAs (e.g. `actions/checkout` v7.0.1).
+
 ### `android-ci.yml`
+
 ```yaml
 name: android-ci
 on:
@@ -83,6 +86,7 @@ jobs:
 ```
 
 ### `android-conformance.yml`
+
 ```yaml
 name: android-conformance
 on:
@@ -130,6 +134,7 @@ jobs:
 ```
 
 ### `codeql.yml`
+
 ```yaml
 name: codeql
 on:
@@ -153,6 +158,7 @@ jobs:
 ```
 
 ### `dependency-review.yml`
+
 ```yaml
 name: dependency-review
 on: pull_request
@@ -170,6 +176,7 @@ jobs:
 ```
 
 ### `pr-hygiene.yml`
+
 ```yaml
 name: pr-hygiene
 on:
@@ -203,6 +210,7 @@ jobs:
 ```
 
 ### `release-android.yml`
+
 ```yaml
 name: release-android
 on:
@@ -252,6 +260,7 @@ jobs:
 ```
 
 ### `ios-ci.yml` (Phase 11)
+
 ```yaml
 name: ios-ci
 on:
@@ -277,6 +286,7 @@ jobs:
 ```
 
 ### `docs.yml`
+
 ```yaml
 name: docs
 on:
@@ -309,6 +319,7 @@ Renovate (preferred; groups AndroidX/Compose/Kotlin updates and pins action SHAs
 Losing the Android signing key means users can't update the F-Droid/GitHub build. For Play, use **Play App Signing** (Google holds the app key; we hold the upload key, which is resettable).
 
 Key generation (one time, on your computer, by following doc 18):
+
 ```bash
 keytool -genkeypair -v -keystore afterlens-release.jks -alias afterlens \
   -keyalg EC -groupname secp256r1 -validity 10000   # or RSA 4096

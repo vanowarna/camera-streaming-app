@@ -38,12 +38,15 @@ Ports: RTSP 8554/TCP (UDP RTP/RTCP uses dynamic even/odd pairs from 50000 upward
 ## 3. Client recipes
 
 ### VLC (desktop)
+
 Media → Open Network Stream → paste the URL. Lower latency: Tools → Preferences → Show All → Input/Codecs → Network caching = 300 ms.
+
 ```bash
 vlc --network-caching=300 rtsp://cam:PASS@192.168.1.50:8554/live
 ```
 
 ### ffmpeg / ffplay / ffprobe
+
 ```bash
 ffprobe -rtsp_transport tcp rtsp://cam:PASS@192.168.1.50:8554/live
 ffplay -rtsp_transport udp -fflags nobuffer -flags low_delay -framedrop rtsp://cam:PASS@192.168.1.50:8554/live
@@ -53,9 +56,11 @@ ffmpeg -rtsp_transport tcp -i rtsp://cam:PASS@192.168.1.50:8554/live \
 ```
 
 ### OBS Studio
+
 Sources → + → **Media Source** → untick "Local File" → Input: the RTSP URL → tick "Use hardware decoding when available" → Network buffering 0–1 MB. To use it as a webcam in Zoom/Teams/Meet: **Start Virtual Camera**, then pick "OBS Virtual Camera" in the call app.
 
 ### Python / OpenCV
+
 ```python
 import os, cv2
 os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp"
@@ -68,6 +73,7 @@ while True:
 ```
 
 ### Frigate
+
 ```yaml
 cameras:
   kitchen_phone:
@@ -81,27 +87,35 @@ cameras:
       height: 720
       fps: 5
 ```
+
 Tip: use the "Low" or "Standard" preset. Frigate prefers H.264.
 
 ### Home Assistant
+
 Settings → Devices & Services → Add Integration → **Generic Camera**:
+
 - Stream source: `rtsp://cam:PASS@192.168.1.50:8554/live`
 - Still image URL (v1): `http://192.168.1.50:8080/snapshot.jpg`, authentication Digest, username/password.
 - RTSP transport: TCP.
 
 ### Blue Iris
+
 Add camera → Network IP → Make "Generic/ONVIF", Model "RTSP H.264/H.265/MJPG/MPEG4" [VERIFY exact labels] → address `192.168.1.50`, media port 8554, path `/live`, user/password → Find/Inspect is not needed (no ONVIF in v1).
 
 ### ZoneMinder
+
 Add Monitor → Source Type **FFmpeg** → Source Path `rtsp://cam:PASS@192.168.1.50:8554/live` → Method **TCP** → set the width/height to the stream size.
 
 ### Synology Surveillance Station / other NVRs
+
 Add camera → "User define" / "Generic RTSP" → full RTSP URL.
 
 ### Browser (v1)
+
 ```html
 <img src="http://192.168.1.50:8080/mjpeg" alt="Afterlens">
 ```
+
 (Browsers block inline credentials in many cases; open the URL once to log in, or use a reverse proxy.)
 
 ## 4. Use as a webcam on a computer
@@ -130,6 +144,7 @@ ffmpeg -rtsp_transport tcp -i rtsp://cam:PASS@192.168.1.50:8554/live -vf format=
 ## 6. Remote access
 
 **Recommended: Tailscale** (free personal plan [VERIFY limits]).
+
 1. Install Tailscale on the phone and on the viewing computer/server; log in to the same tailnet.
 2. In Afterlens Settings → Network, enable "Allow VPN interfaces" (v1; the default is off).
 3. Use the phone's Tailscale IP (100.x.y.z): `rtsp://cam:PASS@100.x.y.z:8554/live`.

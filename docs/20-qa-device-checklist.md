@@ -7,6 +7,7 @@
 | Version | 1.0.0 |
 
 ## Decisions
+
 - Every release runs §1 on ≥ 3 phones (different brands); results are pasted into the release PR.
 - Support happens in GitHub Discussions/Issues only; no private support channels.
 

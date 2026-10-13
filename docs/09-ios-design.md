@@ -67,7 +67,7 @@ Size estimate: 2–3k lines. This is the largest iOS risk; it is done before the
 
 ## 5. Package layout
 
-```
+```text
 ios/
   project.yml                # XcodeGen
   Afterlens/                  # App target (SwiftUI)

@@ -11,7 +11,7 @@
 | ID | Decision |
 |---|---|
 | D-63 | Work proceeds **one phase at a time**. A phase starts only after the previous phase's **Exit test** passes and the owner says "go". |
-| D-64 | **One task = one branch = one PR into `develop`.** Branch name `feature/p<phase>-t<nn>-<slug>` (or `ci/`, `docs/`, `chore/`). |
+| D-64 | ~~One task = one branch = one PR~~ → superseded by **D-72: one phase = one branch `phase/p<N>-<slug>` = one PR into `develop`**, one commit per task (task ID in the message). The branch names listed per task below are now only labels. |
 | D-65 | Every task has: goal, inputs, steps, files, acceptance criteria (AC), verification, rollback. Later phases get the same level of detail when they become "Next". |
 | D-66 | At the end of each phase, `develop` is tagged `v0.<phase>.0-dev` as a restore point, and a short phase report is added to `docs/reports/phase-N.md`. |
 | D-70 | **PRs target `develop` only.** No PR to `main` until development is finished and tested for real (v1.0.0 after the P10 exit test). MVP and other pre-releases are tagged on `develop`. |
@@ -73,6 +73,7 @@ flowchart LR
 | P0-T06 | Repo settings (owner, manual, guided) | — |
 
 ### P0-T01 Community files
+
 - **Inputs:** doc 14.
 - **Steps:** add `LICENSE` (Apache-2.0 text), `NOTICE`, `README.md` (rewrite), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), `SECURITY.md`, `GOVERNANCE.md`, `SUPPORT.md`, `TRADEMARK.md`, `CHANGELOG.md` (Keep a Changelog format).
 - **AC:** GitHub recognizes the licence (sidebar shows "Apache-2.0"), and the community profile (Insights → Community standards) is 100%.
@@ -80,28 +81,33 @@ flowchart LR
 - **Rollback:** revert the commit.
 
 ### P0-T02 Agent rules
+
 - **Inputs:** doc 10 §10.
 - **Steps:** create `AGENTS.md` (full rules) and `CLAUDE.md` (pointer + quick commands).
 - **AC:** the rules cover branching, one-task-per-PR, checks before push, ADR triggers, forbidden actions.
 - **Verify:** read it; ask a new agent session "what are the rules?", and it answers correctly.
 
 ### P0-T03 GitHub templates
+
 - **Steps:** `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request,device_report}.yml` + `config.yml`, `CODEOWNERS`, `FUNDING.yml`.
 - **AC:** "New issue" shows 3 forms + a security link; a new PR is prefilled.
 
 ### P0-T04 Docs + hygiene workflows
+
 - **Steps:** `docs.yml`, `pr-hygiene.yml` from doc 12 (with SHA-pinned actions); `.markdownlint-cli2.yaml` (relax line length); fix lint findings in `docs/`.
 - **AC:** both workflows green on the PR; a PR titled "update stuff" fails the title check.
 - **Verify:** the PR checks tab.
 
 ### P0-T05 Security workflows
+
 - **Steps:** `codeql.yml` (language `actions`), `dependency-review.yml`, `.github/dependabot.yml` (github-actions weekly; gradle added in P1).
 - **AC:** CodeQL appears in Security → Code scanning; Dependabot is enabled.
 
 ### P0-T06 Repo settings (you do this, with a click-by-click guide from the agent)
+
 1. Settings → General: default branch **develop** (so PRs target it by default); allow squash merge; allow merge commits (for releases); auto-delete head branches.
 2. Settings → Rules → Rulesets: create "develop" and "main" rulesets per doc 10 §3 (required checks: `docs`, `pr-hygiene`, `codeql`, `dependency-review`).
-3. Settings → Code security: Dependabot alerts + security updates, secret scanning + push protection, private vulnerability reporting.
+3. Settings → Code security: **Dependency graph** on, Dependabot alerts + security updates, secret scanning + push protection, private vulnerability reporting. Then Settings → Secrets and variables → Actions → **Variables** → New repository variable `DEPENDENCY_REVIEW_ENABLED` = `true` (this switches on the `dependency-review` check). Also enable **Code scanning** (Settings → Code security → Code scanning → set up → **Advanced**, keep our `codeql.yml`) and add the variable `CODE_SCANNING_ENABLED` = `true` (this switches on the `codeql` check).
 4. Settings → Actions → General: workflow permissions "Read repository contents".
 5. Settings → Environments: create `release` with yourself as the required reviewer (used in P10).
 
@@ -123,6 +129,7 @@ flowchart LR
 | P1-T06 | Unit-test scaffold + first tests (`:core:model` validation) and a Compose UI test | `test/p1-t06-test-scaffold` |
 
 ### P1-T01 Gradle skeleton
+
 - **Inputs:** doc 03 §2, doc 08 §1–3.
 - **Steps:** create `android/` with the Gradle wrapper (pinned), `settings.gradle.kts` including all modules, `build-logic` convention plugins, `libs.versions.toml`, the app ID `io.github.vanowarna.afterlens`, minSdk 26 / target 36, JDK 17 toolchain, `.gitignore` (local.properties, *.jks, build/).
 - **AC:** `./gradlew assembleDebug` succeeds locally in the agent environment; every module has a placeholder class.
@@ -130,7 +137,9 @@ flowchart LR
 - **Rollback:** revert; nothing else depends on it yet.
 
 ### P1-T02 to P1-T06
+
 Same pattern. ACs:
+
 - T02: `./gradlew spotlessCheck detekt lintDebug` passes; a deliberately misformatted file fails locally.
 - T03: the theme uses only tokens; a preview screenshot (Compose Preview rendered via a Paparazzi/Roborazzi test [ADR]) is attached to the PR.
 - T04: the app launches to a black screen with "AFTERLENS" and a grey STANDBY pill; edge-to-edge correct.

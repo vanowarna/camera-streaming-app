@@ -7,6 +7,7 @@
 | Version | 1.0.0 |
 
 ## Decisions
+
 - Dark only. One red accent. Monospaced numerals for all readouts.
 - Android uses the Material 3 structure with this theme; iOS uses the HIG structure with the same tokens.
 - Red is never the only signal: always pair it with text, an icon or a shape (colour-blind safety).
@@ -26,6 +27,7 @@ Afterlens turns a phone into a network camera (RTSP/IP camera, CCTV source, OBS 
 ## 3. Design tokens
 
 ### Colour
+
 | Token | Hex | Use |
 |---|---|---|
 | `bg/base` | `#0B0B0C` | App background, viewfinder letterbox |
@@ -47,6 +49,7 @@ Afterlens turns a phone into a network camera (RTSP/IP camera, CCTV source, OBS 
 Contrast: `text/primary` on `bg/base` = 18.4:1; `text/secondary` on `bg/surface` ≥ 7:1; red `#E10600` on `#0B0B0C` ≈ 4.6:1, so red text is used only ≥ 14 sp/pt medium [VERIFY with a checker].
 
 ### Typography
+
 | Token | Family | Size / line height | Weight | Use |
 |---|---|---|---|---|
 | `display` | Inter | 28/34 | 600 | Onboarding titles |
@@ -56,9 +59,11 @@ Contrast: `text/primary` on `bg/base` = 18.4:1; `text/secondary` on `bg/surface`
 | `readout-l` | JetBrains Mono | 20/24, tabular | 500 | Primary values in the Pro panel |
 | `readout-s` | JetBrains Mono | 12/16, tabular | 500 | HUD values |
 | `caption` | Inter | 11/14 | 400 | Hints |
+
 Fallbacks: Android Roboto / Roboto Mono; iOS SF Pro / SF Mono. Fonts are bundled (both SIL OFL).
 
 ### Spacing, radius, elevation, motion
+
 | Token | Value |
 |---|---|
 | Spacing scale | 2, 4, 8, 12, 16, 24, 32, 48 |
@@ -107,6 +112,7 @@ Fallbacks: Android Roboto / Roboto Mono; iOS SF Pro / SF Mono. Fonts are bundled
 | 11 | App icon, splash, notification icon | Brand | Icon: a black rounded square, a minimalist white lens ring, a small red tally dot top-right. Notification: monochrome ring + dot |
 
 ### Copy examples
+
 - Start button: "START" / "STOP"
 - Empty URL state: "Connect to Wi-Fi to get a stream address."
 - Thermal T2: "Phone is hot. Quality reduced to keep streaming."

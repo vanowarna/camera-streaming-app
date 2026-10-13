@@ -7,6 +7,7 @@
 | Version | 1.0.0 |
 
 ## Decisions
+
 - Written for a reader with no mobile experience. Every how-to is copy-paste friendly.
 
 ## 1. Glossary

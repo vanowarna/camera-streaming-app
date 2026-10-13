@@ -7,6 +7,7 @@
 | Version | 1.0.0 |
 
 ## Decisions
+
 This document *is* the decision log. ADRs live in `docs/adr/`.
 
 ## 1. Phase 1 questions: resolved (owner delegated, 2026-10-13)
@@ -48,6 +49,9 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | D-67..69 | Accessibility target, Weblate, RTL | 19 |
 | D-70 | PRs only to `develop`; first PR to `main` = tested v1.0.0 (owner, 2026-10-13) | 10, 16 |
 | D-71 | Agent handbook in `docs/agents/` kept current by every task | 16, AGENTS.md |
+| D-72 | One branch + one PR into `develop` per **phase** (one commit per task); the agent merges after green CI when the owner has authorized the phase | 10, 16, AGENTS.md |
+| D-73..78 | Business model: free source, paid store builds, prices, iOS focus, Setup Pack, marketing, brand protection | 21 |
+| D-79 | Store pricing per channel | 13 |
 
 ## 3. ADRs
 

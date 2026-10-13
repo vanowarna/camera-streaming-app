@@ -72,6 +72,7 @@ iOS mapping: `.fair` = T1, `.serious` = T2, `.critical` = T3/T4.
 Encoder settings: no B-frames (`MediaFormat.KEY_MAX_B_FRAMES = 0`), `KEY_LATENCY = 1` where supported (API 30+), `KEY_PRIORITY = 0` (realtime). On iOS: `kVTCompressionPropertyKey_RealTime = true`, `AllowFrameReordering = false`.
 
 ### How to measure latency
+
 1. Open a millisecond stopwatch on a computer monitor (for example an online stopwatch, or `ffplay -f lavfi -i testsrc=rate=60` with a timer).
 2. Point the phone at it and open the stream next to the stopwatch on the same monitor.
 3. Take a photo of the monitor with another phone; latency = stopwatch value − value in the stream. Repeat 5× and use the median.

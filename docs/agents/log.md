@@ -17,6 +17,7 @@ Entry template:
 ---
 
 ## 2026-10-13 — ad-hoc — Phase 1 brainstorm
+
 - **Branch / PR:** `develop` (direct, owner-requested). A draft PR to `main` was opened and later closed (policy D-70).
 - **Goal:** Execute Prompt A, Phase 1 of the owner's design guide.
 - **Done:** `docs/00-phase1-brainstorm.md`: assumptions, verified vs. remembered facts, protocol/connectivity/security/imaging/reliability brainstorm, architecture comparison, MVP/v1/v2 scope, risks, 12 questions.
@@ -25,6 +26,7 @@ Entry template:
 - **Open / next:** owner answers.
 
 ## 2026-10-13 — ad-hoc — Phase 2 design document set
+
 - **Branch / PR:** `develop` (direct, owner-requested).
 - **Goal:** The owner delegated all decisions; write docs 01–20 and the phased plan.
 - **Done:** Docs 01–20, `docs/README.md` index, ADR-0001 (native), root README. Name changed to **TallyCam**.
@@ -33,6 +35,7 @@ Entry template:
 - **Open / next:** owner approval of the doc 16 roadmap; owner's phone model.
 
 ## 2026-10-13 — P0-T02 (early) — Agent handbook + PR policy
+
 - **Branch / PR:** `develop` (direct, owner-requested).
 - **Goal:** Give agents durable memory and rules; apply the owner's PR policy.
 - **Done:** `AGENTS.md`, `CLAUDE.md`, `docs/agents/{README,context,status,log,best-practices,lessons,task-playbook}.md`. Docs 10/13/16/17 updated: PRs only into `develop`; the first PR to `main` is the tested v1.0.0 (D-70); handbook upkeep rule (D-71). Closed the early draft PR to `main` (vanowarna/camera-streaming-app#1).
@@ -41,9 +44,19 @@ Entry template:
 - **Open / next:** wait for roadmap approval → P0-T01.
 
 ## 2026-10-13 — ad-hoc — Rename product to Afterlens
+
 - **Branch / PR:** `develop` (direct, owner-requested).
 - **Goal:** The owner reported that "TallyCam" already exists; pick a meaningful, unused name and update everything.
 - **Done:** Name changed to **Afterlens** ("the after-life of a lens": old phones get a second life as cameras). App ID `io.github.vanowarna.afterlens`; iOS packages `Afterlens*`; CI env vars `AFTERLENS_*`; mDNS `Afterlens-<name>`. Updated every doc except the history in `00-phase1-brainstorm.md` (note added) and earlier log entries. "Tally pill" stays as a UI term (broadcast "tally light" = LIVE lamp).
 - **Verified:** Web searches for Afterlens (apps, GitHub, brand) found nothing; also rejected: Ocellus (Sony camera-tracking product), ReLens (existing camera app), Kino/KinoEye (Kino app by Lux), Vigil (3xLOGIC VMS). `grep` confirms no stale TallyCam references outside the history files.
 - **Decisions:** D-01 updated.
 - **Open / next:** formal trademark search before v1.0 (USPTO/EUIPO/WIPO); the owner may want to reserve the GitHub org or handle and a domain.
+
+## 2026-10-13 — P0 — Repo foundation + business plan
+
+- **Branch / PR:** `phase/p0-foundation` → `develop` (one PR per phase, D-72)
+- **Goal:** The owner approved doc 16 and asked for P0–P2, plus the selling plan in the docs.
+- **Done:** Doc 21 (business and marketing: free GitHub/F-Droid, Play USD 4.99, App Store USD 5.99, launch plan) and updates to docs 01/13/14/17. P0-T01 community files (LICENSE, NOTICE, README, CONTRIBUTING, CoC 2.1, SECURITY, GOVERNANCE, SUPPORT, TRADEMARK, CHANGELOG). P0-T03 templates (PR, 3 issue forms, CODEOWNERS, FUNDING). P0-T04 `docs.yml` (markdownlint + offline lychee) and `pr-hygiene.yml` (Conventional title, DCO, actionlint). P0-T05 `codeql.yml` (actions), `dependency-review.yml`, Dependabot (github-actions). All actions are pinned to SHAs. Markdown formatting fixed repo-wide (`markdownlint-cli2 --fix`). AGENTS.md/CLAUDE.md/doc 10/16 updated for D-72.
+- **Verified:** markdownlint-cli2 0 errors locally; actionlint clean locally. CI results are in the PR.
+- **Decisions:** D-72 (PR per phase; agent merges authorized phases), D-73..D-79 (business).
+- **Open / next:** P0-T06 is the owner's job (repo settings). Start P1.

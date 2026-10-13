@@ -1,0 +1,7 @@
+# Default owner for everything
+*                         @vanowarna
+
+# Security- and release-sensitive areas
+/docs/07-security-privacy.md @vanowarna
+/.github/                 @vanowarna
+/SECURITY.md              @vanowarna

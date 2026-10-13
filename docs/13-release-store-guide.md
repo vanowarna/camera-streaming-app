@@ -13,12 +13,14 @@
 | D-55 | Order of channels: **GitHub Releases → F-Droid → Google Play → App Store (TestFlight first)**. |
 | D-56 | One Android codebase and build flavour for all channels (no Play services). |
 | D-57 | Rollout: release candidate (`-rc.N`) to testers → stable. Play staged rollout 10% → 50% → 100%. |
+| D-79 | Pricing per channel follows doc 21: GitHub/F-Droid free; Google Play USD 4.99 one-time; App Store USD 5.99 one-time. |
 
 ## 1. Channel comparison
 
 | | GitHub Releases | F-Droid | Google Play | App Store |
 |---|---|---|---|---|
-| Cost | Free | Free | USD 25 one-time [VERIFY] | USD 99/year [VERIFY] |
+| Cost to us | Free | Free | USD 25 one-time [VERIFY] | USD 99/year [VERIFY] |
+| Price to users | Free | Free | **USD 4.99 one-time** | **USD 5.99 one-time** |
 | Who builds | Our CI | F-Droid builds from source (or verifies our reproducible build) | Our CI uploads an AAB | Our CI (macOS) uploads an IPA |
 | Review | None | Inclusion review (FOSS rules) | Policy review + FGS declaration + data safety | App Review + privacy labels |
 | Updates | Users download manually (or via Obtainium) | Automatic via the F-Droid client | Automatic | Automatic |
@@ -35,6 +37,7 @@
 
 Requirements: 100% FOSS dependencies (✅ by D-34), source-built, no proprietary blobs, no tracking. Anti-features: none expected.
 Steps:
+
 1. Add Fastlane-format metadata to the repo: `fastlane/metadata/android/en-US/{title.txt, short_description.txt, full_description.txt, images/icon.png, images/phoneScreenshots/*.png, changelogs/<versionCode>.txt}`. F-Droid reads this automatically.
 2. Make builds reproducible (no timestamps in the APK, a fixed JDK, `android.enableR8.fullMode` kept deterministic) [VERIFY with F-Droid's reproducible-builds docs].
 3. Open a merge request on `gitlab.com/fdroid/fdroiddata` adding `metadata/io.github.vanowarna.afterlens.yml` (the template is created by an agent task), or file a Request For Packaging issue.

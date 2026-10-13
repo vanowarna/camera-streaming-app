@@ -176,12 +176,14 @@ GitHub Sponsors (no fee for personal accounts) and/or Open Collective. Use a DCO
 **Recommendation: native on both platforms.** The app is 80% camera, encoder and network work, and that code is native whichever framework you pick. Shared UI saves little because the app has about 8 screens. Native also gives the best results for agents and for beginners reading errors.
 
 ### Android stack (proposed)
+
 - Kotlin, Jetpack Compose (Material 3, custom dark theme), coroutines/Flow, DataStore, Hilt.
 - **minSdk 26** (Android 8.0), **targetSdk 36**. API 26 covers almost all active devices while still letting old spare phones work. Thermal APIs (29+) degrade gracefully on older versions.
 - RootEncoder + RTSP-Server, wrapped behind our own interfaces (`CameraSource`, `VideoEncoder`, `StreamServer`) so we can replace or fork either one.
 - Modules: `:app`, `:core:model`, `:core:camera`, `:core:stream`, `:core:server`, `:core:settings`, `:feature:live`, `:feature:connect`, `:feature:pro`, `:feature:settings`.
 
 ### Key testability decision
+
 The stream pipeline accepts a **synthetic video source** (pre-encoded H.264/H.265 test clip or a generated pattern). This lets CI start the real RTSP server on the JVM or emulator, connect **ffprobe/ffmpeg**, and check the codec, resolution, fps and auth, all without a camera. This one decision makes most of the protocol layer testable in GitHub Actions.
 
 ```mermaid
@@ -232,6 +234,7 @@ flowchart LR
 ## 7. Questions for you (reply "defaults are fine" or change any)
 
 **Product and scope**
+
 1. **Primary use case** to optimize for first: (a) 24/7 CCTV with old phones, (b) live-production webcam/OBS source, (c) both equally. *Default: (a), because it drives the reliability work, and (b) mostly falls out of it.*
 2. **Audio in v1?** *Default: yes, opt-in and off by default.*
 3. **Lowest Android version (minSdk)?** *Default: 26 (Android 8.0) to support old spare phones. Choosing 29 simplifies thermal and Wi-Fi handling but excludes ~2017-era phones.*
@@ -255,13 +258,13 @@ flowchart LR
 
 ## Sources
 
-- RootEncoder: https://github.com/pedroSG94/RootEncoder
-- RTSP-Server: https://github.com/pedroSG94/RTSP-Server
-- Android FGS changes: https://developer.android.com/develop/background-work/services/fgs/changes
-- Launching an FGS: https://developer.android.com/develop/background-work/services/fgs/launch
-- Play FGS requirements: https://support.google.com/googleplay/android-developer/answer/13392821
-- Play testing requirements for new personal accounts: https://support.google.com/googleplay/android-developer/answer/14151465
-- 16 KB page sizes: https://developer.android.com/guide/practices/page-sizes
-- HaishinKit: https://swiftpackageregistry.com/HaishinKit/HaishinKit.swift
-- iOS RTSP landscape: https://github.com/yfcyfc123234/RootEncoder-iOS, https://apps.apple.com/app/id6474928937
-- GitHub Actions free tier (third-party): https://merginit.com/blog/20062026-free-cicd-comparison
+- RootEncoder: <https://github.com/pedroSG94/RootEncoder>
+- RTSP-Server: <https://github.com/pedroSG94/RTSP-Server>
+- Android FGS changes: <https://developer.android.com/develop/background-work/services/fgs/changes>
+- Launching an FGS: <https://developer.android.com/develop/background-work/services/fgs/launch>
+- Play FGS requirements: <https://support.google.com/googleplay/android-developer/answer/13392821>
+- Play testing requirements for new personal accounts: <https://support.google.com/googleplay/android-developer/answer/14151465>
+- 16 KB page sizes: <https://developer.android.com/guide/practices/page-sizes>
+- HaishinKit: <https://swiftpackageregistry.com/HaishinKit/HaishinKit.swift>
+- iOS RTSP landscape: <https://github.com/yfcyfc123234/RootEncoder-iOS>, <https://apps.apple.com/app/id6474928937>
+- GitHub Actions free tier (third-party): <https://merginit.com/blog/20062026-free-cicd-comparison>
