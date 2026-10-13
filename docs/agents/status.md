@@ -8,10 +8,10 @@
 
 | Item | Value |
 |---|---|
-| Current phase | **P1 Android skeleton + CI**: PR open into `develop` (P0 PR waiting to merge) |
+| Current phase | **P2 Streaming core (synthetic)**: PR open into `develop` |
 | Roadmap | Approved by the owner on 2026-10-13, who authorized the agent to run P0 → P2 |
-| Active task | P1 PR: first CI build of the Android project |
-| Next task | P2-T01 RTSP-Server spike → ADR-0002 (branch `phase/p2-streaming-core`) |
+| Active task | P2 PR: CI (android-ci + emulator conformance) |
+| Next task | After P2 merges: owner runs the P1/P2 exit tests on a phone; P3 (camera) needs the owner's go |
 | Last phase tag | — |
 | Latest pre-release | — |
 
@@ -20,9 +20,9 @@
 | Phase | State | Tag |
 |---|---|---|
 | Design (docs 00–21) | ✅ Done | — |
-| P0 Repo foundation | 🔄 PR open (T02 done earlier; T06 = owner settings, pending) | — |
-| P1 Android skeleton + CI | 🔄 PR open | — |
-| P2 Streaming core (synthetic) | 🔄 Code complete on `phase/p2-streaming-core` (waits for P1 merge) | — |
+| P0 Repo foundation | ✅ Merged (vanowarna/camera-streaming-app#2); T06 = owner settings, pending | — |
+| P1 Android skeleton + CI | ✅ Merged (vanowarna/camera-streaming-app#3); owner exit test pending | — |
+| P2 Streaming core (synthetic) | 🔄 PR open | — |
 | P3 Live camera → RTSP | ⬜ | — |
 | P4 Background streaming | ⬜ | — |
 | P5 Connect & security | ⬜ | — |
@@ -34,8 +34,7 @@
 
 | PR | Branch → base | Tasks | State |
 |---|---|---|---|
-| vanowarna/camera-streaming-app#2 | `phase/p0-foundation` → `develop` | P0-T01, T03, T04, T05 + business plan (doc 21) | Green (CodeQL/dependency review gated until the owner enables them) |
-| (see log) | `phase/p1-android-skeleton` → `develop` | P1-T01..T06 | CI running |
+| (see log) | `phase/p2-streaming-core` → `develop` | P2-T01..T07 | CI running |
 
 ## Blockers / waiting on owner
 
