@@ -16,7 +16,7 @@
 |---|---|
 | Persona | 24/7 CCTV on spare phones first; webcam/OBS second |
 | Stack | Native: Kotlin + Jetpack Compose + Hilt + coroutines (Android); Swift 6 + SwiftUI + XcodeGen (iOS) |
-| Android levels | minSdk 26, targetSdk/compileSdk 36, JDK 17 |
+| Android levels | minSdk 26, targetSdk 36, compileSdk 37 (RTSP-Server needs it), JDK 17 |
 | App ID | `io.github.vanowarna.afterlens` |
 | Streaming (Android) | RootEncoder + RTSP-Server (Apache-2.0) **behind our interfaces** in `:core:server`/`:core:camera`/`:core:stream` |
 | Streaming (iOS) | Our own Swift RTSP/RTP server (no OSS option exists) |

@@ -65,3 +65,34 @@ Template:
 - **Symptom:** `dependency-review` failed with "Dependency graph is not enabled"; CodeQL failed with "Code scanning is not enabled".
 - **Fix:** Both jobs run only when the repository variables `DEPENDENCY_REVIEW_ENABLED` / `CODE_SCANNING_ENABLED` are `true`. The owner enables the features (P0-T06) and sets the variables.
 - **Prevent:** New CI jobs that depend on repository features must be gated the same way and documented in P0-T06.
+
+## L-009 `advanceUntilIdle()` ignores `backgroundScope` work (2026-10-13, P2)
+
+- **Symptom:** All `StreamController` tests stayed in `Idle`; the worker coroutine never ran.
+- **Cause:** The controller's worker loop runs in `backgroundScope` (it never ends). In kotlinx-coroutines-test, `advanceUntilIdle()` stops when only background work is left.
+- **Fix:** Use `runCurrent()` after each action (the controller has no delays).
+- **Prevent:** For never-ending loops in tests: `backgroundScope` + `runCurrent()`/`advanceTimeBy()`.
+
+## L-010 Testing RTSP tooling locally (2026-10-13, P2)
+
+- `ffmpeg` is installed. A full RTSP server (MediaMTX) can be built from the Go proxy: copy the module from `~/go/pkg/mod/github.com/bluenviron/mediamtx@v1.15.3`, add `internal/core/VERSION` and an empty `internal/servers/hls/hls.min.js`, then `go build`. Publish a test stream with `ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=15 -c:v libx264 -f rtsp rtsp://127.0.0.1:18554/live`, then run `tools/conformance/check-stream.sh` against it.
+
+## L-011 Libraries can force a higher compileSdk (2026-10-13, P2)
+
+- **Symptom:** CI `checkDebugAarMetadata` failed: "Dependency 'com.github.pedroSG94:RTSP-Server:1.4.3' requires … compile against version 37".
+- **Cause:** The library's AAR metadata sets a minimum compileSdk. Our local checks can't see this (no Android build locally).
+- **Fix:** compileSdk 37 in all Android modules; targetSdk stays 36 (independent setting).
+- **Prevent:** When adding an Android library, check its `compileSdk` in its build file (we can `git clone` it) before pushing.
+
+## L-012 GitHub runner disk too small for the default emulator (2026-10-13, P2)
+
+- **Symptom:** android-conformance timed out with `adb: device 'emulator-5554' not found`. Earlier in the log: `FATAL | Not enough space to create userdata partition. Available: 6649 MB, need 7372 MB`.
+- **Cause:** `ubuntu-24.04` runners have little free disk after Gradle caches + system image.
+- **Fix:** Delete unused preinstalled toolchains (.NET, GHC, Swift, Boost, NDK) and set `disk-size: 4096M` on the emulator runner.
+- **Prevent:** When an emulator "never boots", search the log for `FATAL` around "Launch Emulator" first. The boot-poll lines hide it (filter them out).
+
+## L-013 Clean up APKs between emulator test steps (2026-10-13, P2)
+
+- **Symptom:** After the RTSP smoke test passed, `connectedDebugAndroidTest` failed with `INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match`.
+- **Cause:** The smoke test left the debug APK installed; Gradle's test run installs a build signed with a different debug key.
+- **Fix:** `emulator-smoke.sh` uninstalls the app when it finishes.

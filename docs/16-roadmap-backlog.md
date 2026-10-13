@@ -169,7 +169,9 @@ Same pattern. ACs:
 **Key ACs:** ffprobe in CI reports `h264`, 1280×720, ~25 fps from the emulator; 2 parallel clients both receive frames; a server restart frees the port.
 **Rollback note:** if the T01 spike rejects RTSP-Server, T03 becomes "own RTSP server in Kotlin" (+2–3 tasks), with no impact on the other tasks thanks to the interface.
 
-**P2 Exit test (you):** install the debug APK → Debug → Start test pattern → on your computer: `vlc rtsp://<phone-ip>:8554/live` shows moving colour bars. Tag `v0.2.0-dev`.
+**P2 as built (2026-10-13):** `StreamEngine` (pure-Kotlin `:core:stream`) replaces the planned `StreamServer` interface, because RootEncoder bundles source, encoder and server in one pipeline. The JVM integration test was dropped: RTSP-Server is an Android library, so the conformance checks run on the emulator (`android-conformance.yml`) and against real phones (`tools/conformance/check-stream.sh`). The test pattern is debug-only.
+
+**P2 Exit test (you):** install the debug APK → tap **Diagnostics** → **Start test pattern** → on your computer: `vlc rtsp://<phone-ip>:8554/live` (the address is shown on screen) shows moving colour bars with a running frame counter. Optional: `tools/conformance/check-stream.sh rtsp://<phone-ip>:8554/live` on a computer with ffmpeg. Tag `v0.2.0-dev`.
 
 ---
 

@@ -63,8 +63,9 @@ flowchart TB
 | `:core:common` | Logging (`Logger` interface), dispatchers, result types | `:core:model` |
 | `:core:settings` | DataStore-backed repository, credential generation, secure storage | `:core:model`, `:core:common` |
 | `:core:camera` | `VideoSource` interface, `Camera2Source`, capability probing, manual controls | `:core:model`, `:core:common` |
-| `:core:server` | `StreamServer` interface, `RtspServerAdapter` (RootEncoder/RTSP-Server), `HttpServer` | `:core:model`, `:core:common` |
-| `:core:stream` | `StreamingService`, `StreamController`, `GlPipeline`, encoders, `HealthMonitor`, `NetworkMonitor`, `SyntheticSource` | camera, server, settings |
+| `:core:stream` (**pure Kotlin/JVM**, as built in P2) | `StreamEngine` interface, `StreamController` state machine, `StreamState`/`StreamError`, `Endpoints` (address rules) | `:core:model`, `:core:common` |
+| `:core:server` (Android, as built in P2) | `RtspStreamEngine` (implements `StreamEngine` with RootEncoder + RTSP-Server, ADR-0002), `SyntheticVideoSource`; later `HttpServer` (P8) | `:core:stream` |
+| `:core:service` (P4) | `StreamingService` (foreground service), `HealthMonitor`, `NetworkMonitor` | `:core:stream`, `:core:server` |
 | `:core:designsystem` | Theme tokens, typography, components | — |
 | `:feature:onboarding`, `:feature:live`, `:feature:connect`, `:feature:pro`, `:feature:settings`, `:feature:diagnostics` | Screens + ViewModels | core modules except `:core:stream` internals (only via `StreamControllerApi`) |
 

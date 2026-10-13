@@ -1,0 +1,41 @@
+package io.github.vanowarna.afterlens.core.stream
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class EndpointsTest {
+
+    @Test
+    fun cellularInterfacesAreDetected() {
+        listOf("rmnet_data0", "ccmni1", "pdp0", "wwan0", "v4-rmnet_data2", "clat4", "seth_lte0")
+            .forEach { assertTrue(it, Endpoints.isCellular(it)) }
+        listOf("wlan0", "ap0", "swlan0", "rndis0", "eth0", "tun0", "lo")
+            .forEach { assertFalse(it, Endpoints.isCellular(it)) }
+    }
+
+    @Test
+    fun shareableDropsLoopbackCellularAndDuplicates() {
+        val addresses = listOf(
+            LocalAddress("lo", "127.0.0.1", isLoopback = true),
+            LocalAddress("rmnet_data0", "10.64.12.3", isLoopback = false),
+            LocalAddress("wlan0", "192.168.1.50", isLoopback = false),
+            LocalAddress("swlan0", "192.168.1.50", isLoopback = false),
+            LocalAddress("rndis0", "192.168.42.129", isLoopback = false)
+        )
+        assertEquals(
+            listOf("192.168.1.50", "192.168.42.129"),
+            Endpoints.shareable(addresses).map { it.address }
+        )
+    }
+
+    @Test
+    fun rtspUrlFormatsIpv4AndIpv6() {
+        assertEquals(
+            "rtsp://192.168.1.50:8554/live",
+            Endpoints.rtspUrl("192.168.1.50", 8554, "live")
+        )
+        assertEquals("rtsp://[fd00::1]:8554/live", Endpoints.rtspUrl("fd00::1", 8554, "live"))
+    }
+}

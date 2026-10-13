@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "io.github.vanowarna.afterlens"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.github.vanowarna.afterlens"
@@ -54,10 +54,15 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:model"))
+    implementation(project(":core:server"))
+    implementation(project(":core:stream"))
+    implementation(project(":feature:diagnostics"))
     implementation(project(":feature:live"))
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.kotlinx.coroutines.android)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
