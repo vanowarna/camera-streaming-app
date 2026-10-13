@@ -59,7 +59,7 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | ADR | Title | Status |
 |---|---|---|
 | [0001](adr/0001-native-architecture.md) | Native Kotlin + Swift instead of a cross-platform framework | Accepted |
-| 0002 | RTSP server choice on Android | Planned (P2-T01) |
+| [0002](adr/0002-rtsp-server-choice.md) | RTSP server on Android: RTSP-Server as is for P2–P4, fork with Digest/binding/limits in P5 | Accepted |
 | [0003](adr/0003-build-tooling.md) | Build tooling for an agent-built, CI-verified project | Accepted |
 | 0004 | HTTP server for snapshot/MJPEG | Planned (P8) |
 | 0005 | Screenshot testing tool | Planned (P9) |
@@ -90,7 +90,7 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | # | Question | Needed by |
 |---|---|---|
 | OQ-1 | Owner's test phone(s): model, Android version | P1 exit |
-| OQ-2 | Does RTSP-Server support Digest + multi-client + keyframe on demand? | P2-T01 |
+| OQ-2 | ~~Does RTSP-Server support Digest + multi-client + keyframe on demand?~~ Answered in ADR-0002: multi-client and keyframes yes, Digest no (P5 fork) | Closed |
 | OQ-3 | Does F-Droid accept JitPack artifacts for RootEncoder? | P10 |
 | OQ-4 | Exact Android 15 boot rule wording for camera FGS | P4 |
 | OQ-5 | Play acceptance of `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` for this use case | P15 |
