@@ -41,3 +41,27 @@ Template:
 - **Cause:** A single general web search misses store listings and small products.
 - **Fix:** Renamed to Afterlens after several searches (apps, GitHub, brand).
 - **Prevent:** For any name, search the Play Store, App Store, F-Droid, GitHub, USPTO/EUIPO and the domain before adopting it; record the evidence in doc 14.
+
+## L-005 Never `git stash -u` with build outputs around (2026-10-13, P0/P1)
+
+- **Symptom:** After `git stash -u` and a branch switch, a commit accidentally contained 400 files of `build/` output and landed on the wrong branch.
+- **Cause:** The new `android/.gitignore` was itself untracked, so `build/` folders were not ignored; the switch failed halfway and the chained commands kept running.
+- **Fix:** Reset the unpushed local commit, cleaned `android/`, redid the change on the right branch.
+- **Prevent:** To change another branch, use `git worktree add ../wt-p0 phase/p0-...` instead of stash+switch. Never chain `git switch ... && edit && commit` without checking the current branch.
+
+## L-006 Building Android in a sandbox without Google Maven (2026-10-13, P1)
+
+- **Symptom:** `dl.google.com` and `jitpack.io` return 403 through the sandbox proxy; the Android SDK and AGP can't be downloaded. `git clone` from GitHub, Maven Central and the Gradle Plugin Portal work.
+- **Fix:** Pure-Kotlin modules + Spotless run locally with `tools/dev/local-check.sh` (local Gradle 8.14 at `/opt/gradle`). Android modules are built by GitHub Actions; read failures with the GitHub MCP job-log tool.
+- **Prevent:** Put logic in pure JVM modules where possible. Copy known-good versions from projects that build in CI (clone RootEncoder / Now in Android and read their `libs.versions.toml`).
+
+## L-007 Maven Central rate limits (2026-10-13, P1)
+
+- **Symptom:** Random `Could not resolve ...` errors (HTTP 429) from Maven Central in the sandbox.
+- **Fix/Prevent:** Retry; `local-check.sh` retries automatically.
+
+## L-008 GitHub security features must be enabled before their CI checks work (2026-10-13, P0)
+
+- **Symptom:** `dependency-review` failed with "Dependency graph is not enabled"; CodeQL failed with "Code scanning is not enabled".
+- **Fix:** Both jobs run only when the repository variables `DEPENDENCY_REVIEW_ENABLED` / `CODE_SCANNING_ENABLED` are `true`. The owner enables the features (P0-T06) and sets the variables.
+- **Prevent:** New CI jobs that depend on repository features must be gated the same way and documented in P0-T06.
