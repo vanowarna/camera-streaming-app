@@ -26,6 +26,6 @@ Design and engineering documents for TallyCam, a free and open-source app that t
 | 19 | [Accessibility & localization](19-accessibility-localization.md) | a11y rules, translations |
 | 20 | [QA checklist & support](20-qa-device-checklist.md) | Device tests, triage |
 
-ADRs: [`adr/`](adr/).
+ADRs: [`adr/`](adr/). Agent handbook (rules, status, work log, best practices): [`agents/`](agents/README.md) and the root [`AGENTS.md`](../AGENTS.md).
 
 Tags: `[VERIFY]` marks facts (fees, policies, API details) that must be re-checked before relying on them.

@@ -26,7 +26,7 @@
 
 ## 2. GitHub Releases (Phase 10)
 
-1. Merge `release/1.0.0` → `main`, tag `v1.0.0` (doc 10).
+1. Only after the P10 exit test passes on real phones: open the **first-ever PR to `main`** (`release/1.0.0` → `main`), merge it, and tag `v1.0.0` (doc 10, D-70). Earlier pre-releases (`v0.x`) are tagged on `develop` and published as GitHub pre-releases.
 2. The `release-android` workflow waits for your approval in the `release` environment, then publishes the APK, AAB, SBOM and `SHA256SUMS`.
 3. Edit the release notes (auto-generated from PR titles).
 4. Users install by downloading the APK and allowing "Install unknown apps" for their browser (doc 18 explains).

@@ -45,6 +45,9 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | D-55..57 | Channel order, single flavour, rollout | 13 |
 | D-58..62 | Apache-2.0, DCO, BDFL, CoC, Sponsors | 14 |
 | D-63..66 | Phase gating, one task per branch, task template, phase tags | 16 |
+| D-67..69 | Accessibility target, Weblate, RTL | 19 |
+| D-70 | PRs only to `develop`; first PR to `main` = tested v1.0.0 (owner, 2026-10-13) | 10, 16 |
+| D-71 | Agent handbook in `docs/agents/` kept current by every task | 16, AGENTS.md |
 
 ## 3. ADRs
 

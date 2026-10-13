@@ -14,6 +14,8 @@
 | D-64 | **One task = one branch = one PR into `develop`.** Branch name `feature/p<phase>-t<nn>-<slug>` (or `ci/`, `docs/`, `chore/`). |
 | D-65 | Every task has: goal, inputs, steps, files, acceptance criteria (AC), verification, rollback. Later phases get the same level of detail when they become "Next". |
 | D-66 | At the end of each phase, `develop` is tagged `v0.<phase>.0-dev` as a restore point, and a short phase report is added to `docs/reports/phase-N.md`. |
+| D-70 | **PRs target `develop` only.** No PR to `main` until development is finished and tested for real (v1.0.0 after the P10 exit test). MVP and other pre-releases are tagged on `develop`. |
+| D-71 | Agents keep `docs/agents/` current: `status.md` (where we are), `log.md` (append-only work log), `lessons.md` (gotchas). Every task PR updates them. |
 
 ## How a phase runs
 
@@ -64,7 +66,7 @@ flowchart LR
 | ID | Task | Branch |
 |---|---|---|
 | P0-T01 | Community files | `docs/p0-t01-community-files` |
-| P0-T02 | Agent rules (AGENTS.md / CLAUDE.md) | `docs/p0-t02-agent-rules` |
+| P0-T02 | Agent rules (AGENTS.md / CLAUDE.md / `docs/agents/`). **Done early (2026-10-13), directly on `develop` at the owner's request.** | — |
 | P0-T03 | GitHub templates (issues, PR, CODEOWNERS, FUNDING) | `chore/p0-t03-github-templates` |
 | P0-T04 | Docs + hygiene workflows | `ci/p0-t04-docs-hygiene` |
 | P0-T05 | Security workflows + Dependabot | `ci/p0-t05-security` |
@@ -212,7 +214,7 @@ Same pattern. ACs:
 | P6-T03 | Diagnostics: log viewer, export zip, self-test |
 | P6-T04 | Crash handler + "share report" flow |
 | P6-T05 | Soak-test tooling: `tools/soak/` (ffmpeg recorder + metrics CSV + summary script) |
-| P6-T06 | Docs refresh (04 recipes tested), CHANGELOG, `release/0.1.0` → `main`, pre-release `v0.1.0` (unsigned/debug-signed APK until P10) |
+| P6-T06 | Docs refresh (04 recipes tested), CHANGELOG, tag pre-release `v0.1.0` **on `develop`** (debug-signed APK until P10; no PR to `main`) |
 
 **P6 Exit test (you):** 24 h soak on 2 different phones on chargers with the screen off; summary shows ≥ 99.9% frame delivery and no crash. Pull the Wi-Fi router plug for 1 minute → the stream resumes on its own. **MVP done.**
 
@@ -225,7 +227,7 @@ Same pattern. ACs:
 | P7 Pro controls | Capability-driven Pro panel; EV/AE lock; ISO/shutter; focus modes + manual; WB presets/Kelvin/lock; zoom + lens; stabilization; 50/60 fps; H.265 option; audio (AAC, mic permission, legal note) | Each control visibly affects the VLC image; unsupported controls are hidden on a LEGACY device |
 | P8 Extra outputs | HTTP server ADR; snapshot; MJPEG; mDNS NSD; timestamp/name OSD in GL; clients list + disconnect; auth lockout | Home Assistant Generic Camera shows the stream and snapshot; `avahi-browse` finds the camera |
 | P9 Final UI | Run Prompt B in Claude Design; implement screens one by one; overlays (grid, level, histogram, zebras, peaking) as preview-only shaders; AboutLibraries; accessibility pass | Side-by-side screenshots vs. the design; TalkBack walkthrough |
-| P10 Release v1.0 | Signing key generation (guided), `release-android.yml`, SBOM, attestation, reproducible-build check, F-Droid metadata, privacy policy page, security review checklist, 3-device test | `v1.0.0` on GitHub Releases; F-Droid MR open |
+| P10 Release v1.0 | Signing key generation (guided), `release-android.yml`, SBOM, attestation, reproducible-build check, F-Droid metadata, privacy policy page, security review checklist, 3-device test, then **the first PR `release/1.0.0` → `main`** | `v1.0.0` on GitHub Releases; F-Droid MR open |
 | P11 iOS skeleton | XcodeGen project, SwiftUI shell + tokens, SwiftLint, `ios-ci.yml` | CI green on macOS |
 | P12 iOS server | Swift RTSP/RTP/Digest server + synthetic H.264 source; ffprobe integration test on the runner | ffprobe green in CI |
 | P13 iOS camera | AVFoundation capture, VideoToolbox, Keep-Awake mode, thermal | Tester video of VLC playing an iPhone stream |

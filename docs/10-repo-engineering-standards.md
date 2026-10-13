@@ -11,7 +11,7 @@
 | ID | Decision |
 |---|---|
 | D-40 | **Monorepo**: `android/`, `ios/`, `docs/`, `tools/`, `.github/`. |
-| D-41 | **Branching: `main` (released) ← `develop` (integration) ← `feature/*`, `fix/*`, `docs/*`, `chore/*`, `ci/*`.** Every task gets its own branch from `develop` and a PR back into `develop`. Releases go `release/x.y.z` → `main` with a tag, then are merged back into `develop`. |
+| D-41 | **Branching: `main` (released) ← `develop` (integration) ← `feature/*`, `fix/*`, `docs/*`, `chore/*`, `ci/*`.** Every task gets its own branch from `develop` and a PR back into `develop`. **`main` receives a PR only when development is genuinely finished and tested** (the v1.0.0 release, after the P10 exit test). Until then all work, phase tags and pre-releases (`v0.x`) live on `develop`. After v1.0, each stable release goes `release/x.y.z` → `main` with a tag, then is merged back into `develop`. |
 | D-42 | **Conventional Commits**, enforced in CI on PR titles (squash merge uses the PR title). |
 | D-43 | Squash-merge into `develop`; merge commit (no squash) for `release/*` → `main`. |
 | D-44 | SemVer `MAJOR.MINOR.PATCH`; Android `versionCode = MAJOR*10000 + MINOR*100 + PATCH`. |
@@ -65,7 +65,8 @@ gitGraph
 3. Commit small, signed-off Conventional Commits.
 4. Push and open a PR into `develop` (draft until CI is green).
 5. CI green + review → squash-merge → delete the branch.
-6. When a phase is complete: tag on `develop` as `vX.Y.Z-phaseN` (pre-release) for traceability; real releases go through `release/*`.
+6. When a phase is complete: tag `develop` as `v0.N.0-dev` (a restore point) and update `docs/agents/status.md` + `log.md`.
+7. **No PRs to `main` during development.** The first PR to `main` is `release/1.0.0`, opened only after the P10 exit test passes on real phones. Pre-releases (e.g. MVP `v0.1.0`) are tagged on `develop`.
 
 Branch names: `feature/`, `fix/`, `docs/`, `chore/`, `ci/`, `refactor/`, `test/`, `release/`, `hotfix/` (from `main`).
 
@@ -138,7 +139,7 @@ Use `docs/adr/NNNN-title.md` (MADR format: context, decision, consequences, stat
 
 ## 10. AGENTS.md / CLAUDE.md
 
-These files are checked in at the repository root (`AGENTS.md` is the source of truth; `CLAUDE.md` points to it). Summary of the rules:
+These files are checked in at the repository root (`AGENTS.md` is the source of truth; `CLAUDE.md` points to it). Agent working memory lives in `docs/agents/` (context, status, log, best practices, lessons, task playbook). Summary of the rules:
 
 - Read `docs/16-roadmap-backlog.md` and work on **exactly one task ID** per branch/PR.
 - Branch from `develop` with the naming convention; never push to `main` or `develop` directly.

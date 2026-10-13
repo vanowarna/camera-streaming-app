@@ -1,0 +1,41 @@
+# Agent work log
+
+Append-only. One entry per session or task, **newest at the bottom**. Never edit past entries; add a correction entry instead.
+
+Entry template:
+
+```markdown
+## YYYY-MM-DD — <Task ID or "ad-hoc"> — <short title>
+- **Branch / PR:** `<branch>` → `develop`, PR <link or "none">
+- **Goal:** one line
+- **Done:** bullets of what changed (files/areas)
+- **Verified:** commands run + results (pass/fail), CI status
+- **Decisions:** D-xx / ADR links, or "none"
+- **Open / next:** follow-ups, blockers, what the next agent should do first
+```
+
+---
+
+## 2026-10-13 — ad-hoc — Phase 1 brainstorm
+- **Branch / PR:** `develop` (direct, owner-requested). A draft PR to `main` was opened and later closed (policy D-70).
+- **Goal:** Execute Prompt A, Phase 1 of the owner's design guide.
+- **Done:** `docs/00-phase1-brainstorm.md`: assumptions, verified vs. remembered facts, protocol/connectivity/security/imaging/reliability brainstorm, architecture comparison, MVP/v1/v2 scope, risks, 12 questions.
+- **Verified:** Web research: RootEncoder 2.8.1 + RTSP-Server 1.4.3 (Apache-2.0); HaishinKit has no RTSP server; no maintained OSS iOS RTSP server; Android FGS camera rules; Play FGS declaration needs a video; Play 12-tester rule; 16 KB page rule (1 Feb 2027).
+- **Decisions:** none (questions posed).
+- **Open / next:** owner answers.
+
+## 2026-10-13 — ad-hoc — Phase 2 design document set
+- **Branch / PR:** `develop` (direct, owner-requested).
+- **Goal:** The owner delegated all decisions; write docs 01–20 and the phased plan.
+- **Done:** Docs 01–20, `docs/README.md` index, ADR-0001 (native), root README. Name changed to **TallyCam**.
+- **Verified:** Docs reviewed for consistency (D-01..D-69); no code yet.
+- **Decisions:** D-01..D-69 (doc 17); ADR-0001.
+- **Open / next:** owner approval of the doc 16 roadmap; owner's phone model.
+
+## 2026-10-13 — P0-T02 (early) — Agent handbook + PR policy
+- **Branch / PR:** `develop` (direct, owner-requested).
+- **Goal:** Give agents durable memory and rules; apply the owner's PR policy.
+- **Done:** `AGENTS.md`, `CLAUDE.md`, `docs/agents/{README,context,status,log,best-practices,lessons,task-playbook}.md`. Docs 10/13/16/17 updated: PRs only into `develop`; the first PR to `main` is the tested v1.0.0 (D-70); handbook upkeep rule (D-71). Closed the early draft PR to `main` (vanowarna/camera-streaming-app#1).
+- **Verified:** Cross-checked doc references and the decision IDs.
+- **Decisions:** D-70, D-71.
+- **Open / next:** wait for roadmap approval → P0-T01.
