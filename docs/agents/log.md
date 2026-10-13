@@ -75,3 +75,12 @@ Entry template:
 - **What happened:** P0 fix commit 41c1ce2 included 209 `android/core/*/build/` files (fallout from the stash mix-up, L-005), and the P0 squash merge carried them into `develop`.
 - **Fix:** The P1 branch deletes them and adds a root `.gitignore` for build outputs, caches and signing material; merging P1 cleans `develop`.
 - **Prevent:** The root `.gitignore`; check `git diff --stat` for `/build/` before every push.
+
+## 2026-10-13 — P2 — Streaming core with a synthetic source
+
+- **Branch / PR:** `phase/p2-streaming-core` → `develop` (stacked on P1 until P1 merges)
+- **Goal:** Prove the network half (encode → RTSP → client) end to end in CI and on a phone, without a camera.
+- **Done:** ADR-0002 (RTSP-Server audit). `:core:stream` (pure Kotlin): `StreamEngine`, `StreamController` (single worker, doc 03 §5), `StreamState`, error codes, `Endpoints` (no loopback or cellular). `:core:server`: `RtspStreamEngine` (RootEncoder `StreamBase` subclass + RTSP-Server, video-only), `SyntheticVideoSource` (bars, moving bar, frame counter, clock). `:feature:diagnostics`: debug-only Start/Stop test pattern, state, addresses, clients. App: `AppContainer` (manual DI), INTERNET permission, debug intent `debug_start_test_pattern`. `tools/conformance/check-stream.sh` (reachability, codec, resolution, two simultaneous clients) and `emulator-smoke.sh`; `android-conformance.yml` (emulator API 34: smoke + instrumented UI test).
+- **Verified:** Locally: 27 JVM unit tests pass (7 model, 6 logger, 11 controller, 3 endpoints); Spotless clean. `check-stream.sh` validated against a local MediaMTX + ffmpeg test stream (pass) and with a wrong expected resolution (fails as it should). Android build and emulator: see CI on the PR.
+- **Decisions:** ADR-0002. The P2 design differs from doc 03 in that `StreamEngine` replaces `StreamServer` (docs 03, 11 and 16 updated). Lessons L-009, L-010.
+- **Open / next:** Green CI → merge. Owner exit test: VLC on the phone's test pattern. P3 (camera) needs the owner's go.

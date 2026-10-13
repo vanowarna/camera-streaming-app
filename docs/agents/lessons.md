@@ -65,3 +65,14 @@ Template:
 - **Symptom:** `dependency-review` failed with "Dependency graph is not enabled"; CodeQL failed with "Code scanning is not enabled".
 - **Fix:** Both jobs run only when the repository variables `DEPENDENCY_REVIEW_ENABLED` / `CODE_SCANNING_ENABLED` are `true`. The owner enables the features (P0-T06) and sets the variables.
 - **Prevent:** New CI jobs that depend on repository features must be gated the same way and documented in P0-T06.
+
+## L-009 `advanceUntilIdle()` ignores `backgroundScope` work (2026-10-13, P2)
+
+- **Symptom:** All `StreamController` tests stayed in `Idle`; the worker coroutine never ran.
+- **Cause:** The controller's worker loop runs in `backgroundScope` (it never ends). In kotlinx-coroutines-test, `advanceUntilIdle()` stops when only background work is left.
+- **Fix:** Use `runCurrent()` after each action (the controller has no delays).
+- **Prevent:** For never-ending loops in tests: `backgroundScope` + `runCurrent()`/`advanceTimeBy()`.
+
+## L-010 Testing RTSP tooling locally (2026-10-13, P2)
+
+- `ffmpeg` is installed. A full RTSP server (MediaMTX) can be built from the Go proxy: copy the module from `~/go/pkg/mod/github.com/bluenviron/mediamtx@v1.15.3`, add `internal/core/VERSION` and an empty `internal/servers/hls/hls.min.js`, then `go build`. Publish a test stream with `ffmpeg -re -f lavfi -i testsrc=size=1280x720:rate=15 -c:v libx264 -f rtsp rtsp://127.0.0.1:18554/live`, then run `tools/conformance/check-stream.sh` against it.

@@ -20,7 +20,7 @@
 | Layer | Examples | Runs in | Target |
 |---|---|---|---|
 | Unit (JVM) | RTSP request parser, SDP builder, RTP packetizer (FU-A boundaries), Digest auth, interface filter, thermal ladder state machine, config validation, password generator | `./gradlew testDebugUnitTest`, every PR, < 3 min | ≥ 80% line coverage for `:core:server`, `:core:stream` logic |
-| Integration (JVM) | Our server adapter fed with a pre-encoded H.264 clip → `ffprobe` via process (ffmpeg installed on the runner) | PR, ubuntu runner | All protocol ACs from doc 02 |
+| Integration (emulator, as built in P2) | Debug APK on an emulator → synthetic test pattern → `adb forward` → `tools/conformance/check-stream.sh` (ffprobe/ffmpeg). RTSP-Server is an Android library, so there is no pure-JVM server test. | PR, nightly (`android-conformance.yml`) | All protocol ACs from doc 02 |
 | Instrumented (emulator) | Service starts as FGS, notification exists, Stop works, MediaCodec encodes a synthetic GL pattern, RTSP from the emulator reachable via `adb forward` → ffprobe on the host | PR (path-filtered) / nightly | Green |
 | UI (Compose) | Onboarding flow, Connect sheet shows URL and copies it, permission-denied state | Emulator | Key screens |
 | Device (manual) | Camera, screen-off soak, OEM kill, thermal | Owner + testers | Checklist per release |
