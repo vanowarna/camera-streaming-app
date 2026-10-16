@@ -1,7 +1,7 @@
 name: android-conformance
 
-# Runs the app on an Android emulator: instrumented UI tests, then the RTSP conformance checks
-# against the synthetic test-pattern stream (doc 11 §2, D-46).
+# Runs the app on an Android emulator: RTSP conformance checks against the synthetic test pattern
+# and the emulated camera (doc 11 §2, D-46), then the instrumented UI tests.
 on:
   pull_request:
     paths: ["android/**", "tools/conformance/**", ".github/workflows/android-conformance.yml"]
@@ -59,6 +59,8 @@ jobs:
           target: google_apis
           disable-animations: true
           disk-size: 4096M
+          # The defaults plus emulated cameras, so the camera stream can be tested.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           # Each script line runs in its own shell, so the steps live in one line.
           script: tools/conformance/emulator-smoke.sh android/app/build/outputs/apk/debug/app-debug.apk && cd android && ./gradlew :app:connectedDebugAndroidTest --stacktrace
       - name: Upload logs and test reports

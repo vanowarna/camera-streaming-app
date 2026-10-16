@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on a host with a booted emulator (CI: android-conformance.yml).
-# Installs the debug APK, starts the synthetic test-pattern stream through a debug-only intent,
-# forwards the RTSP port and runs check-stream.sh against it.
+# Installs the debug APK and, through debug-only intents, streams (1) the synthetic test pattern
+# and (2) the emulated back camera; forwards the RTSP port and runs check-stream.sh on each.
 #
 #   tools/conformance/emulator-smoke.sh [path/to/app-debug.apk]
 set -euo pipefail
@@ -22,15 +22,27 @@ dump_logs() {
 trap 'status=$?; [ $status -ne 0 ] && dump_logs; exit $status' EXIT
 
 adb wait-for-device
+# `-g` grants the camera permission. Keep the screen on: the app stops camera streams when it
+# leaves the screen (until the Phase 4 foreground service).
 adb install -r -g "$APK"
+adb shell svc power stayon true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard || true
 adb logcat -c
-adb shell am start -W -n "$PKG/$ACTIVITY" --ez debug_start_test_pattern true
 adb forward "tcp:$PORT" "tcp:$PORT"
 
+echo "== Test pattern =="
+adb shell am start -W -n "$PKG/$ACTIVITY" --ez debug_start_test_pattern true
 # The test pattern is 720p (QualityPreset.LOW). The emulator uses a software encoder,
 # so the frame-rate bar is low; real phones are checked against 15 fps by hand (doc 20).
 "$HERE/check-stream.sh" "rtsp://127.0.0.1:$PORT/live" 1280 720 5
+adb shell am force-stop "$PKG"
+sleep 2
 
+echo "== Camera =="
+adb shell am start -W -n "$PKG/$ACTIVITY" --ez debug_start_camera true
+# The emulated camera is slow; 3 fps proves frames flow. Orientation follows the emulator screen.
+ANY_ORIENTATION=1 "$HERE/check-stream.sh" "rtsp://127.0.0.1:$PORT/live" 1280 720 3
 adb shell am force-stop "$PKG"
 dump_logs > /dev/null
 # Leave the emulator clean: the instrumented tests install their own (differently signed) build.
