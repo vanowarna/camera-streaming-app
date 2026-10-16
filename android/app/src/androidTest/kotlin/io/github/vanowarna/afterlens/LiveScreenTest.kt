@@ -10,7 +10,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** P1 acceptance: the app launches to the Live screen with a STANDBY tally pill. */
+/** The app launches to the Live screen in STANDBY, with the START/STOP control (P1, P3). */
 @RunWith(AndroidJUnit4::class)
 class LiveScreenTest {
 
@@ -22,5 +22,6 @@ class LiveScreenTest {
         composeRule.onNodeWithTag(LiveScreenTags.ROOT).assertIsDisplayed()
         composeRule.onNodeWithTag(LiveScreenTags.TALLY).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Standby").assertIsDisplayed()
+        composeRule.onNodeWithTag(LiveScreenTags.START_STOP).assertIsDisplayed()
     }
 }

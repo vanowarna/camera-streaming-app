@@ -1,6 +1,8 @@
 package io.github.vanowarna.afterlens
 
 import android.content.Context
+import io.github.vanowarna.afterlens.core.model.DeviceCapabilities
+import io.github.vanowarna.afterlens.core.server.CapabilityProbe
 import io.github.vanowarna.afterlens.core.server.RtspStreamEngine
 import io.github.vanowarna.afterlens.core.stream.StreamController
 import kotlinx.coroutines.CoroutineScope
@@ -12,12 +14,21 @@ import kotlinx.coroutines.SupervisorJob
  * [AfterlensApplication]. In Phase 4 the controller moves into the foreground service.
  */
 class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    /** The engine is also the preview target for the Live screen. */
+    val engine = RtspStreamEngine(appContext)
+
     val streamController = StreamController(
-        engine = RtspStreamEngine(context),
+        engine = engine,
         scope = appScope,
         // One worker thread: engine calls may block and must never run concurrently.
         worker = Dispatchers.IO.limitedParallelism(1)
     )
+
+    val cameraSettings = CameraSettings(appContext)
+
+    /** Camera and encoder limits, read once (no camera is opened). */
+    val capabilities: DeviceCapabilities by lazy { CapabilityProbe.probe(appContext) }
 }

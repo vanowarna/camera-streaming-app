@@ -3,6 +3,11 @@
 
     <!-- Serving the RTSP stream on the local network (doc 07 §6). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The video source (doc 07 §6). Asked for at runtime on the Live screen. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Not required: the test pattern works without a camera, and the Live screen says so. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application
         android:name=".AfterlensApplication"
