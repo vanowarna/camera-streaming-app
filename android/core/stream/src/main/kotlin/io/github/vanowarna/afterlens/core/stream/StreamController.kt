@@ -41,10 +41,16 @@ class StreamController(
         inbox.trySend(Message.Stop)
     }
 
+    /** Flips between the back and front camera while a camera stream is live. */
+    fun switchCamera() {
+        inbox.trySend(Message.SwitchCamera)
+    }
+
     private fun handle(message: Message) {
         when (message) {
             is Message.Start -> onStart(message.config, message.source)
             Message.Stop -> onStop()
+            Message.SwitchCamera -> onSwitchCamera()
             is Message.Engine -> onEngineEvent(message.event)
         }
     }
@@ -101,6 +107,13 @@ class StreamController(
         }
     }
 
+    private fun onSwitchCamera() {
+        val live = _state.value as? StreamState.Live ?: return
+        if (live.source != VideoSourceKind.CAMERA) return
+        val facing = engine.switchCamera() ?: return
+        transition(live.copy(config = live.config.copy(camera = facing)))
+    }
+
     private fun onEngineEvent(event: EngineEvent) {
         val live = _state.value as? StreamState.Live ?: return
         when (event) {
@@ -125,6 +138,8 @@ class StreamController(
                 engine.stop()
                 transition(StreamState.Error(event.error))
             }
+
+            is EngineEvent.Fps -> if (live.fps != event.fps) transition(live.copy(fps = event.fps))
         }
     }
 
@@ -139,6 +154,7 @@ class StreamController(
     private sealed interface Message {
         data class Start(val config: StreamConfig, val source: VideoSourceKind) : Message
         data object Stop : Message
+        data object SwitchCamera : Message
         data class Engine(val event: EngineEvent) : Message
     }
 

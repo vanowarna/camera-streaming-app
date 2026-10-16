@@ -71,7 +71,8 @@ data class ServerConfig(
 data class StreamConfig(
     val video: VideoConfig = QualityPreset.STANDARD.video,
     val server: ServerConfig = ServerConfig(),
-    val audioEnabled: Boolean = false
+    val audioEnabled: Boolean = false,
+    val camera: CameraFacing = CameraFacing.BACK
 ) {
     fun validate(): List<ConfigError> = video.validate() + server.validate()
 

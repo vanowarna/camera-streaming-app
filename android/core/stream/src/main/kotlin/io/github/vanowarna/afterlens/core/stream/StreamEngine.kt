@@ -1,5 +1,6 @@
 package io.github.vanowarna.afterlens.core.stream
 
+import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 
 /** Things the engine reports after it has started. */
@@ -7,6 +8,9 @@ sealed interface EngineEvent {
     data class ClientConnected(val address: String) : EngineEvent
     data class ClientDisconnected(val address: String) : EngineEvent
     data class Failed(val error: StreamError) : EngineEvent
+
+    /** Frames the encoder produced in the last second. */
+    data class Fps(val fps: Int) : EngineEvent
 }
 
 sealed interface StartResult {
@@ -31,4 +35,10 @@ interface StreamEngine {
 
     /** Stops streaming and releases the camera, encoder and sockets. Safe to call twice. */
     fun stop()
+
+    /**
+     * Switches a running camera stream to the other camera. Returns the camera now in use, or
+     * null if switching is not possible (not streaming, test pattern, or no such camera).
+     */
+    fun switchCamera(): CameraFacing?
 }
