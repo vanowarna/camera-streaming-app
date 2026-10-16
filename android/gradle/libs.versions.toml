@@ -13,7 +13,7 @@ androidxLifecycle = "2.10.0"
 kotlinxCoroutines = "1.11.0"
 
 rootEncoder = "2.8.1"
-rtspServer = "1.4.3"
+zxing = "3.5.3"
 
 junit4 = "4.13.2"
 turbine = "1.2.0"
@@ -39,7 +39,7 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 rootencoder-library = { group = "com.github.pedroSG94.RootEncoder", name = "library", version.ref = "rootEncoder" }
-rtsp-server = { group = "com.github.pedroSG94", name = "RTSP-Server", version.ref = "rtspServer" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 junit4 = { group = "junit", name = "junit", version.ref = "junit4" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 

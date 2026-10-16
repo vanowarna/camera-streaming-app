@@ -1,4 +1,5 @@
-// Android implementation of StreamEngine: RootEncoder (encoder/GL) + RTSP-Server (ADR-0002).
+// Android implementation of StreamEngine: RootEncoder (encoder/GL) + our fork of RTSP-Server
+// in the `rtsp` package (ADR-0002, D-84).
 // Feature modules must not depend on this module directly; the app wires it in.
 plugins {
     alias(libs.plugins.android.library)
@@ -27,6 +28,6 @@ dependencies {
     api(project(":core:stream"))
     implementation(project(":core:common"))
     implementation(libs.rootencoder.library)
-    implementation(libs.rtsp.server)
+    implementation(project(":core:security"))
     implementation(libs.kotlinx.coroutines.android)
 }

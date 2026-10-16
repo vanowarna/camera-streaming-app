@@ -38,4 +38,26 @@ class EndpointsTest {
         )
         assertEquals("rtsp://[fd00::1]:8554/live", Endpoints.rtspUrl("fd00::1", 8554, "live"))
     }
+
+    @Test
+    fun vpnAddressesAreNotShared() {
+        val shared = Endpoints.shareable(
+            listOf(
+                LocalAddress("wlan0", "192.168.1.50", false),
+                LocalAddress("tun0", "100.64.0.2", false)
+            )
+        )
+        assertEquals(listOf("192.168.1.50"), shared.map { it.address })
+    }
+
+    @Test
+    fun refusesViewersArrivingOverMobileDataOrVpn() {
+        assertTrue(Endpoints.acceptsConnection("wlan0", isLoopback = false))
+        assertTrue(Endpoints.acceptsConnection("ap0", isLoopback = false))
+        assertTrue(Endpoints.acceptsConnection("lo", isLoopback = true))
+        assertTrue(Endpoints.acceptsConnection(null, isLoopback = false))
+        assertFalse(Endpoints.acceptsConnection("rmnet_data0", isLoopback = false))
+        assertFalse(Endpoints.acceptsConnection("ccmni1", isLoopback = false))
+        assertFalse(Endpoints.acceptsConnection("tun0", isLoopback = false))
+    }
 }
