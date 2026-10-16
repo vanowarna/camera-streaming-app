@@ -4,13 +4,19 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.provider.Settings
+import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +34,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
+import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
+import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.stream.StreamState
@@ -38,7 +46,7 @@ import io.github.vanowarna.afterlens.feature.live.LiveActions
 import io.github.vanowarna.afterlens.feature.live.LiveScreen
 import io.github.vanowarna.afterlens.feature.live.LiveUiState
 
-private enum class Screen { LIVE, DIAGNOSTICS }
+private enum class Screen { LIVE, DIAGNOSTICS, BACKGROUND_HELP }
 
 /** Test-pattern settings: 720p15 works on every phone and in the emulator. */
 val TestPatternConfig = StreamConfig(video = QualityPreset.LOW.video)
@@ -53,8 +61,27 @@ fun AfterlensApp(container: AppContainer) {
         Screen.LIVE -> LiveRoute(
             container = container,
             stream = state,
-            onOpenDiagnostics = { screen = Screen.DIAGNOSTICS }
+            onOpenDiagnostics = { screen = Screen.DIAGNOSTICS },
+            onOpenBackgroundHelp = { screen = Screen.BACKGROUND_HELP }
         )
+
+        Screen.BACKGROUND_HELP -> {
+            BackHandler { screen = Screen.LIVE }
+            val context = LocalContext.current
+            val notificationLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission()
+            ) { granted -> if (!granted) openAppDetails(context) }
+            BackgroundHelpScreen(
+                onRequestNotifications = {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        openAppDetails(context)
+                    }
+                },
+                onBack = { screen = Screen.LIVE }
+            )
+        }
 
         Screen.DIAGNOSTICS -> {
             BackHandler { screen = Screen.LIVE }
@@ -72,7 +99,12 @@ fun AfterlensApp(container: AppContainer) {
 }
 
 @Composable
-private fun LiveRoute(container: AppContainer, stream: StreamState, onOpenDiagnostics: () -> Unit) {
+private fun LiveRoute(
+    container: AppContainer,
+    stream: StreamState,
+    onOpenDiagnostics: () -> Unit,
+    onOpenBackgroundHelp: () -> Unit
+) {
     val context = LocalContext.current
     val settings = container.cameraSettings
     val capabilities = container.capabilities
@@ -88,6 +120,12 @@ private fun LiveRoute(container: AppContainer, stream: StreamState, onOpenDiagno
         settings.askedForCamera = true
         cameraAccess = cameraAccess(context, settings)
     }
+    // Android 13+: asked once, on the first START, so the Live notification can show.
+    // Streaming works either way.
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+    var unexpectedStop by remember { mutableStateOf(container.unexpectedStopReason) }
 
     // While live, the stream decides which camera is in use (it can flip mid-stream).
     val live = stream as? StreamState.Live
@@ -107,11 +145,20 @@ private fun LiveRoute(container: AppContainer, stream: StreamState, onOpenDiagno
         selectedPreset = preset
     )
 
-    val actions = remember(container, permissionLauncher) {
+    val actions = remember(container, permissionLauncher, notificationLauncher) {
         object : LiveActions {
             override fun start() {
                 val current = settings.selection.value
                 val chosen = capabilities.bestPreset(current.preset, current.facing) ?: return
+                if (!notificationsAllowed(context) && !settings.askedForNotifications &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ) {
+                    settings.askedForNotifications = true
+                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                // Enter the foreground now, while the app is on screen (Android requires it for
+                // a camera service); the service then follows the stream state.
+                StreamingService.start(context)
                 container.streamController.start(
                     StreamConfig(video = chosen.video, camera = current.facing),
                     VideoSourceKind.CAMERA
@@ -134,14 +181,7 @@ private fun LiveRoute(container: AppContainer, stream: StreamState, onOpenDiagno
                 permissionLauncher.launch(Manifest.permission.CAMERA)
             }
 
-            override fun openAppSettings() {
-                context.startActivity(
-                    Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.fromParts("package", context.packageName, null)
-                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }
+            override fun openAppSettings() = openAppDetails(context)
         }
     }
 
@@ -149,18 +189,82 @@ private fun LiveRoute(container: AppContainer, stream: StreamState, onOpenDiagno
         state = uiState,
         actions = actions,
         preview = { modifier -> CameraPreview(container.engine, modifier) },
+        notice = {
+            unexpectedStop?.let { reason ->
+                UnexpectedStopBanner(
+                    reason = reason,
+                    onOpenTips = onOpenBackgroundHelp,
+                    onDismiss = {
+                        unexpectedStop = null
+                        container.unexpectedStopReason = null
+                    }
+                )
+            }
+        },
         extraContent = {
-            TextButton(
-                onClick = onOpenDiagnostics,
-                modifier = Modifier.testTag("open_diagnostics")
-            ) {
+            Row {
+                TextButton(
+                    onClick = onOpenBackgroundHelp,
+                    modifier = Modifier.testTag("open_background_help")
+                ) {
+                    Text(
+                        stringResource(R.string.open_background_help),
+                        color = AfterlensColors.TextSecondary
+                    )
+                }
+                TextButton(
+                    onClick = onOpenDiagnostics,
+                    modifier = Modifier.testTag("open_diagnostics")
+                ) {
+                    Text(
+                        stringResource(R.string.open_diagnostics),
+                        color = AfterlensColors.TextSecondary
+                    )
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun UnexpectedStopBanner(reason: String, onOpenTips: () -> Unit, onDismiss: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(
+                AfterlensDimens.Hairline,
+                AfterlensColors.StatusAmber,
+                RoundedCornerShape(AfterlensDimens.RadiusMedium)
+            )
+            .padding(AfterlensDimens.Space12)
+            .testTag("unexpected_stop")
+    ) {
+        Text(
+            stringResource(R.string.unexpected_stop_title),
+            style = AfterlensType.Label,
+            color = AfterlensColors.StatusAmber
+        )
+        Text(
+            stringResource(R.string.unexpected_stop_body, reason),
+            style = AfterlensType.Body,
+            color = AfterlensColors.TextSecondary
+        )
+        Row {
+            TextButton(onClick = onOpenTips) {
                 Text(
-                    stringResource(R.string.open_diagnostics),
+                    stringResource(R.string.open_background_help),
+                    color = AfterlensColors.TextPrimary
+                )
+            }
+            TextButton(onClick = onDismiss) {
+                Text(
+                    stringResource(R.string.unexpected_stop_dismiss),
                     color = AfterlensColors.TextSecondary
                 )
             }
         }
-    )
+    }
+    Spacer(Modifier.height(AfterlensDimens.Space12))
 }
 
 private fun cameraAccess(context: Context, settings: CameraSettings): CameraAccess {

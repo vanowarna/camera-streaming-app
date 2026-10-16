@@ -100,3 +100,19 @@ Entry template:
 - **Verified:** Locally: Spotless clean; JVM tests pass (model incl. 7 new capability tests, controller incl. 4 new tests). Android build and emulator camera check: see CI on the PR.
 - **Decisions:** D-81 (RootEncoder camera path, no `:core:camera` yet), D-82 (stop camera stream in background until P4).
 - **Open / next:** Owner P3 exit test on the Redmi Note 11 Pro. Then P4.
+
+## 2026-10-16 — P3 — CI fix and merge
+
+- **Branch / PR:** `phase/p3-live-camera` → `develop`, vanowarna/camera-streaming-app#5 (squash-merged)
+- **Done:** The emulator camera check failed only its frame-rate bar (27 frames in 10 s; the emulated camera does ~2.7 fps). The bar is now 1 fps ("frames flow"), see L-015.
+- **Verified (CI, emulator API 34):** test pattern 1280×720 H.264 to two clients; camera 720×1280 (portrait) H.264 to two clients; `LiveScreenTest` passes; android-ci green.
+- **Open / next:** Owner P3 exit test on the Redmi Note 11 Pro.
+
+## 2026-10-16 — P4 — Background streaming
+
+- **Branch / PR:** `phase/p4-background` → `develop`
+- **Goal:** Keep streaming with the screen off or the app swiped away; Stop from the notification.
+- **Done:** `StreamingService` (camera FGS, LOW-importance "Streaming" channel, Stop and Open actions, error notification, `onTaskRemoved` keeps streaming, `onTimeout` stops cleanly). `KeepAliveTracker` (pure, tested) decides when the service ends. `KeepAwakeLocks` (partial wake lock + Wi-Fi HIGH_PERF lock). START asks for notifications once (Android 13) and starts the service from the foreground. `SessionRecord` detects a stream the system killed and shows a "stopped by the phone" banner with the exit reason (Android 11+). "Background tips" screen: battery optimization, notifications, Xiaomi Autostart/No restrictions/lock in Recents, or generic steps. `tools/conformance/gap-check.sh` (records N minutes, reports gaps by arrival time). CI: the camera stream must survive the app going to the background (HOME).
+- **Verified:** Locally: Spotless clean; JVM tests pass (4 new `KeepAliveTrackerTest`). `gap-check.sh` self-tested against a local MediaMTX stream: PASS on a clean stream, FAIL with a 4.1 s gap on an injected 4 s stall (after the L-014 fix). Android build and emulator: see CI on the PR.
+- **Decisions:** D-83 (service follows the app-scoped controller; no binding). Lessons L-014, L-015.
+- **Open / next:** Owner P4 exit test (60 min screen-off + gap-check). Then P5.

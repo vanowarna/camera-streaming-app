@@ -93,6 +93,7 @@ interface LiveActions {
  *
  * @param preview draws the live camera preview; the app module provides it because the preview
  *   surface belongs to the streaming engine.
+ * @param notice optional banner under the header (for example "stopped by the phone").
  */
 @Composable
 fun LiveScreen(
@@ -100,6 +101,7 @@ fun LiveScreen(
     actions: LiveActions,
     modifier: Modifier = Modifier,
     preview: @Composable (Modifier) -> Unit = {},
+    notice: @Composable () -> Unit = {},
     extraContent: @Composable () -> Unit = {}
 ) {
     val stream = state.stream
@@ -115,6 +117,7 @@ fun LiveScreen(
     ) {
         Header(stream)
         Spacer(Modifier.height(AfterlensDimens.Space12))
+        notice()
 
         Box(
             modifier = Modifier

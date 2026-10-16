@@ -54,7 +54,8 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | D-79 | Store pricing per channel | 13 |
 | D-80 | Build tooling for CI-only builds: AGP 9.3.2 / Gradle 9.7.1 / Kotlin 2.4.10, built-in Kotlin, no toolchains, manual DI (Hilt deferred), detekt and convention plugins deferred | ADR-0003 |
 | D-81 | P3 camera path uses RootEncoder's own `Camera2Source` and GL pipeline inside `:core:server` instead of a separate `:core:camera` module and a custom `GlPipeline`; capabilities are probed in memory (no `capabilities.json` export yet, planned with the Diagnostics export in P6); camera settings use SharedPreferences, not DataStore. Revisit when P7 needs manual camera controls | 16 |
-| D-82 | Until the P4 foreground service, a camera stream stops when the app leaves the screen (Android cuts background camera access anyway) | 16 |
+| D-82 | Until the P4 foreground service, a camera stream stops when the app leaves the screen (Android cuts background camera access anyway). Superseded by D-83 | 16 |
+| D-83 | The stream controller stays app-scoped in `AppContainer`; `StreamingService` (camera FGS) only follows its state: it starts with each camera stream from the START tap, holds the wake/Wi-Fi locks and ends with the stream. No activity–service binding. The test pattern does not use the service | 08, 16 |
 
 ## 3. ADRs
 

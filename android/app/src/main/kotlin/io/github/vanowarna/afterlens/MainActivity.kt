@@ -8,7 +8,6 @@ import androidx.activity.enableEdgeToEdge
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensTheme
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.StreamConfig
-import io.github.vanowarna.afterlens.core.stream.StreamState
 import io.github.vanowarna.afterlens.core.stream.VideoSourceKind
 
 /** The single activity (doc 08, D-31). Screens are Compose destinations inside [AfterlensApp]. */
@@ -31,17 +30,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleDebugIntent(intent)
-    }
-
-    override fun onStop() {
-        super.onStop()
-        // Until the foreground service arrives (Phase 4), Android cuts the camera off as soon as
-        // the app leaves the screen. Stop cleanly instead of leaving viewers with a frozen picture.
-        // A rotation also passes through onStop, but must not end the stream.
-        val state = controller.state.value
-        val cameraRunning = (state as? StreamState.Live)?.source == VideoSourceKind.CAMERA ||
-            (state as? StreamState.Starting)?.source == VideoSourceKind.CAMERA
-        if (cameraRunning && !isChangingConfigurations) controller.stop()
     }
 
     /**

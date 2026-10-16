@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs on a host with a booted emulator (CI: android-conformance.yml).
 # Installs the debug APK and, through debug-only intents, streams (1) the synthetic test pattern
-# and (2) the emulated back camera; forwards the RTSP port and runs check-stream.sh on each.
+# and (2) the emulated back camera, first on screen and then with the app in the background;
+# forwards the RTSP port and runs check-stream.sh on each.
 #
 #   tools/conformance/emulator-smoke.sh [path/to/app-debug.apk]
 set -euo pipefail
@@ -17,14 +18,23 @@ mkdir -p "$LOG_DIR"
 dump_logs() {
   adb logcat -d > "$LOG_DIR/logcat.txt" 2>/dev/null || true
   echo "Logcat saved to $LOG_DIR/logcat.txt"
-  grep -E "Afterlens/|RtspServer|Client|VideoEncoder|MediaCodec" "$LOG_DIR/logcat.txt" | tail -80 || true
+  # Only our app, crashes and service decisions; system apps are noisy on the emulator.
+  grep -E "Afterlens/|AndroidRuntime|FATAL|vanowarna|ForegroundService|CameraService" \
+    "$LOG_DIR/logcat.txt" | tail -150 || true
 }
 trap 'status=$?; [ $status -ne 0 ] && dump_logs; exit $status' EXIT
 
 adb wait-for-device
-# `-g` grants the camera permission. Keep the screen on: the app stops camera streams when it
-# leaves the screen (until the Phase 4 foreground service).
+# `-g` grants the camera and notification permissions. Keep the screen on so the launches below
+# happen in the foreground (Android only allows a camera service started from the foreground).
 adb install -r -g "$APK"
+# Fresh emulators keep starting system services (and sometimes using the camera) for a while
+# after boot_completed; let them settle before testing.
+for _ in $(seq 1 30); do
+  [ "$(adb shell getprop init.svc.bootanim | tr -d '\r')" = "stopped" ] && break
+  sleep 2
+done
+sleep 20
 adb shell svc power stayon true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
@@ -44,6 +54,13 @@ adb shell am start -W -n "$PKG/$ACTIVITY" --ez debug_start_camera true
 # The emulated camera plus the software encoder manage ~2-3 fps on CI runners, so this only proves
 # that camera frames flow (1 fps). Real phones are checked against the preset frame rate by hand.
 # Orientation follows the emulator screen (portrait gives 720x1280).
+ANY_ORIENTATION=1 "$HERE/check-stream.sh" "rtsp://127.0.0.1:$PORT/live" 1280 720 1
+
+echo "== Camera in the background (foreground service) =="
+# Leave the app: the camera foreground service must keep the stream alive (P4).
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+adb shell dumpsys activity services "$PKG" | grep -E "StreamingService|isForeground" || true
 ANY_ORIENTATION=1 "$HERE/check-stream.sh" "rtsp://127.0.0.1:$PORT/live" 1280 720 1
 adb shell am force-stop "$PKG"
 dump_logs > /dev/null

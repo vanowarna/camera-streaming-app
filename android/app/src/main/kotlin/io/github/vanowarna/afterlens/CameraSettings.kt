@@ -28,6 +28,11 @@ class CameraSettings(context: Context) {
         get() = prefs.getBoolean(KEY_ASKED_CAMERA, false)
         set(value) = prefs.edit().putBoolean(KEY_ASKED_CAMERA, value).apply()
 
+    /** True once the app has asked for the notification permission (Android 13+). */
+    var askedForNotifications: Boolean
+        get() = prefs.getBoolean(KEY_ASKED_NOTIFICATIONS, false)
+        set(value) = prefs.edit().putBoolean(KEY_ASKED_NOTIFICATIONS, value).apply()
+
     fun update(transform: (CameraSelection) -> CameraSelection) {
         val next = transform(_selection.value)
         _selection.value = next
@@ -49,5 +54,6 @@ class CameraSettings(context: Context) {
         const val KEY_PRESET = "preset"
         const val KEY_FACING = "facing"
         const val KEY_ASKED_CAMERA = "asked_camera"
+        const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"
     }
 }

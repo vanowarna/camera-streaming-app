@@ -201,6 +201,8 @@ Same pattern. ACs:
 | P4-T04 | Battery-optimization onboarding step + OEM guidance screen |
 | P4-T05 | "Stopped by system" detection on next launch |
 
+**P4 as built (D-83):** the stream controller stays in `AppContainer`; `StreamingService` starts with each camera stream (from the START tap, so Android allows the camera in the background), follows the controller's state, holds the wake and Wi-Fi locks, and ends when the stream ends. No binding is needed. The "Background tips" screen covers battery optimization, notifications and Xiaomi Autostart.
+
 **P4 Exit test (you):** START → press the power button → wait 60 min → `tools/conformance/gap-check.sh` (records 60 min with ffmpeg) reports no gaps > 2 s → STOP from the notification. Try swiping the app away: the stream continues. Tag `v0.4.0-dev`.
 
 ---

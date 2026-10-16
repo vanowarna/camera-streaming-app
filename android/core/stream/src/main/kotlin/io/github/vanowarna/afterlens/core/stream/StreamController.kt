@@ -135,6 +135,7 @@ class StreamController(
             }
 
             is EngineEvent.Failed -> {
+                Logger.w(TAG, "Engine failed: ${event.error.code} ${event.error.detail}")
                 engine.stop()
                 transition(StreamState.Error(event.error))
             }
