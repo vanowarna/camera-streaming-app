@@ -197,12 +197,22 @@ class StreamingService : Service() {
         private const val ERROR_NOTIFICATION_ID = 2
         private const val TICK_MILLIS = 5_000L
 
-        /** Call from the foreground (a tap in the app) together with starting a camera stream. */
+        /**
+         * Call from the foreground (a tap in the app) together with starting a camera stream.
+         * If Android refuses (app not in the foreground), the stream still runs while the app is
+         * on screen.
+         */
         fun start(context: Context) {
-            ContextCompat.startForegroundService(
-                context,
-                Intent(context, StreamingService::class.java)
-            )
+            try {
+                ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, StreamingService::class.java)
+                )
+            } catch (e: IllegalStateException) {
+                Logger.e(TAG, "Foreground service refused", e)
+            } catch (e: SecurityException) {
+                Logger.e(TAG, "Foreground service refused", e)
+            }
         }
 
         private fun createChannels(context: Context) {

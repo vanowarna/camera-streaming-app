@@ -18,7 +18,9 @@ mkdir -p "$LOG_DIR"
 dump_logs() {
   adb logcat -d > "$LOG_DIR/logcat.txt" 2>/dev/null || true
   echo "Logcat saved to $LOG_DIR/logcat.txt"
-  grep -E "Afterlens/|RtspServer|Client|VideoEncoder|MediaCodec" "$LOG_DIR/logcat.txt" | tail -80 || true
+  # Only our app, crashes and service decisions; system apps are noisy on the emulator.
+  grep -E "Afterlens/|AndroidRuntime|FATAL|vanowarna|ForegroundService|CameraService" \
+    "$LOG_DIR/logcat.txt" | tail -150 || true
 }
 trap 'status=$?; [ $status -ne 0 ] && dump_logs; exit $status' EXIT
 
