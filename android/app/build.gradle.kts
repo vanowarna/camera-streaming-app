@@ -54,6 +54,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:model"))
+    implementation(project(":core:security"))
     implementation(project(":core:server"))
     implementation(project(":core:stream"))
     implementation(project(":feature:diagnostics"))
