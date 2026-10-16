@@ -41,8 +41,10 @@ sleep 2
 
 echo "== Camera =="
 adb shell am start -W -n "$PKG/$ACTIVITY" --ez debug_start_camera true
-# The emulated camera is slow; 3 fps proves frames flow. Orientation follows the emulator screen.
-ANY_ORIENTATION=1 "$HERE/check-stream.sh" "rtsp://127.0.0.1:$PORT/live" 1280 720 3
+# The emulated camera plus the software encoder manage ~2-3 fps on CI runners, so this only proves
+# that camera frames flow (1 fps). Real phones are checked against the preset frame rate by hand.
+# Orientation follows the emulator screen (portrait gives 720x1280).
+ANY_ORIENTATION=1 "$HERE/check-stream.sh" "rtsp://127.0.0.1:$PORT/live" 1280 720 1
 adb shell am force-stop "$PKG"
 dump_logs > /dev/null
 # Leave the emulator clean: the instrumented tests install their own (differently signed) build.
