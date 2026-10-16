@@ -41,6 +41,11 @@ class StreamController(
         inbox.trySend(Message.Stop)
     }
 
+    /** Re-reads the network addresses, for example after Wi-Fi reconnects. */
+    fun refreshEndpoints() {
+        inbox.trySend(Message.RefreshEndpoints)
+    }
+
     /** Flips between the back and front camera while a camera stream is live. */
     fun switchCamera() {
         inbox.trySend(Message.SwitchCamera)
@@ -51,6 +56,7 @@ class StreamController(
             is Message.Start -> onStart(message.config, message.source)
             Message.Stop -> onStop()
             Message.SwitchCamera -> onSwitchCamera()
+            Message.RefreshEndpoints -> onRefreshEndpoints()
             is Message.Engine -> onEngineEvent(message.event)
         }
     }
@@ -107,6 +113,15 @@ class StreamController(
         }
     }
 
+    private fun onRefreshEndpoints() {
+        val live = _state.value as? StreamState.Live ?: return
+        val endpoints = engine.currentEndpoints(live.config)
+        if (endpoints != live.endpoints) {
+            Logger.i(TAG, "Addresses changed: ${endpoints.size} now")
+            transition(live.copy(endpoints = endpoints))
+        }
+    }
+
     private fun onSwitchCamera() {
         val live = _state.value as? StreamState.Live ?: return
         if (live.source != VideoSourceKind.CAMERA) return
@@ -156,6 +171,7 @@ class StreamController(
         data class Start(val config: StreamConfig, val source: VideoSourceKind) : Message
         data object Stop : Message
         data object SwitchCamera : Message
+        data object RefreshEndpoints : Message
         data class Engine(val event: EngineEvent) : Message
     }
 

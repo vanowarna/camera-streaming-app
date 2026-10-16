@@ -3,6 +3,8 @@
 
     <!-- Serving the RTSP stream on the local network (doc 07 §6). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Notices Wi-Fi changes so the shown address stays correct (P5). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- The video source (doc 07 §6). Asked for at runtime on the Live screen. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Streaming with the screen off or the app swiped away (doc 08 §4, P4). -->

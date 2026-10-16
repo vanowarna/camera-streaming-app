@@ -68,8 +68,7 @@ class RtspStreamEngine(
             return failed(StreamErrorCode.NET_PORT_IN_USE, "Port $port is in use")
         }
 
-        val endpoints = Endpoints.shareable(Endpoints.systemIpv4Addresses())
-            .map { Endpoints.rtspUrl(it.address, port, config.server.path) }
+        val endpoints = currentEndpoints(config)
         if (endpoints.isEmpty()) {
             return failed(StreamErrorCode.NET_NO_INTERFACE, "No Wi-Fi, hotspot or USB network")
         }
@@ -98,6 +97,7 @@ class RtspStreamEngine(
         if (login == null) Logger.w(TAG, "Streaming WITHOUT a password ($source)")
         val security = ServerSecurity(
             authenticator = login?.let { DigestAuthenticator(it) },
+            path = config.server.path,
             throttle = AuthThrottle(),
             maxClients = config.server.maxClients,
             acceptConnection = ::acceptsConnection
@@ -173,6 +173,10 @@ class RtspStreamEngine(
         }.onFailure { Logger.w(TAG, "Error while stopping", it) }
         Logger.i(TAG, "Stopped")
     }
+
+    override fun currentEndpoints(config: StreamConfig): List<String> =
+        Endpoints.shareable(Endpoints.systemIpv4Addresses())
+            .map { Endpoints.rtspUrl(it.address, config.server.rtspPort, config.server.path) }
 
     override fun switchCamera(): CameraFacing? {
         val cameraSource = synchronized(lock) { camera } ?: return null

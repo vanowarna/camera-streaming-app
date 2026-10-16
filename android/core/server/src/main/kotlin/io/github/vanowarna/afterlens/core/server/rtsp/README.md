@@ -6,8 +6,8 @@ security fixes Afterlens needs change how the server works.
 
 Changes from the original:
 
-- **Digest authentication** (RFC 2617/7616, MD5) on every request except `OPTIONS`, through
-  `:core:security`'s `DigestAuthenticator`. The original only supported Basic auth (password in
+- **Digest authentication** (RFC 2617/7616, MD5) before anything but `OPTIONS` is served,
+  through `:core:security`'s `DigestAuthenticator`; the login then holds for that TCP connection. The original only supported Basic auth (password in
   clear text) and checked it only on `DESCRIBE`, so `SETUP`/`PLAY` were open.
 - **Login throttle**: 5 wrong passwords in a minute block that address for a minute (403).
 - **Connection filter**: viewers that reach the phone over mobile data or a VPN are refused
@@ -17,6 +17,7 @@ Changes from the original:
   The original read lines and bodies of any size.
 - **Handshake timeout**: a viewer must reach `PLAY` within 15 s.
 - **Per-viewer session IDs** (random) instead of one fixed ID shared by all.
+- **Path check**: only `rtsp://host:port/<path>` (default `live`) is served; other paths get 404.
 - `GET_PARAMETER` keep-alives answered with 200; server name "Afterlens"; each connection's own
   local address is used in its URLs; only `java.net` sockets (the Ktor variant is dropped).
 

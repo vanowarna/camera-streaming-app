@@ -248,7 +248,13 @@ class RtspServer(
         forEachClient { it.setBitrateExponentialFactor(factor) }
 
     fun getBitrateExponentialFactor(): Float = synchronized(clients) {
-        if (clients.isEmpty()) 0f else clients.map { it.getBitrateExponentialFactor() }.average().toFloat()
+        if (clients.isEmpty()) {
+            0f
+        } else {
+            clients.map {
+                it.getBitrateExponentialFactor()
+            }.average().toFloat()
+        }
     }
 
     private inline fun forEachClient(action: (ServerClient) -> Unit) {

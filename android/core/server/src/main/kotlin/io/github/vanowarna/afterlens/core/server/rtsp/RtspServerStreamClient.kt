@@ -31,9 +31,8 @@ class RtspServerStreamClient(private val rtspServer: RtspServer) : StreamBaseCli
 
     fun getNumClients(): Int = rtspServer.getNumClients()
 
-    override fun setAuthorization(user: String?, password: String?) {
+    override fun setAuthorization(user: String?, password: String?): Unit =
         throw UnsupportedOperationException("Use ServerSecurity: Basic auth is not supported")
-    }
 
     override fun setBitrateExponentialFactor(factor: Float) =
         rtspServer.setBitrateExponentialFactor(factor)

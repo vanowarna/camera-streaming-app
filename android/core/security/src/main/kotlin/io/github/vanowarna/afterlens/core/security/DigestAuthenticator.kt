@@ -24,7 +24,8 @@ enum class AuthResult {
  * it (doc 07 §3). Basic auth is never accepted: it sends the password in clear text.
  *
  * Nonces are stateless: `<timestamp>-<HMAC(timestamp)>` with a per-instance random key, so the
- * server keeps no per-client state and a nonce can't be forged or reused after [nonceLifetimeMillis].
+ * server keeps no per-client state, and a nonce can't be forged or used after
+ * [nonceLifetimeMillis].
  */
 class DigestAuthenticator(
     private val credentials: Credentials,

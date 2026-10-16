@@ -27,11 +27,13 @@ import io.github.vanowarna.afterlens.core.security.DigestAuthenticator
  *
  * @param authenticator Digest login; null means no password (debug test pattern only).
  * @param maxClients viewers served at once; more are refused with 503.
- * @param acceptConnection decides from the connection's local and remote address whether to serve
- *   it at all (no mobile data, no VPN).
+ * @param acceptConnection decides from the connection's local address whether to serve it at all
+ *   (no mobile data, no VPN).
+ * @param path the only stream path served (`live` → `rtsp://host:port/live`); others get 404.
  */
 class ServerSecurity(
     val authenticator: DigestAuthenticator?,
+    val path: String = "live",
     val throttle: AuthThrottle = AuthThrottle(),
     val maxClients: Int = 4,
     val acceptConnection: (local: java.net.InetAddress) -> Boolean = { true }

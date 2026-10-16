@@ -50,6 +50,26 @@ class DigestAuthenticatorTest {
     }
 
     @Test
+    fun matchesWhatFfmpegSends() {
+        // Captured from ffprobe (Lavf 60.16) against a test server; ffmpeg uses no qop.
+        val response = DigestAuthenticator.expectedResponse(
+            username = "afterlens",
+            realm = "Afterlens",
+            password = "pw-1234",
+            method = "DESCRIBE",
+            uri = "rtsp://127.0.0.1:18555/live",
+            nonce = "18f2a-abc"
+        )
+        assertEquals("705c0e2886ab5529c874d90e41391b69", response)
+        val params = DigestAuthenticator.parseParams(
+            "username=\"afterlens\", realm=\"Afterlens\", nonce=\"18f2a-abc\", " +
+                "uri=\"rtsp://127.0.0.1:18555/live\", response=\"$response\", algorithm=\"MD5\""
+        )
+        assertEquals("MD5", params["algorithm"])
+        assertEquals("rtsp://127.0.0.1:18555/live", params["uri"])
+    }
+
+    @Test
     fun acceptsTheRightPassword() {
         val nonce = nonceFrom(auth.challenge())
         assertEquals(AuthResult.OK, auth.check("DESCRIBE", header(nonce)))

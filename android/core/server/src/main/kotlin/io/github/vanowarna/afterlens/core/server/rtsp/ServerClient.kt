@@ -123,7 +123,12 @@ class ServerClient internal constructor(
                         socket.flush()
                         continue
                     }
-                    val response = commandManager.createResponse(request.method, request.text, cSeq, host)
+                    val response = commandManager.createResponse(
+                        request.method,
+                        request.text,
+                        cSeq,
+                        host
+                    )
                     socket.write(response)
                     socket.flush()
                     val ok = response.startsWith("RTSP/1.0 200")
@@ -224,14 +229,22 @@ class ServerClient internal constructor(
     fun sendVideoFrame(videoBuffer: ByteBuffer, info: MediaCodec.BufferInfo) {
         if (canSend) {
             if (startTs == 0L) startTs = info.presentationTimeUs
-            rtspSender.sendMediaFrame(videoBuffer, info.toMediaFrameInfo(startTs), MediaFrame.Type.VIDEO)
+            rtspSender.sendMediaFrame(
+                videoBuffer,
+                info.toMediaFrameInfo(startTs),
+                MediaFrame.Type.VIDEO
+            )
         }
     }
 
     fun sendAudioFrame(audioBuffer: ByteBuffer, info: MediaCodec.BufferInfo) {
         if (canSend) {
             if (startTs == 0L) startTs = info.presentationTimeUs
-            rtspSender.sendMediaFrame(audioBuffer, info.toMediaFrameInfo(startTs), MediaFrame.Type.AUDIO)
+            rtspSender.sendMediaFrame(
+                audioBuffer,
+                info.toMediaFrameInfo(startTs),
+                MediaFrame.Type.AUDIO
+            )
         }
     }
 

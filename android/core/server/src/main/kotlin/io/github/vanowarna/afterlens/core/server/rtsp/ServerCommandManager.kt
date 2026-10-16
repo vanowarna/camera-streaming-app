@@ -35,9 +35,9 @@ import java.util.regex.Pattern
 
 /**
  * Builds the server's RTSP responses. Changes from the original (see README.md here):
- * Digest authentication on every request except OPTIONS (instead of Basic on DESCRIBE only),
- * a login throttle, one random session ID per viewer, GET_PARAMETER keep-alives, and
- * size-limited request parsing.
+ * Digest authentication before any request but OPTIONS is served (instead of Basic on DESCRIBE
+ * only), a login that holds for the rest of the TCP connection, a login throttle, one random
+ * session ID per viewer, GET_PARAMETER keep-alives, and size-limited request parsing.
  */
 internal class ServerCommandManager(private val security: ServerSecurity) : CommandsManager() {
 
@@ -50,6 +50,12 @@ internal class ServerCommandManager(private val security: ServerSecurity) : Comm
     /** Random per viewer; the original used one fixed ID for everybody. */
     val sessionId: String = ByteArray(8).also { SecureRandom().nextBytes(it) }
         .joinToString("") { "%02x".format(it) }
+
+    /**
+     * Set after the first accepted login on this connection. Later requests on the same TCP
+     * connection (SETUP, PLAY, keep-alives hours later) need no new nonce.
+     */
+    private var authenticated = false
 
     val audioPorts = arrayOf<Int?>(null, null)
     val videoPorts = arrayOf<Int?>(null, null)
@@ -69,13 +75,20 @@ internal class ServerCommandManager(private val security: ServerSecurity) : Comm
         }
         return when (method) {
             Method.OPTIONS -> createOptions(cSeq)
-            Method.DESCRIBE -> createDescribe(cSeq, clientIp)
+
+            Method.DESCRIBE -> if (pathMatches(request)) {
+                createDescribe(cSeq, clientIp)
+            } else {
+                createError(404, cSeq)
+            }
+
             Method.SETUP -> {
                 val track = getTrack(request)
                 if (track != null) {
                     protocol = getProtocol(request, track)
                     when (protocol) {
                         Protocol.TCP -> createSetup(cSeq, track, clientIp)
+
                         Protocol.UDP -> if (loadPorts(request, track)) {
                             createSetup(cSeq, track, clientIp)
                         } else {
@@ -86,10 +99,15 @@ internal class ServerCommandManager(private val security: ServerSecurity) : Comm
                     createError(500, cSeq)
                 }
             }
+
             Method.PLAY -> createPlay(cSeq)
+
             Method.PAUSE -> createPause(cSeq)
+
             Method.TEARDOWN -> createTeardown(cSeq)
+
             Method.GET_PARAMETER -> createPause(cSeq)
+
             else -> createError(400, cSeq)
         }
     }
@@ -97,6 +115,7 @@ internal class ServerCommandManager(private val security: ServerSecurity) : Comm
     /** Null if the request may proceed, else the error response to send. */
     private fun checkAccess(request: String, cSeq: Int, clientIp: String): String? {
         val authenticator = security.authenticator ?: return null
+        if (authenticated) return null
         if (!security.throttle.isAllowed(clientIp)) {
             Logger.w(TAG, "Refusing $clientIp: too many wrong passwords")
             return createError(403, cSeq)
@@ -105,16 +124,27 @@ internal class ServerCommandManager(private val security: ServerSecurity) : Comm
         return when (authenticator.check(requestMethod, header(request, "Authorization"))) {
             AuthResult.OK -> {
                 security.throttle.onSuccess(clientIp)
+                authenticated = true
                 null
             }
+
             AuthResult.MISSING -> createUnauthorized(cSeq, stale = false)
+
             AuthResult.STALE -> createUnauthorized(cSeq, stale = true)
+
             AuthResult.INVALID -> {
                 Logger.w(TAG, "Wrong login from $clientIp")
                 security.throttle.onFailure(clientIp)
                 createUnauthorized(cSeq, stale = false)
             }
         }
+    }
+
+    /** `DESCRIBE rtsp://host:port/live RTSP/1.0` → is `/live` our path? */
+    private fun pathMatches(request: String): Boolean {
+        val uri = request.lineSequence().firstOrNull()?.split(' ')?.getOrNull(1) ?: return false
+        val path = uri.substringAfter("://", uri).substringAfter('/', "").trimEnd('/')
+        return path == security.path.trim('/')
     }
 
     private fun header(request: String, name: String): String? = request.lineSequence()
@@ -131,7 +161,10 @@ internal class ServerCommandManager(private val security: ServerSecurity) : Comm
 
     private fun loadPorts(request: String, track: Int): Boolean {
         val ports = ArrayList<Int>()
-        val portsMatcher = Pattern.compile("client_port=(\\d+)(?:-(\\d+))?", Pattern.CASE_INSENSITIVE)
+        val portsMatcher = Pattern.compile(
+            "client_port=(\\d+)(?:-(\\d+))?",
+            Pattern.CASE_INSENSITIVE
+        )
             .matcher(request)
         if (portsMatcher.find()) {
             portsMatcher.group(1)?.toIntOrNull()?.let { ports.add(it) }
@@ -178,17 +211,35 @@ internal class ServerCommandManager(private val security: ServerSecurity) : Comm
     private fun createDescribe(cSeq: Int, clientIp: String): String {
         val body = createBody(clientIp)
         return "${createHeader(cSeq)}Content-Length: ${body.length}\r\n" +
-            "Content-Base: rtsp://$urlServer:$serverPort/\r\nContent-Type: application/sdp\r\n\r\n$body"
+            "Content-Base: rtsp://$urlServer:$serverPort/\r\n" +
+            "Content-Type: application/sdp\r\n\r\n$body"
     }
 
     private fun createBody(clientIp: String): String {
         var audioBody = ""
         if (!audioDisabled) {
             audioBody = when (audioCodec) {
-                AudioCodec.AAC -> SdpBody.createAacBody(rtpTracks.trackAudio, sampleRate, isStereo, false)
-                AudioCodec.HE_AAC -> SdpBody.createAacBody(rtpTracks.trackAudio, sampleRate, isStereo, true)
+                AudioCodec.AAC -> SdpBody.createAacBody(
+                    rtpTracks.trackAudio,
+                    sampleRate,
+                    isStereo,
+                    false
+                )
+
+                AudioCodec.HE_AAC -> SdpBody.createAacBody(
+                    rtpTracks.trackAudio,
+                    sampleRate,
+                    isStereo,
+                    true
+                )
+
                 AudioCodec.G711 -> SdpBody.createG711Body(rtpTracks.trackAudio)
-                AudioCodec.OPUS -> SdpBody.createOpusBody(rtpTracks.trackAudio, sampleRate, isStereo)
+
+                AudioCodec.OPUS -> SdpBody.createOpusBody(
+                    rtpTracks.trackAudio,
+                    sampleRate,
+                    isStereo
+                )
             }
         }
         var videoBody = ""
@@ -202,14 +253,18 @@ internal class ServerCommandManager(private val security: ServerSecurity) : Comm
                     requireNotNull(pps) { "pps can't be null with h264" }
                     SdpBody.createH264Body(rtpTracks.trackVideo, sps, pps)
                 }
+
                 VideoCodec.H265 -> {
                     requireNotNull(sps) { "sps can't be null with h265" }
                     requireNotNull(pps) { "pps can't be null with h265" }
                     requireNotNull(vps) { "vps can't be null with h265" }
                     SdpBody.createH265Body(rtpTracks.trackVideo, sps, pps, vps)
                 }
+
                 VideoCodec.VP8 -> SdpBody.createVp8Body(rtpTracks.trackVideo)
+
                 VideoCodec.VP9 -> SdpBody.createVp9Body(rtpTracks.trackVideo)
+
                 VideoCodec.AV1 -> {
                     requireNotNull(sps) { "header can't be null with av1" }
                     SdpBody.createAV1Body(rtpTracks.trackVideo, sps)
@@ -224,26 +279,38 @@ internal class ServerCommandManager(private val security: ServerSecurity) : Comm
     private fun createSetup(cSeq: Int, track: Int, clientIp: String): String {
         val protocolSetup = if (protocol == Protocol.UDP) {
             val clientPorts = if (track == rtpTracks.trackAudio) audioPorts else videoPorts
-            val serverPorts = if (track == rtpTracks.trackAudio) audioServerPorts else videoServerPorts
+            val serverPorts = if (track ==
+                rtpTracks.trackAudio
+            ) {
+                audioServerPorts
+            } else {
+                videoServerPorts
+            }
             "UDP;unicast;destination=$clientIp;client_port=${clientPorts[0]}-${clientPorts[1]};" +
                 "server_port=${serverPorts[0]}-${serverPorts[1]}"
         } else {
             "TCP;unicast;interleaved=" + (2 * track) + "-" + (2 * track + 1)
         }
-        return "${createHeader(cSeq)}Content-Length: 0\r\nTransport: RTP/AVP/$protocolSetup;mode=play\r\n" +
+        return "${createHeader(
+            cSeq
+        )}Content-Length: 0\r\nTransport: RTP/AVP/$protocolSetup;mode=play\r\n" +
             "Session: $sessionId;timeout=60\r\nCache-Control: no-cache\r\n\r\n"
     }
 
     private fun createPlay(cSeq: Int): String {
         var info = ""
         if (!videoDisabled) {
-            info += "url=rtsp://$urlServer:$serverPort/streamid=${rtpTracks.trackVideo};seq=1;rtptime=0"
+            info +=
+                "url=rtsp://$urlServer:$serverPort/streamid=${rtpTracks.trackVideo};seq=1;rtptime=0"
         }
         if (!audioDisabled) {
             if (!videoDisabled) info += ","
-            info += "url=rtsp://$urlServer:$serverPort/streamid=${rtpTracks.trackAudio};seq=1;rtptime=0"
+            info +=
+                "url=rtsp://$urlServer:$serverPort/streamid=${rtpTracks.trackAudio};seq=1;rtptime=0"
         }
-        return "${createHeader(cSeq)}Content-Length: 0\r\nRTP-Info: $info\r\nSession: $sessionId\r\n\r\n"
+        return "${createHeader(
+            cSeq
+        )}Content-Length: 0\r\nRTP-Info: $info\r\nSession: $sessionId\r\n\r\n"
     }
 
     private fun createPause(cSeq: Int): String = "${createHeader(cSeq)}Content-Length: 0\r\n\r\n"

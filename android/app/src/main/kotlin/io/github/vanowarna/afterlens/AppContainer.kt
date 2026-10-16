@@ -30,6 +30,10 @@ class AppContainer(context: Context) {
         worker = Dispatchers.IO.limitedParallelism(1)
     )
 
+    init {
+        NetworkWatcher(appContext, streamController)
+    }
+
     val cameraSettings = CameraSettings(appContext)
 
     val sessionRecord = SessionRecord(appContext)
