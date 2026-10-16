@@ -116,3 +116,12 @@ Entry template:
 - **Verified:** Locally: Spotless clean; JVM tests pass (4 new `KeepAliveTrackerTest`). `gap-check.sh` self-tested against a local MediaMTX stream: PASS on a clean stream, FAIL with a 4.1 s gap on an injected 4 s stall (after the L-014 fix). Android build and emulator: see CI on the PR.
 - **Decisions:** D-83 (service follows the app-scoped controller; no binding). Lessons L-014, L-015.
 - **Open / next:** Owner P4 exit test (60 min screen-off + gap-check). Then P5.
+
+## 2026-10-16 — P5 — Connect & security
+
+- **Branch / PR:** `phase/p5-connect-security` → `develop`
+- **Goal:** No stream without a password; easy, safe connection for viewers.
+- **Done:** New pure-Kotlin `:core:security`: `DigestAuthenticator`, `Credentials` (generated passwords), `AuthThrottle`, `RtspRequestReader` (size limits). RTSP-Server forked into `:core:server/rtsp` (ADR-0004): Digest auth before anything but OPTIONS, login per TCP connection, throttle (403), viewer limit (503), refuse viewers over mobile data/VPN, path check (404), random per-viewer sessions, 15 s handshake timeout, GET_PARAMETER keep-alives. `CredentialStore` (password encrypted with an Android Keystore AES-GCM key). Connect sheet: QR code (ZXing) and link with the login per address, show/copy password (sensitive clipboard), new password, screenshots blocked (FLAG_SECURE). Addresses refresh on network changes (`NetworkWatcher`). Debug intent `debug_password` for CI. CI smoke: every stream uses the login; no password and a wrong password get 401, an unknown path gets 404. Tools mask passwords in their output.
+- **Verified:** Locally: Spotless clean; JVM tests pass (new: 10 Digest incl. RFC 2617 and a captured ffmpeg exchange, 5 credentials/throttle, 6 request reader, 2 endpoint filter, 1 endpoint refresh). ffprobe's Digest header captured against a fake server matches our formula. Android build and emulator: see CI on the PR.
+- **Decisions:** ADR-0004, D-84. Fuzz workflow deferred to P6.
+- **Open / next:** Owner P5 exit test. Then P6 needs the owner's soak tests: stop and hand over.

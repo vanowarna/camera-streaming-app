@@ -8,10 +8,10 @@
 
 | Item | Value |
 |---|---|
-| Current phase | **P4 Background streaming** (in review); P3 merged. The owner authorized P3 onward (stop where owner input is needed) |
+| Current phase | **P5 Connect & security** (in review); P4 merged. The owner authorized P3 onward (stop where owner input is needed) |
 | Roadmap | Approved by the owner on 2026-10-13; P0 → P2 authorized then, P3 onward on 2026-10-16 (stop where owner input is needed) |
-| Active task | P4-T01..T05 on `phase/p4-background` |
-| Next task | Green CI → merge P4 → P5 (connect & security). Owner: P3 and P4 exit tests on the Redmi |
+| Active task | P5-T01..T06 on `phase/p5-connect-security` |
+| Next task | Green CI → merge P5 → stop: P6 needs owner soak tests (24 h on two phones). Owner: P3–P5 exit tests on the Redmi |
 | Last phase tag | — |
 | Latest pre-release | — |
 
@@ -24,8 +24,8 @@
 | P1 Android skeleton + CI | ✅ Merged (vanowarna/camera-streaming-app#3); app installs and runs on the owner's phone | — |
 | P2 Streaming core (synthetic) | ✅ Merged (vanowarna/camera-streaming-app#4); owner confirmed VLC shows the test pattern on the Redmi (2026-10-16) | — |
 | P3 Live camera → RTSP | ✅ Merged (vanowarna/camera-streaming-app#5); emulator camera conformance green; owner exit test pending | — |
-| P4 Background streaming | 🟡 In review (`phase/p4-background`) | — |
-| P5 Connect & security | ⬜ | — |
+| P4 Background streaming | ✅ Merged (vanowarna/camera-streaming-app#6); owner 60-min screen-off test pending | — |
+| P5 Connect & security | 🟡 In review (`phase/p5-connect-security`) | — |
 | P6 MVP hardening (v0.1.0) | ⬜ | — |
 | P7–P10 v1.0 | ⬜ | — |
 | P11–P14 iOS | ⬜ | — |

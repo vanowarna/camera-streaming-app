@@ -56,17 +56,19 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | D-81 | P3 camera path uses RootEncoder's own `Camera2Source` and GL pipeline inside `:core:server` instead of a separate `:core:camera` module and a custom `GlPipeline`; capabilities are probed in memory (no `capabilities.json` export yet, planned with the Diagnostics export in P6); camera settings use SharedPreferences, not DataStore. Revisit when P7 needs manual camera controls | 16 |
 | D-82 | Until the P4 foreground service, a camera stream stops when the app leaves the screen (Android cuts background camera access anyway). Superseded by D-83 | 16 |
 | D-83 | The stream controller stays app-scoped in `AppContainer`; `StreamingService` (camera FGS) only follows its state: it starts with each camera stream from the START tap, holds the wake/Wi-Fi locks and ends with the stream. No activity–service binding. The test pattern does not use the service | 08, 16 |
+| D-84 | RTSP-Server forked into `:core:server` (`rtsp` package); security logic in the pure-Kotlin `:core:security`; viewers on mobile data or VPN refused after `accept()`; one login per TCP connection | ADR-0004 |
 
 ## 3. ADRs
 
 | ADR | Title | Status |
 |---|---|---|
 | [0001](adr/0001-native-architecture.md) | Native Kotlin + Swift instead of a cross-platform framework | Accepted |
-| [0002](adr/0002-rtsp-server-choice.md) | RTSP server on Android: RTSP-Server as is for P2–P4, fork with Digest/binding/limits in P5 | Accepted |
+| [0002](adr/0002-rtsp-server-choice.md) | RTSP server on Android: RTSP-Server as is for P2–P4, fork with Digest/binding/limits in P5 | Accepted (decision 3 superseded by ADR-0004) |
 | [0003](adr/0003-build-tooling.md) | Build tooling for an agent-built, CI-verified project | Accepted |
-| 0004 | HTTP server for snapshot/MJPEG | Planned (P8) |
-| 0005 | Screenshot testing tool | Planned (P9) |
-| 0006 | Changelog / release tooling | Planned (P10) |
+| [0004](adr/0004-rtsp-server-fork.md) | Fork the RTSP server into `:core:server` with Digest auth, connection filter and limits | Accepted |
+| 0005 | HTTP server for snapshot/MJPEG | Planned (P8) |
+| 0006 | Screenshot testing tool | Planned (P9) |
+| 0007 | Changelog / release tooling | Planned (P10) |
 
 ## 4. Risk register
 

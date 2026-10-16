@@ -1,6 +1,6 @@
 # ADR-0002: RTSP server on Android
 
-- Status: Accepted (for P2–P4; to be revisited at the start of P5)
+- Status: Accepted for P2–P4; decision 3 superseded by [ADR-0004](0004-rtsp-server-fork.md) (2026-10-16)
 - Date: 2026-10-13
 - Task: P2-T01 (spike)
 

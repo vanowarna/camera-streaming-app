@@ -6,7 +6,11 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 This product depends on third-party software, including:
 
 - RootEncoder (https://github.com/pedroSG94/RootEncoder), Apache License 2.0
-- RTSP-Server (https://github.com/pedroSG94/RTSP-Server), Apache License 2.0
+- RTSP-Server (https://github.com/pedroSG94/RTSP-Server), Apache License 2.0.
+  Afterlens contains a modified copy of its server code (version 1.4.3) in
+  android/core/server/src/main/kotlin/io/github/vanowarna/afterlens/core/server/rtsp/;
+  the README.md in that folder lists the changes.
+- ZXing (https://github.com/zxing/zxing), Apache License 2.0
 - AndroidX and Jetpack Compose (https://developer.android.com/jetpack), Apache License 2.0
 
 A complete, generated list of third-party notices is shipped inside the app
