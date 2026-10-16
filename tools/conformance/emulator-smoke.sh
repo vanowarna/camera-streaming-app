@@ -28,6 +28,13 @@ adb wait-for-device
 # `-g` grants the camera and notification permissions. Keep the screen on so the launches below
 # happen in the foreground (Android only allows a camera service started from the foreground).
 adb install -r -g "$APK"
+# Fresh emulators keep starting system services (and sometimes using the camera) for a while
+# after boot_completed; let them settle before testing.
+for _ in $(seq 1 30); do
+  [ "$(adb shell getprop init.svc.bootanim | tr -d '\r')" = "stopped" ] && break
+  sleep 2
+done
+sleep 20
 adb shell svc power stayon true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true

@@ -239,9 +239,11 @@ class RtspStreamEngine(context: Context) : StreamEngine {
         override fun onCameraChanged(facing: CameraHelper.Facing) = Unit
         override fun onCameraOpened() = Unit
         override fun onCameraError(error: String) {
+            Logger.w(TAG, "Camera error: $error")
             onEvent(EngineEvent.Failed(StreamError(StreamErrorCode.CAM_UNAVAILABLE, error)))
         }
         override fun onCameraDisconnected() {
+            Logger.w(TAG, "Camera disconnected by the system")
             onEvent(
                 EngineEvent.Failed(
                     StreamError(StreamErrorCode.CAM_UNAVAILABLE, "Camera disconnected")
