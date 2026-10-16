@@ -117,3 +117,10 @@ Template:
 - **Cause:** Right after `boot_completed` the emulator is still unlocking the user and starting system services (CameraServiceProxy, Google apps); the camera client got cut off during that window. The longer P4 build shifted the test into it.
 - **Fix:** `emulator-smoke.sh` waits for the boot animation to stop plus 20 s before testing; the engine now logs the exact camera error.
 - **Prevent:** Before calling an emulator failure a code bug, compare its timestamps with system boot events (`onUnlockedUser`, `onCompletedEventUser`) in the same logcat.
+
+## L-017 "Camera disconnected" was a symptom; read the first error (2026-10-16, P5)
+
+- **Symptom:** Emulator camera streams went live, then the camera was released about 3 s later. L-016 blamed emulator boot activity, and a settle wait happened to make one run pass.
+- **Cause:** The RTSP server waited only 5 s for the encoder's first SPS/PPS ("Video info is null"), then failed; stopping the engine released the camera. The emulated camera plus the software encoder can take longer than 5 s to deliver the first frame.
+- **Fix:** Our server fork waits up to 20 s. The controller logs the engine error (added in P4), which is what revealed it.
+- **Prevent:** Log every failure reason at the place it turns into an error state, and read the earliest app error before blaming the environment. L-016's settle wait stays (it is harmless) but was not the root cause.

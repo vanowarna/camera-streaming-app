@@ -15,6 +15,7 @@ Changes from the original:
 - **Viewer limit**: more than `maxClients` viewers get `503 Service Unavailable`.
 - **Request limits**: lines ≤ 4 KB, ≤ 64 header lines, bodies ≤ 8 KB (`RtspRequestReader`).
   The original read lines and bodies of any size.
+- **Encoder start**: waits up to 20 s (was 5 s) for the first SPS/PPS before failing.
 - **Handshake timeout**: a viewer must reach `PLAY` within 15 s.
 - **Per-viewer session IDs** (random) instead of one fixed ID shared by all.
 - **Path check**: only `rtsp://host:port/<path>` (default `live`) is served; other paths get 404.
