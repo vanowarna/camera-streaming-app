@@ -2,16 +2,16 @@
 
 > Update this file in **every** task PR. Keep it current, not historical (history goes in `log.md`).
 
-**Last updated:** 2026-10-13
+**Last updated:** 2026-10-16
 
 ## Where we are
 
 | Item | Value |
 |---|---|
-| Current phase | **P2 done** (merged); waiting for the owner's exit tests and go for P3 |
-| Roadmap | Approved by the owner on 2026-10-13, who authorized the agent to run P0 → P2 |
-| Active task | — |
-| Next task | After P2 merges: owner runs the P1/P2 exit tests on a phone; P3 (camera) needs the owner's go |
+| Current phase | **P3 Live camera → RTSP** (in review); the owner authorized P3 and asked to continue with P4/P5 |
+| Roadmap | Approved by the owner on 2026-10-13; P0 → P2 authorized then, P3 onward on 2026-10-16 (stop where owner input is needed) |
+| Active task | P3-T01..T05 on `phase/p3-live-camera` |
+| Next task | Green CI → merge P3 → start P4 (foreground service). Owner: P3 exit test on the Redmi |
 | Last phase tag | — |
 | Latest pre-release | — |
 
@@ -21,9 +21,9 @@
 |---|---|---|
 | Design (docs 00–21) | ✅ Done | — |
 | P0 Repo foundation | ✅ Merged (vanowarna/camera-streaming-app#2); T06 = owner settings, pending | — |
-| P1 Android skeleton + CI | ✅ Merged (vanowarna/camera-streaming-app#3); owner exit test pending | — |
-| P2 Streaming core (synthetic) | ✅ Merged (vanowarna/camera-streaming-app#4); emulator RTSP conformance green; owner phone test pending | — |
-| P3 Live camera → RTSP | ⬜ | — |
+| P1 Android skeleton + CI | ✅ Merged (vanowarna/camera-streaming-app#3); app installs and runs on the owner's phone | — |
+| P2 Streaming core (synthetic) | ✅ Merged (vanowarna/camera-streaming-app#4); owner confirmed VLC shows the test pattern on the Redmi (2026-10-16) | — |
+| P3 Live camera → RTSP | 🟡 In review (`phase/p3-live-camera`) | — |
 | P4 Background streaming | ⬜ | — |
 | P5 Connect & security | ⬜ | — |
 | P6 MVP hardening (v0.1.0) | ⬜ | — |
@@ -40,7 +40,6 @@
 
 | # | What is needed | Needed by |
 |---|---|---|
-| B-2 | Android test phone(s): model + Android version (fill in "Owner info" below) | P1 exit test |
 | B-3 | GitHub repo settings per P0-T06: rulesets, **Dependency graph + `DEPENDENCY_REVIEW_ENABLED`**, **Code scanning + `CODE_SCANNING_ENABLED`**, default branch `develop`, `release` environment | Recommended now |
 | B-4 | Enable GitHub Sponsors on the owner's account (for `.github/FUNDING.yml`) | Optional |
 | B-5 | Reserve the name: GitHub org `afterlens`, a domain, social handles (doc 21 §7) | Soon |
@@ -54,6 +53,6 @@
 
 | Item | Value |
 |---|---|
-| Test phones | _unknown (ask)_ |
+| Test phones | Redmi Note 11 Pro, Android 13 (MIUI). Expect MIUI battery/autostart limits in P4 |
 | Review time / week | _unknown (ask)_ |
 | Preferred communication | Short summaries with clear "what you need to do" steps |

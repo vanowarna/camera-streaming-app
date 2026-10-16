@@ -91,3 +91,12 @@ Entry template:
 - **Done:** Three CI fixes. (1) compileSdk 37, required by RTSP-Server's AAR metadata (L-011). (2) Emulator disk space: free runner space and `disk-size: 4096M` (L-012). (3) Uninstall the app after the smoke test (L-013).
 - **Verified (CI, emulator API 34):** RTSP/TCP reachable, H.264, 1280×720, two simultaneous clients got 74 and 72 frames in 10 s (~7 fps; software encoder on the emulator). Instrumented `LiveScreenTest` passes. android-ci green (Spotless, 27 unit tests, lint, APK).
 - **Open / next:** Owner: P1/P2 exit tests on a real phone (install the APK, then VLC on the test pattern). P3 (camera) needs the owner's go.
+
+## 2026-10-16 — P3 — Live camera → RTSP
+
+- **Branch / PR:** `phase/p3-live-camera` → `develop`
+- **Goal:** Stream the phone camera over RTSP with an on-screen preview, START/STOP, flip and quality presets.
+- **Done:** `:core:model`: `CameraFacing`, `CameraCapabilities`, `DeviceCapabilities` (preset filtering and fallback), `StreamConfig.camera`. `:core:stream`: `StreamEngine.switchCamera()`, `EngineEvent.Fps`, controller `switchCamera()` command, `Live.fps`. `:core:server`: `CapabilityProbe` (Camera2 characteristics + MediaCodec limits, no camera opened), `RtspStreamEngine` with `Camera2Source`, rotation from the display, preview attach/detach, camera error → `CAM_UNAVAILABLE`. `:feature:live`: real Live screen (preview slot, tally, HUD uptime/fps/viewers/target bitrate, addresses, presets, flip, START/STOP, permission prompt with a settings path, error messages). App: CAMERA permission, `CameraSettings` (SharedPreferences), `CameraPreview` (SurfaceView), stop the camera stream in `onStop` (D-82), debug intent `debug_start_camera`. CI: emulator with emulated cameras; the smoke test now also checks the camera stream (`ANY_ORIENTATION=1`).
+- **Verified:** Locally: Spotless clean; JVM tests pass (model incl. 7 new capability tests, controller incl. 4 new tests). Android build and emulator camera check: see CI on the PR.
+- **Decisions:** D-81 (RootEncoder camera path, no `:core:camera` yet), D-82 (stop camera stream in background until P4).
+- **Open / next:** Owner P3 exit test on the Redmi Note 11 Pro. Then P4.

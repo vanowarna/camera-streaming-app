@@ -55,7 +55,7 @@ The Android emulator has a virtual camera (a scene/webcam), MediaCodec (software
 
 | Tier | Device class | Why |
 |---|---|---|
-| A | Owner's phone (record the model in doc 17) | Daily testing |
+| A | Owner's phone: **Redmi Note 11 Pro, Android 13 (MIUI)** | Daily testing; also covers the Xiaomi slot of tier B |
 | B | One Samsung (One UI), one Xiaomi/Redmi (HyperOS/MIUI), one Pixel | Most common OEM behaviours |
 | C | One old device on Android 8–9 | minSdk coverage, LEGACY camera |
 | D (iOS) | iPhone XS/11 class and a recent Pro model; one iPad | Via TestFlight testers |
