@@ -35,10 +35,12 @@ class MainActivity : ComponentActivity() {
     /**
      * Debug builds only, for CI (tools/conformance/emulator-smoke.sh):
      * `--ez debug_start_test_pattern true` streams the test pattern and
-     * `--ez debug_start_camera true` streams the back camera at 720p15.
+     * `--ez debug_start_camera true` streams the back camera at 720p15, and
+     * `--es debug_password <pw>` sets a known RTSP password first.
      */
     private fun handleDebugIntent(intent: Intent?) {
         if (!BuildConfig.DEBUG || intent == null) return
+        intent.getStringExtra(EXTRA_PASSWORD)?.let { container.credentialStore.setForDebug(it) }
         when {
             intent.getBooleanExtra(EXTRA_START_TEST_PATTERN, false) ->
                 controller.start(TestPatternConfig, VideoSourceKind.SYNTHETIC)
@@ -54,5 +56,6 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val EXTRA_START_TEST_PATTERN = "debug_start_test_pattern"
         const val EXTRA_START_CAMERA = "debug_start_camera"
+        const val EXTRA_PASSWORD = "debug_password"
     }
 }

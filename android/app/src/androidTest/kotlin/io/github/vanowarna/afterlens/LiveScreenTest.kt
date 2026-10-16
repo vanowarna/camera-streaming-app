@@ -4,6 +4,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.vanowarna.afterlens.feature.live.LiveScreenTags
 import org.junit.Rule
@@ -23,5 +25,14 @@ class LiveScreenTest {
         composeRule.onNodeWithTag(LiveScreenTags.TALLY).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Standby").assertIsDisplayed()
         composeRule.onNodeWithTag(LiveScreenTags.START_STOP).assertIsDisplayed()
+    }
+
+    /** P5: Connect shows the generated login; the password stays hidden until "Show". */
+    @Test
+    fun connectSheetShowsTheLogin() {
+        composeRule.onNodeWithTag(LiveScreenTags.CONNECT).performClick()
+        composeRule.onNodeWithTag(LiveScreenTags.CONNECT_SHEET).assertIsDisplayed()
+        composeRule.onNodeWithText("afterlens").assertIsDisplayed()
+        composeRule.onNodeWithText("Show").assertIsDisplayed()
     }
 }

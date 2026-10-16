@@ -45,6 +45,7 @@ import io.github.vanowarna.afterlens.feature.live.CameraAccess
 import io.github.vanowarna.afterlens.feature.live.LiveActions
 import io.github.vanowarna.afterlens.feature.live.LiveScreen
 import io.github.vanowarna.afterlens.feature.live.LiveUiState
+import io.github.vanowarna.afterlens.feature.live.LoginInfo
 
 private enum class Screen { LIVE, DIAGNOSTICS, BACKGROUND_HELP }
 
@@ -109,6 +110,7 @@ private fun LiveRoute(
     val settings = container.cameraSettings
     val capabilities = container.capabilities
     val selection by settings.selection.collectAsStateWithLifecycle()
+    val credentials by container.credentialStore.credentials.collectAsStateWithLifecycle()
 
     var cameraAccess by remember { mutableStateOf(cameraAccess(context, settings)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -142,7 +144,8 @@ private fun LiveRoute(
         facing = facing,
         canFlip = canFlip,
         presets = capabilities.presetsFor(facing),
-        selectedPreset = preset
+        selectedPreset = preset,
+        login = LoginInfo(credentials.username, credentials.password)
     )
 
     val actions = remember(container, permissionLauncher, notificationLauncher) {
@@ -182,6 +185,10 @@ private fun LiveRoute(
             }
 
             override fun openAppSettings() = openAppDetails(context)
+
+            override fun regenerateLogin() {
+                container.credentialStore.regenerate()
+            }
         }
     }
 
