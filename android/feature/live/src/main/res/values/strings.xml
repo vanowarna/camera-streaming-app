@@ -12,7 +12,7 @@
     <string name="live_camera_front">Front camera</string>
     <string name="live_quality">Quality</string>
     <string name="live_standby_title">Ready to stream</string>
-    <string name="live_standby_body">Press START, then open the address shown here in VLC (Media → Open Network Stream) on a device on the same Wi-Fi. Keep this app open while you stream: background streaming arrives in Phase 4.</string>
+    <string name="live_standby_body">Press START, then open the address shown here in VLC (Media → Open Network Stream) on a device on the same Wi-Fi. You can lock the screen while streaming; open Background tips once so the phone does not stop it.</string>
     <string name="live_no_password_warning">No password yet: only stream on a network you trust (security arrives in Phase 5).</string>
     <string name="live_addresses">Open in VLC</string>
     <string name="live_hud_uptime">Uptime</string>

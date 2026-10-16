@@ -11,7 +11,8 @@ import kotlinx.coroutines.SupervisorJob
 
 /**
  * Manual dependency injection (ADR-0003): the app-wide objects, created once in
- * [AfterlensApplication]. In Phase 4 the controller moves into the foreground service.
+ * [AfterlensApplication]. The controller lives here, not in [StreamingService]; the service
+ * follows its state (D-83).
  */
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -28,6 +29,11 @@ class AppContainer(context: Context) {
     )
 
     val cameraSettings = CameraSettings(appContext)
+
+    val sessionRecord = SessionRecord(appContext)
+
+    /** Set at launch if the system ended the previous stream (P4-T05); null otherwise. */
+    var unexpectedStopReason: String? = sessionRecord.takeUnexpectedStop()
 
     /** Camera and encoder limits, read once (no camera is opened). */
     val capabilities: DeviceCapabilities by lazy { CapabilityProbe.probe(appContext) }
