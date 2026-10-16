@@ -185,6 +185,8 @@ Same pattern. ACs:
 | P3-T04 | Live screen: preview, START/STOP, flip camera, HUD (fps, bitrate, uptime) |
 | P3-T05 | Quality presets (F-07) filtered by capabilities; settings stored in DataStore |
 
+**P3 as built (D-81, D-82):** the camera runs through RootEncoder's `Camera2Source` and GL pipeline in `:core:server`; there is no separate `:core:camera` module yet. Capabilities are probed in memory; the `capabilities.json` export moves to P6 (Diagnostics export). Settings use SharedPreferences. The preview shows while streaming.
+
 **P3 Exit test (you):** open the app, START → VLC on your computer shows the camera with < 1 s delay; flip the camera works; change the preset → ffprobe shows the new resolution. Tag `v0.3.0-dev`.
 
 ---

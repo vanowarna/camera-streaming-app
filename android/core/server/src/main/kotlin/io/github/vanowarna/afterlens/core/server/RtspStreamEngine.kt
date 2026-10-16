@@ -1,12 +1,20 @@
 package io.github.vanowarna.afterlens.core.server
 
 import android.content.Context
+import android.hardware.display.DisplayManager
+import android.view.Display
+import android.view.Surface
 import com.pedro.common.ConnectChecker
 import com.pedro.common.VideoCodec as PedroVideoCodec
 import com.pedro.encoder.input.sources.audio.NoAudioSource
+import com.pedro.encoder.input.sources.video.Camera2Source
+import com.pedro.encoder.input.sources.video.VideoSource
+import com.pedro.encoder.input.video.CameraCallbacks
+import com.pedro.encoder.input.video.CameraHelper
 import com.pedro.rtspserver.server.ClientListener
 import com.pedro.rtspserver.server.ServerClient
 import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.stream.Endpoints
@@ -22,14 +30,21 @@ import java.net.ServerSocket
 /**
  * [StreamEngine] backed by RootEncoder + RTSP-Server (ADR-0002).
  *
- * Phase 2 supports the synthetic test pattern only; the camera source arrives in Phase 3.
+ * Video comes from the camera (Camera2) or the synthetic test pattern. RootEncoder's GL pipeline
+ * draws each frame to the encoder and, when attached, to an on-screen preview surface.
  * Audio stays off (D-07): an AAC encoder is prepared because RootEncoder always starts it, but the
  * server is video-only and no microphone is opened.
+ *
+ * Threading: [start], [stop] and [switchCamera] run on the stream controller's worker. The preview
+ * calls come from the main thread; [lock] guards the hand-over between the two.
  */
 class RtspStreamEngine(context: Context) : StreamEngine {
 
     private val appContext = context.applicationContext
+    private val lock = Any()
     private var stream: AfterlensRtspStream? = null
+    private var camera: Camera2Source? = null
+    private var preview: PreviewTarget? = null
 
     override fun start(
         config: StreamConfig,
@@ -37,14 +52,8 @@ class RtspStreamEngine(context: Context) : StreamEngine {
         onEvent: (EngineEvent) -> Unit
     ): StartResult {
         if (stream != null) stop()
-        if (source != VideoSourceKind.SYNTHETIC) {
-            return failed(StreamErrorCode.CAM_UNAVAILABLE, "Camera source arrives in Phase 3")
-        }
         val port = config.server.rtspPort
-        if (!isPortFree(
-                port
-            )
-        ) {
+        if (!isPortFree(port)) {
             return failed(StreamErrorCode.NET_PORT_IN_USE, "Port $port is in use")
         }
 
@@ -54,12 +63,32 @@ class RtspStreamEngine(context: Context) : StreamEngine {
             return failed(StreamErrorCode.NET_NO_INTERFACE, "No Wi-Fi, hotspot or USB network")
         }
 
+        val videoSource: VideoSource
+        val rotation: Int
+        when (source) {
+            VideoSourceKind.SYNTHETIC -> {
+                videoSource = SyntheticVideoSource()
+                rotation = 0
+            }
+
+            VideoSourceKind.CAMERA -> {
+                val cameraSource = Camera2Source(appContext)
+                if (config.camera.toPedro() != cameraSource.getCameraFacing()) {
+                    // Not running yet, so this only selects the camera to open.
+                    cameraSource.switchCamera()
+                }
+                cameraSource.setCameraCallback(CameraEvents(onEvent))
+                videoSource = cameraSource
+                rotation = cameraRotation()
+            }
+        }
+
         val video = config.video
         val newStream = AfterlensRtspStream(
             context = appContext,
             port = port,
             connectChecker = Checker(onEvent),
-            videoSource = SyntheticVideoSource(),
+            videoSource = videoSource,
             audioSource = NoAudioSource(),
             audioEnabled = false
         )
@@ -76,35 +105,108 @@ class RtspStreamEngine(context: Context) : StreamEngine {
                 bitrate = video.bitrateBps,
                 fps = video.fps,
                 iFrameInterval = video.keyframeIntervalSeconds,
-                rotation = 0
+                rotation = rotation
             ) &&
                 newStream.prepareAudio(AUDIO_SAMPLE_RATE, false, AUDIO_BITRATE)
         } catch (e: IllegalArgumentException) {
-            Logger.e(TAG, "Encoder rejected $video", e)
+            Logger.e(TAG, "Encoder or camera rejected $video", e)
             false
         }
         if (!prepared) {
             newStream.release()
-            return failed(StreamErrorCode.ENC_UNSUPPORTED_CONFIG, "Encoder can't do $video")
+            return failed(StreamErrorCode.ENC_UNSUPPORTED_CONFIG, "Can't stream $video")
         }
         newStream.getStreamClient().setClientListener(ClientEvents(onEvent))
-        newStream.startStream()
-        stream = newStream
+        newStream.setFpsListener { fps -> onEvent(EngineEvent.Fps(fps)) }
+        try {
+            newStream.startStream()
+        } catch (e: RuntimeException) {
+            // Camera2 throws when the camera is missing or held by another app.
+            Logger.e(TAG, "Start failed", e)
+            runCatching { newStream.release() }
+            return failed(StreamErrorCode.CAM_UNAVAILABLE, e.message.orEmpty())
+        }
+        synchronized(lock) {
+            stream = newStream
+            camera = videoSource as? Camera2Source
+            preview?.let { showPreview(newStream, it) }
+        }
         Logger.i(
             TAG,
-            "Streaming test pattern ${video.width}x${video.height}@${video.fps} on $endpoints"
+            "Streaming $source ${video.width}x${video.height}@${video.fps} rotation $rotation " +
+                "on $endpoints"
         )
         return StartResult.Started(endpoints)
     }
 
     override fun stop() {
-        val current = stream ?: return
-        stream = null
+        val current = synchronized(lock) {
+            val current = stream ?: return
+            stream = null
+            camera = null
+            runCatching { if (current.isOnPreview) current.stopPreview() }
+            current
+        }
         runCatching {
             if (current.isStreaming) current.stopStream()
             current.release()
         }.onFailure { Logger.w(TAG, "Error while stopping", it) }
         Logger.i(TAG, "Stopped")
+    }
+
+    override fun switchCamera(): CameraFacing? {
+        val cameraSource = synchronized(lock) { camera } ?: return null
+        return try {
+            cameraSource.switchCamera()
+            val facing = cameraSource.getCameraFacing().toModel()
+            Logger.i(TAG, "Switched to the $facing camera")
+            facing
+        } catch (e: RuntimeException) {
+            Logger.w(TAG, "Camera switch failed", e)
+            null
+        }
+    }
+
+    /**
+     * Shows the stream on [surface] (a SurfaceView's surface, from the main thread). The preview
+     * appears while a stream runs and comes back by itself after the next start.
+     */
+    fun attachPreview(surface: Surface, width: Int, height: Int) {
+        synchronized(lock) {
+            val target = PreviewTarget(surface, width, height)
+            preview = target
+            stream?.let { showPreview(it, target) }
+        }
+    }
+
+    /** Call when the preview surface is destroyed. Streaming continues without it. */
+    fun detachPreview(surface: Surface) {
+        synchronized(lock) {
+            if (preview?.surface != surface) return
+            preview = null
+            stream?.let { if (it.isOnPreview) runCatching { it.stopPreview() } }
+        }
+    }
+
+    private fun showPreview(target: AfterlensRtspStream, preview: PreviewTarget) {
+        if (!preview.surface.isValid) return
+        runCatching {
+            if (target.isOnPreview) target.stopPreview()
+            target.startPreview(preview.surface, preview.width, preview.height)
+        }.onFailure { Logger.w(TAG, "Preview failed", it) }
+    }
+
+    /** Camera rotation for the current screen orientation: upright phone, upright stream. */
+    private fun cameraRotation(): Int {
+        val display = appContext.getSystemService(DisplayManager::class.java)
+            ?.getDisplay(Display.DEFAULT_DISPLAY)
+        return when (display?.rotation) {
+            Surface.ROTATION_0 -> 90
+            Surface.ROTATION_90 -> 0
+            Surface.ROTATION_180 -> 270
+            Surface.ROTATION_270 -> 180
+            else -> 0
+        }
     }
 
     private fun isPortFree(port: Int): Boolean = try {
@@ -118,6 +220,8 @@ class RtspStreamEngine(context: Context) : StreamEngine {
         return StartResult.Failed(StreamError(code, detail))
     }
 
+    private class PreviewTarget(val surface: Surface, val width: Int, val height: Int)
+
     /** RootEncoder callbacks. For a server, only failures matter here. */
     private class Checker(private val onEvent: (EngineEvent) -> Unit) : ConnectChecker {
         override fun onConnectionStarted(url: String) = Unit
@@ -128,6 +232,22 @@ class RtspStreamEngine(context: Context) : StreamEngine {
         override fun onDisconnect() = Unit
         override fun onAuthError() = Unit
         override fun onAuthSuccess() = Unit
+    }
+
+    /** Losing the camera (another app took it, or the system cut it off) ends the stream. */
+    private class CameraEvents(private val onEvent: (EngineEvent) -> Unit) : CameraCallbacks {
+        override fun onCameraChanged(facing: CameraHelper.Facing) = Unit
+        override fun onCameraOpened() = Unit
+        override fun onCameraError(error: String) {
+            onEvent(EngineEvent.Failed(StreamError(StreamErrorCode.CAM_UNAVAILABLE, error)))
+        }
+        override fun onCameraDisconnected() {
+            onEvent(
+                EngineEvent.Failed(
+                    StreamError(StreamErrorCode.CAM_UNAVAILABLE, "Camera disconnected")
+                )
+            )
+        }
     }
 
     private class ClientEvents(private val onEvent: (EngineEvent) -> Unit) : ClientListener {
@@ -144,5 +264,15 @@ class RtspStreamEngine(context: Context) : StreamEngine {
         const val TAG = "RtspEngine"
         const val AUDIO_SAMPLE_RATE = 44_100
         const val AUDIO_BITRATE = 64_000
+
+        fun CameraFacing.toPedro() = when (this) {
+            CameraFacing.BACK -> CameraHelper.Facing.BACK
+            CameraFacing.FRONT -> CameraHelper.Facing.FRONT
+        }
+
+        fun CameraHelper.Facing.toModel() = when (this) {
+            CameraHelper.Facing.BACK -> CameraFacing.BACK
+            CameraHelper.Facing.FRONT -> CameraFacing.FRONT
+        }
     }
 }

@@ -53,6 +53,8 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | D-73..78 | Business model: free source, paid store builds, prices, iOS focus, Setup Pack, marketing, brand protection | 21 |
 | D-79 | Store pricing per channel | 13 |
 | D-80 | Build tooling for CI-only builds: AGP 9.3.2 / Gradle 9.7.1 / Kotlin 2.4.10, built-in Kotlin, no toolchains, manual DI (Hilt deferred), detekt and convention plugins deferred | ADR-0003 |
+| D-81 | P3 camera path uses RootEncoder's own `Camera2Source` and GL pipeline inside `:core:server` instead of a separate `:core:camera` module and a custom `GlPipeline`; capabilities are probed in memory (no `capabilities.json` export yet, planned with the Diagnostics export in P6); camera settings use SharedPreferences, not DataStore. Revisit when P7 needs manual camera controls | 16 |
+| D-82 | Until the P4 foreground service, a camera stream stops when the app leaves the screen (Android cuts background camera access anyway) | 16 |
 
 ## 3. ADRs
 

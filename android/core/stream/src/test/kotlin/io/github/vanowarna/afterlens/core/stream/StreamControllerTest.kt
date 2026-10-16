@@ -1,5 +1,6 @@
 package io.github.vanowarna.afterlens.core.stream
 
+import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.ServerConfig
 import io.github.vanowarna.afterlens.core.model.StreamConfig
@@ -37,6 +38,14 @@ class StreamControllerTest {
 
         override fun stop() {
             stopCalls++
+        }
+
+        var nextFacing: CameraFacing? = CameraFacing.FRONT
+        var switchCalls = 0
+
+        override fun switchCamera(): CameraFacing? {
+            switchCalls++
+            return nextFacing
         }
     }
 
@@ -191,6 +200,62 @@ class StreamControllerTest {
 
         assertTrue(controller.state.value is StreamState.Live)
         assertEquals(2, engine.startCalls)
+    }
+
+    @Test
+    fun switchCameraUpdatesTheLiveConfig() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        controller.switchCamera()
+        runCurrent()
+
+        val live = controller.state.value as StreamState.Live
+        assertEquals(CameraFacing.FRONT, live.config.camera)
+        assertEquals(1, engine.switchCalls)
+    }
+
+    @Test
+    fun switchCameraIsIgnoredForTheTestPatternAndWhenIdle() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.switchCamera()
+        runCurrent()
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+        controller.switchCamera()
+        runCurrent()
+
+        assertEquals(0, engine.switchCalls)
+        assertEquals(CameraFacing.BACK, (controller.state.value as StreamState.Live).config.camera)
+    }
+
+    @Test
+    fun failedSwitchKeepsTheCurrentCamera() = runTest {
+        val engine = FakeEngine().apply { nextFacing = null }
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        controller.switchCamera()
+        runCurrent()
+
+        assertEquals(CameraFacing.BACK, (controller.state.value as StreamState.Live).config.camera)
+    }
+
+    @Test
+    fun fpsReportsUpdateTheLiveState() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        engine.onEvent!!(EngineEvent.Fps(24))
+        runCurrent()
+
+        assertEquals(24, (controller.state.value as StreamState.Live).fps)
     }
 
     private companion object {

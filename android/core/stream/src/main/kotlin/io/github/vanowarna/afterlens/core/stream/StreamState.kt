@@ -7,7 +7,7 @@ enum class VideoSourceKind {
     /** Generated test pattern; used in CI and the debug menu (D-11). */
     SYNTHETIC,
 
-    /** The phone camera (Phase 3). */
+    /** The phone camera. */
     CAMERA
 }
 
@@ -41,7 +41,9 @@ sealed interface StreamState {
         val source: VideoSourceKind,
         val endpoints: List<String>,
         val clients: List<ClientInfo>,
-        val startedAtMillis: Long
+        val startedAtMillis: Long,
+        /** Encoder output frame rate over the last second; 0 until the first report. */
+        val fps: Int = 0
     ) : StreamState
 
     data object Stopping : StreamState

@@ -6,6 +6,9 @@
 #
 # Checks: (1) the stream is reachable over RTSP/TCP, (2) codec and resolution, (3) two clients at
 # the same time each receive frames at a minimum rate. Needs ffmpeg/ffprobe.
+#
+# Camera streams follow the phone's orientation: set ANY_ORIENTATION=1 to accept height x width too
+# (a phone held upright streams 720x1280 for the 1280x720 preset).
 set -euo pipefail
 
 URL="${1:?usage: check-stream.sh <rtsp-url> [width height min_fps]}"
@@ -37,7 +40,13 @@ width=$(grep '^width=' "$WORK/probe.txt" | head -1 | cut -d= -f2)
 height=$(grep '^height=' "$WORK/probe.txt" | head -1 | cut -d= -f2)
 [ "$codec" = "h264" ] || [ "$codec" = "hevc" ] || fail "video codec is H.264/H.265 (got '$codec')"
 pass "video codec $codec"
-[ "$width" = "$WIDTH" ] && [ "$height" = "$HEIGHT" ] || fail "resolution ${WIDTH}x${HEIGHT} (got ${width}x${height})"
+if [ "$width" = "$WIDTH" ] && [ "$height" = "$HEIGHT" ]; then
+  :
+elif [ "${ANY_ORIENTATION:-0}" = "1" ] && [ "$width" = "$HEIGHT" ] && [ "$height" = "$WIDTH" ]; then
+  :
+else
+  fail "resolution ${WIDTH}x${HEIGHT} (got ${width}x${height})"
+fi
 pass "resolution ${width}x${height}"
 
 # 3. Two simultaneous clients, each decoding for SECONDS_PER_CLIENT seconds.
