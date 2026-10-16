@@ -284,6 +284,7 @@ class RtspServer(
 
     private companion object {
         const val TAG = "RtspServer"
+
         // Time for the encoder's first SPS/PPS. Upstream waited 5 s, which a slow camera start
         // (old phones, the emulator's software encoder) can miss; see lessons L-017.
         const val VIDEO_INFO_TIMEOUT_MS = 20_000L
