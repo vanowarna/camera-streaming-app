@@ -2,4 +2,38 @@
 <resources>
     <string name="app_name">Afterlens</string>
     <string name="open_diagnostics">Diagnostics</string>
+    <string name="open_background_help">Background tips</string>
+
+    <string name="channel_streaming">Streaming</string>
+    <string name="channel_alerts">Alerts</string>
+    <string name="notification_live_title">Afterlens is live</string>
+    <string name="notification_starting">Starting the camera…</string>
+    <string name="notification_stop">Stop</string>
+    <string name="notification_error_title">Streaming stopped because of an error</string>
+    <plurals name="notification_viewers">
+        <item quantity="one">%d viewer</item>
+        <item quantity="other">%d viewers</item>
+    </plurals>
+
+    <string name="unexpected_stop_title">Your last stream was stopped by the phone</string>
+    <string name="unexpected_stop_body">Reason: %1$s. Phones like Xiaomi/Redmi close apps to save battery. Open Background tips to stop this from happening.</string>
+    <string name="unexpected_stop_dismiss">Dismiss</string>
+
+    <string name="bg_title">Stream with the screen off</string>
+    <string name="bg_back">Back</string>
+    <string name="bg_intro">Afterlens keeps streaming when you lock the screen or swipe the app away, as long as the phone lets it. Do these steps once.</string>
+    <string name="bg_battery_title">1. Battery optimization</string>
+    <string name="bg_battery_on">Battery optimization is ON for Afterlens: Android may stop the stream.</string>
+    <string name="bg_battery_off">Done: Afterlens is not battery-optimized.</string>
+    <string name="bg_battery_action">Turn off battery optimization</string>
+    <string name="bg_notifications_title">2. Notifications</string>
+    <string name="bg_notifications_on">Done: the Live notification (with its Stop button) will show.</string>
+    <string name="bg_notifications_off">Notifications are off. You will not see the Live notification or its Stop button.</string>
+    <string name="bg_notifications_action">Allow notifications</string>
+    <string name="bg_xiaomi_title">3. Xiaomi / Redmi / POCO (MIUI, HyperOS)</string>
+    <string name="bg_xiaomi_steps">a) Settings → Apps → Manage apps → Afterlens → Autostart: ON.\nb) Same page → Battery saver → No restrictions.\nc) Open Recents, press and hold Afterlens → tap the lock icon so it is not cleared.</string>
+    <string name="bg_xiaomi_autostart">Open Autostart settings</string>
+    <string name="bg_other_title">3. Other phones</string>
+    <string name="bg_other_steps">Some brands add their own battery limits. Open the app settings and allow background activity / unrestricted battery. dontkillmyapp.com has steps for each brand.</string>
+    <string name="bg_open_app_settings">Open app settings</string>
 </resources>
