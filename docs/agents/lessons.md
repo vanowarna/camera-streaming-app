@@ -110,3 +110,10 @@ Template:
 - **Cause:** The emulated camera plus the software encoder deliver about 2–3 fps on GitHub runners.
 - **Fix:** In CI the camera check only proves frames flow (1 fps). Real frame rates are checked on phones (doc 20).
 - **Prevent:** Set emulator performance bars from a measured CI run, not from phone expectations.
+
+## L-016 Let a fresh emulator settle before camera tests (2026-10-16, P4)
+
+- **Symptom:** The emulator camera stream went live, then the camera was disconnected about 3 s later, two runs in a row; the same step had passed in P3.
+- **Cause:** Right after `boot_completed` the emulator is still unlocking the user and starting system services (CameraServiceProxy, Google apps); the camera client got cut off during that window. The longer P4 build shifted the test into it.
+- **Fix:** `emulator-smoke.sh` waits for the boot animation to stop plus 20 s before testing; the engine now logs the exact camera error.
+- **Prevent:** Before calling an emulator failure a code bug, compare its timestamps with system boot events (`onUnlockedUser`, `onCompletedEventUser`) in the same logcat.

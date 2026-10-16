@@ -116,6 +116,7 @@ Entry template:
 - **Verified:** Locally: Spotless clean; JVM tests pass (4 new `KeepAliveTrackerTest`). `gap-check.sh` self-tested against a local MediaMTX stream: PASS on a clean stream, FAIL with a 4.1 s gap on an injected 4 s stall (after the L-014 fix). Android build and emulator: see CI on the PR.
 - **Decisions:** D-83 (service follows the app-scoped controller; no binding). Lessons L-014, L-015.
 - **Open / next:** Owner P4 exit test (60 min screen-off + gap-check). Then P5.
+- **Merge note:** Two CI rounds failed on the emulator camera step (camera cut off during emulator boot, L-016); fixed by a settle wait. Squash-merged as vanowarna/camera-streaming-app#6.
 
 ## 2026-10-16 — P5 — Connect & security
 
