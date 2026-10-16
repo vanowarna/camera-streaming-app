@@ -96,3 +96,17 @@ Template:
 - **Symptom:** After the RTSP smoke test passed, `connectedDebugAndroidTest` failed with `INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match`.
 - **Cause:** The smoke test left the debug APK installed; Gradle's test run installs a build signed with a different debug key.
 - **Fix:** `emulator-smoke.sh` uninstalls the app when it finishes.
+
+## L-014 Measure stream gaps by arrival time, not stream timestamps (2026-10-16, P4)
+
+- **Symptom:** The first `gap-check.sh` reported PASS on a stream that was frozen for 4 s on purpose.
+- **Cause:** RTP timestamps come from the sender's frame counter, so a delivery stall leaves no hole in them.
+- **Fix:** ffmpeg `-use_wallclock_as_timestamps 1` stamps frames on arrival; the stall now shows as a 4.1 s gap.
+- **Prevent:** Test every checker with an injected fault (here: `kill -STOP` on a local publisher) before trusting a PASS.
+
+## L-015 The emulated camera is slow (2026-10-16, P3)
+
+- **Symptom:** The emulator camera stream passed reachability, codec and resolution, then failed the frame-rate bar (27 frames in 10 s for a 30-frame minimum).
+- **Cause:** The emulated camera plus the software encoder deliver about 2–3 fps on GitHub runners.
+- **Fix:** In CI the camera check only proves frames flow (1 fps). Real frame rates are checked on phones (doc 20).
+- **Prevent:** Set emulator performance bars from a measured CI run, not from phone expectations.
