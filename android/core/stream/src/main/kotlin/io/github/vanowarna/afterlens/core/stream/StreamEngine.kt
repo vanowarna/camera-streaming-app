@@ -41,4 +41,7 @@ interface StreamEngine {
      * null if switching is not possible (not streaming, test pattern, or no such camera).
      */
     fun switchCamera(): CameraFacing?
+
+    /** The stream URLs for the current network addresses (they change when Wi-Fi changes). */
+    fun currentEndpoints(config: StreamConfig): List<String>
 }

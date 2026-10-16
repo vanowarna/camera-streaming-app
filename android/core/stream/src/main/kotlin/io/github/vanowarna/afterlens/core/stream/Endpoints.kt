@@ -9,21 +9,39 @@ data class LocalAddress(val interfaceName: String, val address: String, val isLo
 /**
  * Builds the stream URLs to show to the user (doc 02 F-06, doc 04 §1).
  *
- * Phase 2 lists IPv4 addresses on non-cellular interfaces. Phase 5 adds VPN opt-in and binds
- * the server to the same set (doc 07 §5).
+ * Lists IPv4 addresses on Wi-Fi, hotspot, USB and Ethernet interfaces. The server refuses
+ * connections that arrive over mobile data or a VPN (doc 07 §5); VPN opt-in comes later.
  */
 object Endpoints {
     // Interface name prefixes used for mobile data on Android devices (Qualcomm, MediaTek, others).
     private val cellularPrefixes =
         listOf("rmnet", "ccmni", "pdp", "wwan", "v4-rmnet", "clat", "seth")
 
+    // VPN tunnels (WireGuard/OpenVPN/Tailscale use tun; legacy VPNs use ppp/ipsec).
+    private val vpnPrefixes = listOf("tun", "ppp", "ipsec")
+
     fun isCellular(interfaceName: String): Boolean =
         cellularPrefixes.any { interfaceName.startsWith(it, ignoreCase = true) }
 
-    /** Addresses that may be shown to users: no loopback, no cellular. */
+    fun isVpn(interfaceName: String): Boolean =
+        vpnPrefixes.any { interfaceName.startsWith(it, ignoreCase = true) }
+
+    /** Addresses that may be shown to users: no loopback, cellular or VPN. */
     fun shareable(addresses: List<LocalAddress>): List<LocalAddress> = addresses
-        .filterNot { it.isLoopback || isCellular(it.interfaceName) }
+        .filterNot { it.isLoopback || isCellular(it.interfaceName) || isVpn(it.interfaceName) }
         .distinctBy { it.address }
+
+    /**
+     * Whether the server should serve a viewer that reached the phone on [interfaceName]
+     * (the interface owning the connection's local address). Loopback is allowed: only the phone
+     * itself or `adb forward` can use it. An unknown interface is allowed so that phones that
+     * hide interface names still work; the Wi-Fi-only listing keeps it rare.
+     */
+    fun acceptsConnection(interfaceName: String?, isLoopback: Boolean): Boolean = when {
+        isLoopback -> true
+        interfaceName == null -> true
+        else -> !isCellular(interfaceName) && !isVpn(interfaceName)
+    }
 
     fun rtspUrl(address: String, port: Int, path: String): String {
         val host = if (address.contains(':')) "[$address]" else address

@@ -8,14 +8,15 @@ import com.pedro.common.VideoCodec
 import com.pedro.encoder.input.sources.audio.AudioSource
 import com.pedro.encoder.input.sources.video.VideoSource
 import com.pedro.library.base.StreamBase
-import com.pedro.rtspserver.server.RtspServer
-import com.pedro.rtspserver.util.RtspServerStreamClient
+import io.github.vanowarna.afterlens.core.server.rtsp.RtspServer
+import io.github.vanowarna.afterlens.core.server.rtsp.RtspServerStreamClient
+import io.github.vanowarna.afterlens.core.server.rtsp.ServerSecurity
 import java.nio.ByteBuffer
 
 /**
- * RootEncoder stream that serves RTSP from the phone. It mirrors RTSP-Server's `RtspServerStream`,
- * with one change: it can switch the server to video-only, so the SDP has no audio track while
- * audio is off (ADR-0002).
+ * RootEncoder stream that serves RTSP from the phone with our forked server (`rtsp` package). It
+ * mirrors RTSP-Server's `RtspServerStream`, plus video-only mode (no audio track in the SDP while
+ * audio is off, ADR-0002) and [ServerSecurity].
  */
 internal class AfterlensRtspStream(
     context: Context,
@@ -23,10 +24,11 @@ internal class AfterlensRtspStream(
     connectChecker: ConnectChecker,
     videoSource: VideoSource,
     audioSource: AudioSource,
-    audioEnabled: Boolean
+    audioEnabled: Boolean,
+    security: ServerSecurity
 ) : StreamBase(context, videoSource, audioSource) {
 
-    private val rtspServer = RtspServer(connectChecker, port).apply {
+    private val rtspServer = RtspServer(connectChecker, port, security).apply {
         setOnlyVideo(!audioEnabled)
     }
 

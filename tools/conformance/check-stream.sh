@@ -2,7 +2,7 @@
 # RTSP conformance checks (doc 11 §2) against any Afterlens stream: an emulator (via adb forward)
 # or a real phone on your Wi-Fi.
 #
-#   tools/conformance/check-stream.sh rtsp://192.168.1.50:8554/live [width height min_fps]
+#   tools/conformance/check-stream.sh rtsp://afterlens:PASSWORD@192.168.1.50:8554/live [width height min_fps]
 #
 # Checks: (1) the stream is reachable over RTSP/TCP, (2) codec and resolution, (3) two clients at
 # the same time each receive frames at a minimum rate. Needs ffmpeg/ffprobe.
@@ -16,6 +16,8 @@ WIDTH="${2:-1280}"
 HEIGHT="${3:-720}"
 MIN_FPS="${4:-5}"
 SECONDS_PER_CLIENT=10
+# Never print the password: rtsp://user:secret@host -> rtsp://user:***@host
+SHOWN_URL=$(printf '%s' "$URL" | sed -E 's#//([^:/@]+):[^@/]+@#//\1:***@#')
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -31,7 +33,7 @@ for _ in $(seq 1 30); do
   fi
   sleep 2
 done
-[ -n "$ready" ] || { cat "$WORK/probe.err"; fail "stream reachable over RTSP/TCP at $URL"; }
+[ -n "$ready" ] || { cat "$WORK/probe.err"; fail "stream reachable over RTSP/TCP at $SHOWN_URL"; }
 pass "stream reachable over RTSP/TCP"
 
 # 2. Codec and resolution.

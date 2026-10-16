@@ -13,7 +13,6 @@
     <string name="live_quality">Quality</string>
     <string name="live_standby_title">Ready to stream</string>
     <string name="live_standby_body">Press START, then open the address shown here in VLC (Media → Open Network Stream) on a device on the same Wi-Fi. You can lock the screen while streaming; open Background tips once so the phone does not stop it.</string>
-    <string name="live_no_password_warning">No password yet: only stream on a network you trust (security arrives in Phase 5).</string>
     <string name="live_addresses">Open in VLC</string>
     <string name="live_hud_uptime">Uptime</string>
     <string name="live_hud_fps">FPS</string>
@@ -30,4 +29,19 @@
     <string name="live_error_port">Port 8554 is already in use by another app.</string>
     <string name="live_error_network">No Wi-Fi network. Connect to Wi-Fi (or turn on the hotspot) and try again.</string>
     <string name="live_error_other">Streaming stopped because of an error.</string>
+    <string name="live_connect">Connect</string>
+    <string name="live_login_hint">User %1$s. Tap Connect for the password and a QR code.</string>
+    <string name="connect_title">Connect a viewer</string>
+    <string name="connect_close">Close</string>
+    <string name="connect_body">Scan the QR code with a phone running VLC, or copy the link into VLC (Media → Open Network Stream), an NVR or Home Assistant. The link contains the password: anyone who has it can watch.</string>
+    <string name="connect_start_first">Press START to see the stream address. The login below is already valid.</string>
+    <string name="connect_copy_link">Copy link with password</string>
+    <string name="connect_username">Username</string>
+    <string name="connect_password">Password</string>
+    <string name="connect_show">Show</string>
+    <string name="connect_hide">Hide</string>
+    <string name="connect_copy">Copy</string>
+    <string name="connect_new_password">New password</string>
+    <string name="connect_new_password_hint">Viewers using the old password will need the new one.</string>
+    <string name="connect_stop_first">Stop the stream to change the password.</string>
 </resources>

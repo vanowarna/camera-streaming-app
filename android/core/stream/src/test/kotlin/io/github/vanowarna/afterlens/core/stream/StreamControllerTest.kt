@@ -47,6 +47,10 @@ class StreamControllerTest {
             switchCalls++
             return nextFacing
         }
+
+        var endpointsNow = listOf(URL)
+
+        override fun currentEndpoints(config: StreamConfig): List<String> = endpointsNow
     }
 
     private fun TestScope.controller(engine: StreamEngine) = StreamController(
@@ -243,6 +247,23 @@ class StreamControllerTest {
         runCurrent()
 
         assertEquals(CameraFacing.BACK, (controller.state.value as StreamState.Live).config.camera)
+    }
+
+    @Test
+    fun refreshEndpointsPicksUpANewAddress() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        engine.endpointsNow = listOf("rtsp://192.168.1.77:8554/live")
+        controller.refreshEndpoints()
+        runCurrent()
+
+        assertEquals(
+            listOf("rtsp://192.168.1.77:8554/live"),
+            (controller.state.value as StreamState.Live).endpoints
+        )
     }
 
     @Test

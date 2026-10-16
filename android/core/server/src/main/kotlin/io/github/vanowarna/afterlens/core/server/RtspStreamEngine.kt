@@ -11,12 +11,16 @@ import com.pedro.encoder.input.sources.video.Camera2Source
 import com.pedro.encoder.input.sources.video.VideoSource
 import com.pedro.encoder.input.video.CameraCallbacks
 import com.pedro.encoder.input.video.CameraHelper
-import com.pedro.rtspserver.server.ClientListener
-import com.pedro.rtspserver.server.ServerClient
 import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.VideoCodec
+import io.github.vanowarna.afterlens.core.security.AuthThrottle
+import io.github.vanowarna.afterlens.core.security.Credentials
+import io.github.vanowarna.afterlens.core.security.DigestAuthenticator
+import io.github.vanowarna.afterlens.core.server.rtsp.ClientListener
+import io.github.vanowarna.afterlens.core.server.rtsp.ServerClient
+import io.github.vanowarna.afterlens.core.server.rtsp.ServerSecurity
 import io.github.vanowarna.afterlens.core.stream.Endpoints
 import io.github.vanowarna.afterlens.core.stream.EngineEvent
 import io.github.vanowarna.afterlens.core.stream.StartResult
@@ -25,6 +29,7 @@ import io.github.vanowarna.afterlens.core.stream.StreamError
 import io.github.vanowarna.afterlens.core.stream.StreamErrorCode
 import io.github.vanowarna.afterlens.core.stream.VideoSourceKind
 import java.io.IOException
+import java.net.NetworkInterface
 import java.net.ServerSocket
 
 /**
@@ -35,10 +40,16 @@ import java.net.ServerSocket
  * Audio stays off (D-07): an AAC encoder is prepared because RootEncoder always starts it, but the
  * server is video-only and no microphone is opened.
  *
+ * Viewers must log in with [credentials] (Digest, doc 07 §3); null means no password, which the
+ * app allows only for the debug test pattern.
+ *
  * Threading: [start], [stop] and [switchCamera] run on the stream controller's worker. The preview
  * calls come from the main thread; [lock] guards the hand-over between the two.
  */
-class RtspStreamEngine(context: Context) : StreamEngine {
+class RtspStreamEngine(
+    context: Context,
+    private val credentials: (VideoSourceKind) -> Credentials?
+) : StreamEngine {
 
     private val appContext = context.applicationContext
     private val lock = Any()
@@ -57,8 +68,7 @@ class RtspStreamEngine(context: Context) : StreamEngine {
             return failed(StreamErrorCode.NET_PORT_IN_USE, "Port $port is in use")
         }
 
-        val endpoints = Endpoints.shareable(Endpoints.systemIpv4Addresses())
-            .map { Endpoints.rtspUrl(it.address, port, config.server.path) }
+        val endpoints = currentEndpoints(config)
         if (endpoints.isEmpty()) {
             return failed(StreamErrorCode.NET_NO_INTERFACE, "No Wi-Fi, hotspot or USB network")
         }
@@ -83,6 +93,15 @@ class RtspStreamEngine(context: Context) : StreamEngine {
             }
         }
 
+        val login = credentials(source)
+        if (login == null) Logger.w(TAG, "Streaming WITHOUT a password ($source)")
+        val security = ServerSecurity(
+            authenticator = login?.let { DigestAuthenticator(it) },
+            path = config.server.path,
+            throttle = AuthThrottle(),
+            maxClients = config.server.maxClients,
+            acceptConnection = ::acceptsConnection
+        )
         val video = config.video
         val newStream = AfterlensRtspStream(
             context = appContext,
@@ -90,7 +109,8 @@ class RtspStreamEngine(context: Context) : StreamEngine {
             connectChecker = Checker(onEvent),
             videoSource = videoSource,
             audioSource = NoAudioSource(),
-            audioEnabled = false
+            audioEnabled = false,
+            security = security
         )
         newStream.setVideoCodec(
             when (video.codec) {
@@ -154,6 +174,10 @@ class RtspStreamEngine(context: Context) : StreamEngine {
         Logger.i(TAG, "Stopped")
     }
 
+    override fun currentEndpoints(config: StreamConfig): List<String> =
+        Endpoints.shareable(Endpoints.systemIpv4Addresses())
+            .map { Endpoints.rtspUrl(it.address, config.server.rtspPort, config.server.path) }
+
     override fun switchCamera(): CameraFacing? {
         val cameraSource = synchronized(lock) { camera } ?: return null
         return try {
@@ -207,6 +231,12 @@ class RtspStreamEngine(context: Context) : StreamEngine {
             Surface.ROTATION_270 -> 180
             else -> 0
         }
+    }
+
+    /** No viewers over mobile data or a VPN (doc 07 §5). */
+    private fun acceptsConnection(local: java.net.InetAddress): Boolean {
+        val name = runCatching { NetworkInterface.getByInetAddress(local)?.name }.getOrNull()
+        return Endpoints.acceptsConnection(name, local.isLoopbackAddress)
     }
 
     private fun isPortFree(port: Int): Boolean = try {

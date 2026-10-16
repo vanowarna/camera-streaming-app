@@ -24,7 +24,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -53,6 +56,8 @@ object LiveScreenTags {
     const val PERMISSION = "live_permission"
     const val ENDPOINT = "live_endpoint"
     const val PRESET_PREFIX = "live_preset_"
+    const val CONNECT = "live_connect"
+    const val CONNECT_SHEET = "live_connect_sheet"
 }
 
 /** Whether the app may use the camera. */
@@ -74,7 +79,8 @@ data class LiveUiState(
     val facing: CameraFacing = CameraFacing.BACK,
     val canFlip: Boolean = false,
     val presets: List<QualityPreset> = emptyList(),
-    val selectedPreset: QualityPreset? = null
+    val selectedPreset: QualityPreset? = null,
+    val login: LoginInfo? = null
 )
 
 /** User actions on the Live screen. */
@@ -85,6 +91,7 @@ interface LiveActions {
     fun selectPreset(preset: QualityPreset)
     fun requestCameraAccess()
     fun openAppSettings()
+    fun regenerateLogin()
 }
 
 /**
@@ -107,6 +114,16 @@ fun LiveScreen(
     val stream = state.stream
     val live = stream as? StreamState.Live
     val frame = RoundedCornerShape(AfterlensDimens.RadiusMedium)
+    var showConnect by rememberSaveable { mutableStateOf(false) }
+    if (showConnect && state.login != null) {
+        ConnectSheet(
+            endpoints = live?.endpoints.orEmpty(),
+            login = state.login,
+            canRegenerate = stream is StreamState.Idle || stream is StreamState.Error,
+            onRegenerate = actions::regenerateLogin,
+            onDismiss = { showConnect = false }
+        )
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -143,14 +160,14 @@ fun LiveScreen(
             Spacer(Modifier.height(AfterlensDimens.Space12))
             Hud(live)
             Spacer(Modifier.height(AfterlensDimens.Space8))
-            Endpoints(live.endpoints)
+            Endpoints(live.endpoints, state.login?.username)
         }
 
         Spacer(Modifier.height(AfterlensDimens.Space12))
         val canChangePreset = stream is StreamState.Idle || stream is StreamState.Error
         PresetRow(state, enabled = canChangePreset, actions)
         Spacer(Modifier.height(AfterlensDimens.Space12))
-        Controls(state, actions)
+        Controls(state, actions, onConnect = { showConnect = true })
         extraContent()
     }
 }
@@ -256,11 +273,6 @@ private fun StandbyHint(stream: StreamState) {
             color = AfterlensColors.TextSecondary
         )
         Spacer(Modifier.height(AfterlensDimens.Space8))
-        Text(
-            stringResource(R.string.live_no_password_warning),
-            style = AfterlensType.Caption,
-            color = AfterlensColors.StatusAmber
-        )
     }
 }
 
@@ -300,7 +312,7 @@ private fun Readout(label: Int, value: String) {
 }
 
 @Composable
-private fun Endpoints(endpoints: List<String>) {
+private fun Endpoints(endpoints: List<String>, username: String?) {
     Text(
         stringResource(R.string.live_addresses),
         style = AfterlensType.Caption,
@@ -317,6 +329,13 @@ private fun Endpoints(endpoints: List<String>) {
                 )
             }
         }
+    }
+    if (username != null) {
+        Text(
+            stringResource(R.string.live_login_hint, username),
+            style = AfterlensType.Caption,
+            color = AfterlensColors.TextTertiary
+        )
     }
 }
 
@@ -359,7 +378,7 @@ private fun PresetRow(state: LiveUiState, enabled: Boolean, actions: LiveActions
 }
 
 @Composable
-private fun Controls(state: LiveUiState, actions: LiveActions) {
+private fun Controls(state: LiveUiState, actions: LiveActions, onConnect: () -> Unit) {
     val stream = state.stream
     val busy = stream is StreamState.Starting || stream is StreamState.Stopping
     val running = stream is StreamState.Live || busy
@@ -388,6 +407,20 @@ private fun Controls(state: LiveUiState, actions: LiveActions) {
                 style = AfterlensType.Label,
                 color = AfterlensColors.TextSecondary
             )
+        }
+        if (state.login != null) {
+            OutlinedButton(
+                onClick = onConnect,
+                modifier = Modifier
+                    .heightIn(min = AfterlensDimens.MinTouchTarget)
+                    .testTag(LiveScreenTags.CONNECT)
+            ) {
+                Text(
+                    stringResource(R.string.live_connect),
+                    style = AfterlensType.Label,
+                    color = AfterlensColors.TextPrimary
+                )
+            }
         }
         Spacer(Modifier.weight(1f))
         Button(
@@ -454,6 +487,7 @@ private object NoActions : LiveActions {
     override fun selectPreset(preset: QualityPreset) = Unit
     override fun requestCameraAccess() = Unit
     override fun openAppSettings() = Unit
+    override fun regenerateLogin() = Unit
 }
 
 @Preview
@@ -465,7 +499,8 @@ private fun LiveScreenStandbyPreview() {
                 cameraAccess = CameraAccess.GRANTED,
                 canFlip = true,
                 presets = QualityPreset.entries,
-                selectedPreset = QualityPreset.STANDARD
+                selectedPreset = QualityPreset.STANDARD,
+                login = LoginInfo("afterlens", "k7mq-x2pd-9fhw-3tna")
             ),
             actions = NoActions
         )

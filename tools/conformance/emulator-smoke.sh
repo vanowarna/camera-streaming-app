@@ -12,6 +12,10 @@ APK="${1:-android/app/build/outputs/apk/debug/app-debug.apk}"
 PKG="io.github.vanowarna.afterlens.debug"
 ACTIVITY="io.github.vanowarna.afterlens.MainActivity"
 PORT=8554
+# Every stream needs a login (P5). Debug builds accept a known password through an intent extra.
+PASSWORD="ci-$(date +%s)-pass"
+URL="rtsp://afterlens:$PASSWORD@127.0.0.1:$PORT/live"
+NO_LOGIN_URL="rtsp://127.0.0.1:$PORT/live"
 LOG_DIR="${LOG_DIR:-build/conformance}"
 mkdir -p "$LOG_DIR"
 
@@ -42,26 +46,43 @@ adb logcat -c
 adb forward "tcp:$PORT" "tcp:$PORT"
 
 echo "== Test pattern =="
-adb shell am start -W -n "$PKG/$ACTIVITY" --ez debug_start_test_pattern true
+adb shell am start -W -n "$PKG/$ACTIVITY" --es debug_password "$PASSWORD" \
+  --ez debug_start_test_pattern true
 # The test pattern is 720p (QualityPreset.LOW). The emulator uses a software encoder,
 # so the frame-rate bar is low; real phones are checked against 15 fps by hand (doc 20).
-"$HERE/check-stream.sh" "rtsp://127.0.0.1:$PORT/live" 1280 720 5
+"$HERE/check-stream.sh" "$URL" 1280 720 5
+
+echo "== Login and path are enforced =="
+# expect_refused <url> <description> <status code>
+expect_refused() {
+  if timeout 15 ffprobe -v error -rtsp_transport tcp "$1" > /dev/null 2> "$LOG_DIR/refused.err"; then
+    echo "FAIL  $2: the stream played"; exit 1
+  fi
+  grep -q "$3" "$LOG_DIR/refused.err" || { cat "$LOG_DIR/refused.err"; echo "FAIL  $2: no $3"; exit 1; }
+  echo "PASS  $2 is refused with $3"
+  [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "- ✅ $2 is refused with $3" >> "$GITHUB_STEP_SUMMARY"
+  return 0
+}
+expect_refused "$NO_LOGIN_URL" "no password" 401
+expect_refused "rtsp://afterlens:wrong-password@127.0.0.1:$PORT/live" "a wrong password" 401
+expect_refused "rtsp://afterlens:$PASSWORD@127.0.0.1:$PORT/other" "an unknown path" 404
 adb shell am force-stop "$PKG"
 sleep 2
 
 echo "== Camera =="
-adb shell am start -W -n "$PKG/$ACTIVITY" --ez debug_start_camera true
+adb shell am start -W -n "$PKG/$ACTIVITY" --es debug_password "$PASSWORD" \
+  --ez debug_start_camera true
 # The emulated camera plus the software encoder manage ~2-3 fps on CI runners, so this only proves
 # that camera frames flow (1 fps). Real phones are checked against the preset frame rate by hand.
 # Orientation follows the emulator screen (portrait gives 720x1280).
-ANY_ORIENTATION=1 "$HERE/check-stream.sh" "rtsp://127.0.0.1:$PORT/live" 1280 720 1
+ANY_ORIENTATION=1 "$HERE/check-stream.sh" "$URL" 1280 720 1
 
 echo "== Camera in the background (foreground service) =="
 # Leave the app: the camera foreground service must keep the stream alive (P4).
 adb shell input keyevent KEYCODE_HOME
 sleep 5
 adb shell dumpsys activity services "$PKG" | grep -E "StreamingService|isForeground" || true
-ANY_ORIENTATION=1 "$HERE/check-stream.sh" "rtsp://127.0.0.1:$PORT/live" 1280 720 1
+ANY_ORIENTATION=1 "$HERE/check-stream.sh" "$URL" 1280 720 1
 adb shell am force-stop "$PKG"
 dump_logs > /dev/null
 # Leave the emulator clean: the instrumented tests install their own (differently signed) build.

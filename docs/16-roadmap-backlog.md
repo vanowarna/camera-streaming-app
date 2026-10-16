@@ -218,6 +218,8 @@ Same pattern. ACs:
 | P5-T05 | Parser limits + idle/session timeouts + max clients; fuzz workflow (`fuzz.yml`) |
 | P5-T06 | Log redaction + test |
 
+**P5 as built (ADR-0004, D-84):** the server fork lives in `:core:server` (`rtsp` package) and the security logic in `:core:security`. Viewers over mobile data or a VPN are refused after `accept()` rather than by binding. The fuzz workflow moves to P6; unit tests cover the request limits.
+
 **P5 Exit test (you):** VLC without a password → asks for credentials / fails; with the URL from the QR + password → plays; turn Wi-Fi off and on → the new IP is shown. Tag `v0.5.0-dev`.
 
 ---

@@ -22,3 +22,18 @@ class FormatUptimeTest {
         assertEquals("0:00", formatUptime(-5_000))
     }
 }
+
+class UrlWithLoginTest {
+    @Test
+    fun insertsTheLoginIntoRtspUrls() {
+        assertEquals(
+            "rtsp://afterlens:k7mq-x2pd@192.168.1.50:8554/live",
+            urlWithLogin("rtsp://192.168.1.50:8554/live", LoginInfo("afterlens", "k7mq-x2pd"))
+        )
+    }
+
+    @Test
+    fun leavesOtherUrlsAlone() {
+        assertEquals("http://x/", urlWithLogin("http://x/", LoginInfo("a", "b")))
+    }
+}

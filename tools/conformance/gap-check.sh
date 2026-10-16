@@ -14,7 +14,8 @@ MAX_GAP="${3:-2}"
 OUT="${OUT:-gap-check-$(date +%Y%m%d-%H%M%S).ts}"
 SECONDS_WANTED=$((MINUTES * 60))
 
-echo "Recording $URL for $MINUTES min into $OUT (Ctrl+C to abort)..."
+SHOWN_URL=$(printf "%s" "$URL" | sed -E "s#//([^:/@]+):[^@/]+@#//\\1:***@#")
+echo "Recording $SHOWN_URL for $MINUTES min into $OUT (Ctrl+C to abort)..."
 # -timeout: give up if no data arrives for 10 s (that is a failure, not a gap).
 # -use_wallclock_as_timestamps: stamp each frame with its ARRIVAL time, so a stall in delivery
 # shows up as a gap even when the stream's own timestamps are continuous.

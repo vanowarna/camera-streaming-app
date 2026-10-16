@@ -18,8 +18,10 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** The engine is also the preview target for the Live screen. */
-    val engine = RtspStreamEngine(appContext)
+    val credentialStore = CredentialStore(appContext)
+
+    /** The engine is also the preview target for the Live screen. Every stream needs the login. */
+    val engine = RtspStreamEngine(appContext) { credentialStore.credentials.value }
 
     val streamController = StreamController(
         engine = engine,
@@ -27,6 +29,10 @@ class AppContainer(context: Context) {
         // One worker thread: engine calls may block and must never run concurrently.
         worker = Dispatchers.IO.limitedParallelism(1)
     )
+
+    init {
+        NetworkWatcher(appContext, streamController)
+    }
 
     val cameraSettings = CameraSettings(appContext)
 
