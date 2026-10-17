@@ -37,6 +37,7 @@ import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.Resolution
 import io.github.vanowarna.afterlens.core.model.VideoChoices
+import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.model.VideoConfig
 import java.util.Locale
 
@@ -44,18 +45,44 @@ import java.util.Locale
  * Everything the user chooses before START (owner feedback, P6). The stream's orientation is not
  * a setting: it follows how the phone is held at START.
  */
-data class VideoSettings(val video: VideoConfig, val stabilization: Boolean = false)
+data class VideoSettings(
+    val video: VideoConfig,
+    val stabilization: Boolean = false,
+    /** Stream sound from the microphone (F-09). */
+    val audio: Boolean = false
+)
 
-/** What this phone's current camera can do, for the settings wheels. */
+/**
+ * What this phone's current camera can do with [codec], for the settings wheels. [codecs] lists
+ * the codecs to offer (the codec row shows only with more than one); [forCodec] gives the
+ * options for another codec, because encoders differ in the sizes and frame rates they accept.
+ */
 class VideoOptions(
     val presets: List<QualityPreset>,
     val resolutions: List<Resolution>,
-    val fpsFor: (Resolution) -> List<Int>
-)
+    val fpsFor: (Resolution) -> List<Int>,
+    val codec: VideoCodec = VideoCodec.H264,
+    val codecs: List<VideoCodec> = listOf(codec),
+    private val optionsFor: ((VideoCodec) -> VideoOptions)? = null
+) {
+    fun forCodec(codec: VideoCodec): VideoOptions =
+        if (codec == this.codec) this else optionsFor?.invoke(codec) ?: this
+}
 
-/** "1080p · 25 fps · 4 Mb/s". */
+/** Test tag of a codec chip: this prefix plus "h264" or "h265". */
+const val CODEC_TAG_PREFIX = "video_codec_"
+
+/** Codec names as players and NVRs show them. */
+val VideoCodec.label: String
+    get() = when (this) {
+        VideoCodec.H264 -> "H.264"
+        VideoCodec.H265 -> "H.265"
+    }
+
+/** "1080p · 25 fps · 4 Mb/s", with " · H.265" when not H.264. */
 fun VideoConfig.summary(): String =
-    "${Resolution(width, height).label} · $fps fps · ${formatBitrate(bitrateBps)}"
+    "${Resolution(width, height).label} · $fps fps · ${formatBitrate(bitrateBps)}" +
+        if (codec == VideoCodec.H264) "" else " · ${codec.label}"
 
 internal fun formatBitrate(bps: Int): String = if (bps % 1_000_000 == 0) {
     "${bps / 1_000_000} Mb/s"
@@ -65,7 +92,7 @@ internal fun formatBitrate(bps: Int): String = if (bps % 1_000_000 == 0) {
 
 /**
  * Full-screen picker: quick presets, then wheels for resolution, frame rate, bitrate and
- * keyframe interval, then stabilization.
+ * keyframe interval, then stabilization and audio.
  */
 @Composable
 fun VideoSettingsSheet(
@@ -75,6 +102,7 @@ fun VideoSettingsSheet(
     onDismiss: () -> Unit
 ) {
     var draft by remember { mutableStateOf(current) }
+    val codecOptions = remember(options, draft.video.codec) { options.forCodec(draft.video.codec) }
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -103,17 +131,52 @@ fun VideoSettingsSheet(
                 }
             }
 
-            if (options.presets.isNotEmpty()) {
+            // H.265 is offered only if this phone has an encoder for it (F-03, F-07).
+            if (options.codecs.size > 1) {
+                SectionLabel(stringResource(R.string.video_codec))
+                Row(horizontalArrangement = Arrangement.spacedBy(AfterlensDimens.Space8)) {
+                    options.codecs.forEach { codec ->
+                        Chip(
+                            text = codec.label,
+                            selected = draft.video.codec == codec,
+                            onClick = {
+                                if (draft.video.codec != codec) {
+                                    // Re-check size and fps for this encoder; suggest a bitrate.
+                                    val next = options.forCodec(codec)
+                                    draft = draft.copy(
+                                        video = VideoChoices.withCodec(
+                                            draft.video,
+                                            codec,
+                                            next.resolutions,
+                                            next.fpsFor
+                                        )
+                                    )
+                                }
+                            },
+                            tag = CODEC_TAG_PREFIX + codec.name.lowercase(Locale.US)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(AfterlensDimens.Space4))
+                Text(
+                    stringResource(R.string.video_codec_hint),
+                    style = AfterlensType.Caption,
+                    color = AfterlensColors.TextTertiary
+                )
+            }
+
+            if (codecOptions.presets.isNotEmpty()) {
                 SectionLabel(stringResource(R.string.video_presets))
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(AfterlensDimens.Space8)
                 ) {
-                    options.presets.forEach { preset ->
+                    codecOptions.presets.forEach { preset ->
+                        val presetVideo = preset.videoFor(draft.video.codec)
                         Chip(
-                            text = preset.video.summary(),
-                            selected = draft.video == preset.video,
-                            onClick = { draft = draft.copy(video = preset.video) }
+                            text = presetVideo.summary(),
+                            selected = draft.video == presetVideo,
+                            onClick = { draft = draft.copy(video = presetVideo) }
                         )
                     }
                 }
@@ -121,8 +184,8 @@ fun VideoSettingsSheet(
 
             SectionLabel(stringResource(R.string.video_custom))
             val resolution = Resolution(draft.video.width, draft.video.height)
-            val resolutions = options.resolutions.ifEmpty { listOf(resolution) }
-            val fpsChoices = options.fpsFor(resolution).ifEmpty { listOf(draft.video.fps) }
+            val resolutions = codecOptions.resolutions.ifEmpty { listOf(resolution) }
+            val fpsChoices = codecOptions.fpsFor(resolution).ifEmpty { listOf(draft.video.fps) }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(AfterlensDimens.Space4)
@@ -133,7 +196,7 @@ fun VideoSettingsSheet(
                     selected = resolution.takeIf { it in resolutions } ?: resolutions.first(),
                     label = { it.label },
                     onSelected = { size ->
-                        val fps = options.fpsFor(size).let { list ->
+                        val fps = codecOptions.fpsFor(size).let { list ->
                             list.lastOrNull { it <= draft.video.fps } ?: list.firstOrNull()
                         } ?: draft.video.fps
                         draft = draft.copy(
@@ -144,7 +207,8 @@ fun VideoSettingsSheet(
                                 bitrateBps = VideoChoices.suggestedBitrate(
                                     size.width,
                                     size.height,
-                                    fps
+                                    fps,
+                                    draft.video.codec
                                 )
                             )
                         )
@@ -164,7 +228,8 @@ fun VideoSettingsSheet(
                                 bitrateBps = VideoChoices.suggestedBitrate(
                                     draft.video.width,
                                     draft.video.height,
-                                    fps
+                                    fps,
+                                    draft.video.codec
                                 )
                             )
                         )
@@ -219,6 +284,35 @@ fun VideoSettingsSheet(
                 Switch(
                     checked = draft.stabilization,
                     onCheckedChange = { draft = draft.copy(stabilization = it) }
+                )
+            }
+
+            Spacer(Modifier.height(AfterlensDimens.Space16))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.video_audio),
+                        style = AfterlensType.Label,
+                        color = AfterlensColors.TextPrimary
+                    )
+                    Text(
+                        stringResource(R.string.video_audio_hint),
+                        style = AfterlensType.Caption,
+                        color = AfterlensColors.TextTertiary
+                    )
+                }
+                Switch(
+                    checked = draft.audio,
+                    onCheckedChange = { draft = draft.copy(audio = it) },
+                    modifier = Modifier.testTag(LiveScreenTags.VIDEO_AUDIO)
+                )
+            }
+            if (draft.audio) {
+                Text(
+                    stringResource(R.string.video_audio_legal),
+                    style = AfterlensType.Caption,
+                    color = AfterlensColors.StatusAmber,
+                    modifier = Modifier.testTag(LiveScreenTags.AUDIO_LEGAL)
                 )
             }
 

@@ -37,6 +37,11 @@ class AppContainer(context: Context) {
 
     val cameraSettings = CameraSettings(appContext)
 
+    init {
+        // The saved Pro camera values apply to every camera stream from the start (P7).
+        streamController.applyControls(cameraSettings.controls.value)
+    }
+
     val sessionRecord = SessionRecord(appContext)
 
     /** Set at launch if the system ended the previous stream (P4-T05); null otherwise. */

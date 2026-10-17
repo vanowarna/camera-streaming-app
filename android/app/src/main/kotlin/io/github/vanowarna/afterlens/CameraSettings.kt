@@ -1,8 +1,10 @@
 package io.github.vanowarna.afterlens
 
 import android.content.Context
+import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
+import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.model.VideoConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -12,7 +14,9 @@ import kotlinx.coroutines.flow.asStateFlow
 data class CameraSelection(
     val video: VideoConfig = QualityPreset.STANDARD.video,
     val facing: CameraFacing = CameraFacing.BACK,
-    val stabilization: Boolean = false
+    val stabilization: Boolean = false,
+    /** Stream sound from the microphone (F-09). Off by default: it needs consent in some places. */
+    val audio: Boolean = false
 )
 
 /**
@@ -25,10 +29,25 @@ class CameraSettings(context: Context) {
     private val _selection = MutableStateFlow(load())
     val selection: StateFlow<CameraSelection> = _selection.asStateFlow()
 
+    private val _controls = MutableStateFlow(ProControlsPrefs.load(prefs))
+
+    /** The Pro camera values (F-08, P7); they survive stream restarts and app relaunches. */
+    val controls: StateFlow<CameraControlSettings> = _controls.asStateFlow()
+
+    fun updateControls(next: CameraControlSettings) {
+        _controls.value = next
+        ProControlsPrefs.save(prefs, next)
+    }
+
     /** True once the app has shown the system camera-permission dialog. */
     var askedForCamera: Boolean
         get() = prefs.getBoolean(KEY_ASKED_CAMERA, false)
         set(value) = prefs.edit().putBoolean(KEY_ASKED_CAMERA, value).apply()
+
+    /** True once the app has shown the system microphone-permission dialog (F-09). */
+    var askedForMicrophone: Boolean
+        get() = prefs.getBoolean(KEY_ASKED_MICROPHONE, false)
+        set(value) = prefs.edit().putBoolean(KEY_ASKED_MICROPHONE, value).apply()
 
     /** True once the app has asked for the notification permission (Android 13+). */
     var askedForNotifications: Boolean
@@ -44,8 +63,10 @@ class CameraSettings(context: Context) {
             .putInt(KEY_FPS, next.video.fps)
             .putInt(KEY_BITRATE, next.video.bitrateBps)
             .putInt(KEY_KEYFRAME, next.video.keyframeIntervalSeconds)
+            .putString(KEY_CODEC, next.video.codec.name)
             .putString(KEY_FACING, next.facing.name)
             .putBoolean(KEY_STABILIZATION, next.stabilization)
+            .putBoolean(KEY_AUDIO, next.audio)
             .apply()
     }
 
@@ -58,7 +79,12 @@ class CameraSettings(context: Context) {
                 height = prefs.getInt(KEY_HEIGHT, legacy.height),
                 fps = prefs.getInt(KEY_FPS, legacy.fps),
                 bitrateBps = prefs.getInt(KEY_BITRATE, legacy.bitrateBps),
-                keyframeIntervalSeconds = prefs.getInt(KEY_KEYFRAME, legacy.keyframeIntervalSeconds)
+                keyframeIntervalSeconds = prefs.getInt(
+                    KEY_KEYFRAME,
+                    legacy.keyframeIntervalSeconds
+                ),
+                // Saved before P7: always H.264.
+                codec = enumOrDefault(prefs.getString(KEY_CODEC, null), VideoCodec.H264)
             ).takeIf { it.validate().isEmpty() } ?: legacy
         } else {
             legacy
@@ -66,7 +92,8 @@ class CameraSettings(context: Context) {
         return CameraSelection(
             video = video,
             facing = enumOrDefault(prefs.getString(KEY_FACING, null), CameraFacing.BACK),
-            stabilization = prefs.getBoolean(KEY_STABILIZATION, false)
+            stabilization = prefs.getBoolean(KEY_STABILIZATION, false),
+            audio = prefs.getBoolean(KEY_AUDIO, false)
         )
     }
 
@@ -80,9 +107,12 @@ class CameraSettings(context: Context) {
         const val KEY_FPS = "fps"
         const val KEY_BITRATE = "bitrate"
         const val KEY_KEYFRAME = "keyframe"
+        const val KEY_CODEC = "codec"
         const val KEY_STABILIZATION = "stabilization"
+        const val KEY_AUDIO = "audio"
         const val KEY_FACING = "facing"
         const val KEY_ASKED_CAMERA = "asked_camera"
+        const val KEY_ASKED_MICROPHONE = "asked_microphone"
         const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"
     }
 }

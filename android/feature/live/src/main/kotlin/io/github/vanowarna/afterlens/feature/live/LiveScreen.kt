@@ -44,8 +44,11 @@ import io.github.vanowarna.afterlens.core.designsystem.AfterlensTheme
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
 import io.github.vanowarna.afterlens.core.designsystem.TallyPill
 import io.github.vanowarna.afterlens.core.designsystem.TallyState
+import io.github.vanowarna.afterlens.core.model.CameraControlCapabilities
+import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
+import io.github.vanowarna.afterlens.core.stream.AudioPolicy
 import io.github.vanowarna.afterlens.core.stream.StreamErrorCode
 import io.github.vanowarna.afterlens.core.stream.StreamState
 import io.github.vanowarna.afterlens.core.stream.VideoSourceKind
@@ -63,6 +66,9 @@ object LiveScreenTags {
     const val VIDEO_SETTINGS = "live_video_settings"
     const val VIDEO_SHEET = "live_video_sheet"
     const val VIDEO_APPLY = "live_video_apply"
+    const val VIDEO_AUDIO = "live_video_audio"
+    const val AUDIO_LEGAL = "live_audio_legal"
+    const val HUD_AUDIO = "live_hud_audio"
     const val WHEEL_RESOLUTION = "wheel_resolution"
     const val WHEEL_FPS = "wheel_fps"
     const val WHEEL_BITRATE = "wheel_bitrate"
@@ -91,7 +97,10 @@ data class LiveUiState(
     val canFlip: Boolean = false,
     /** The settings START will use; null if this camera can do nothing (rare). */
     val settings: VideoSettings? = null,
-    val options: VideoOptions = VideoOptions(emptyList(), emptyList()) { emptyList() },
+    val options: VideoOptions = VideoOptions(emptyList(), emptyList(), fpsFor = { emptyList() }),
+    /** Pro camera values and what the current camera supports (P7, F-08). */
+    val proControls: CameraControlSettings = CameraControlSettings.RESET,
+    val proCapabilities: CameraControlCapabilities = CameraControlCapabilities.NONE,
     val login: LoginInfo? = null
 )
 
@@ -101,6 +110,9 @@ interface LiveActions {
     fun stop()
     fun flip()
     fun applyVideoSettings(settings: VideoSettings)
+
+    /** A Pro control changed (or "Reset to auto"); applies to the live stream at once. */
+    fun applyProControls(settings: CameraControlSettings) = Unit
     fun requestCameraAccess()
     fun openAppSettings()
     fun regenerateLogin()
@@ -128,6 +140,7 @@ fun LiveScreen(
     val frame = RoundedCornerShape(AfterlensDimens.RadiusMedium)
     var showConnect by rememberSaveable { mutableStateOf(false) }
     var showVideo by rememberSaveable { mutableStateOf(false) }
+    var showPro by rememberSaveable { mutableStateOf(false) }
     if (showVideo && state.settings != null) {
         VideoSettingsSheet(
             current = state.settings,
@@ -159,10 +172,23 @@ fun LiveScreen(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            val liveCamera = live?.takeIf { it.source == VideoSourceKind.CAMERA }
             when {
-                live?.source == VideoSourceKind.CAMERA -> preview(Modifier.fillMaxSize())
+                liveCamera != null -> {
+                    preview(Modifier.fillMaxSize())
+                    ProLayer(
+                        state = state,
+                        fps = liveCamera.config.video.fps,
+                        open = showPro,
+                        onOpen = { showPro = it },
+                        onChange = actions::applyProControls
+                    )
+                }
+
                 !state.hasCamera -> Message(stringResource(R.string.live_no_camera))
+
                 state.cameraAccess != CameraAccess.GRANTED -> PermissionPrompt(state, actions)
+
                 else -> StandbyHint(stream)
             }
         }
@@ -361,6 +387,14 @@ private fun Hud(live: StreamState.Live) {
             String.format(Locale.US, "%.1f Mb/s", video.bitrateBps / 1_000_000.0)
         )
     }
+    if (AudioPolicy.usesMicrophone(live.config, live.source)) {
+        Text(
+            stringResource(R.string.live_hud_audio_on),
+            style = AfterlensType.Caption,
+            color = AfterlensColors.TextSecondary,
+            modifier = Modifier.testTag(LiveScreenTags.HUD_AUDIO)
+        )
+    }
 }
 
 @Composable
@@ -509,6 +543,8 @@ private fun StreamErrorCode.messageRes(): Int = when (this) {
     StreamErrorCode.NET_PORT_IN_USE -> R.string.live_error_port
 
     StreamErrorCode.NET_NO_INTERFACE -> R.string.live_error_network
+
+    StreamErrorCode.MIC_UNAVAILABLE -> R.string.live_error_microphone
 
     StreamErrorCode.ENC_STALLED,
     StreamErrorCode.CONFIG_INVALID,

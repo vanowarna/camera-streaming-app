@@ -264,6 +264,8 @@ Owner feedback after P5 (2026-10-17), added to P6:
 | P14 iOS release | Apple account (funded), signing, fastlane, TestFlight | External testers install it |
 | P15 v2 | ADRs then tasks: RTSPS, RTMP/SRT push, ONVIF subset, local recording, motion webhook, HTTP control API, translations (Weblate), Play + App Store submission | Per ADR |
 
+**P7 as built (2026-10-17):** Pro panel with zoom, EV, AE lock, ISO/shutter, focus auto/manual, WB presets and lock, torch, reset; H.265 option; microphone audio (AAC, off by default, legal note). Deferred to later phases: Kelvin WB, tap-to-focus, lens switching, 50/60 fps beyond what the wheels already offer, exposure readouts.
+
 ## Recurring tasks
 
 | ID | Cadence | Task |

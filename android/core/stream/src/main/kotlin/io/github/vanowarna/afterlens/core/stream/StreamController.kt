@@ -1,6 +1,7 @@
 package io.github.vanowarna.afterlens.core.stream
 
 import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.VideoConfig
 import kotlinx.coroutines.CoroutineDispatcher
@@ -55,6 +56,11 @@ class StreamController(
     private var lastFrameAtMillis = 0L
     private var engineRun = 0
 
+    /** The latest Pro camera values (F-08); re-applied after every start, restart and flip. */
+    private var controls: CameraControlSettings? = null
+    private var controlsWindow: Job? = null
+    private var controlsPending = false
+
     init {
         scope.launch(worker) {
             for (message in inbox) handle(message)
@@ -87,6 +93,15 @@ class StreamController(
         inbox.trySend(Message.SwitchCamera)
     }
 
+    /**
+     * Sets the Pro camera values (F-08). They reach a live camera stream at most
+     * [CONTROLS_INTERVAL_MS] apart (doc 05 D-19: ≤ 30 Hz; the newest value always wins), and are
+     * kept and applied again after every start, watchdog restart and camera flip.
+     */
+    fun applyControls(settings: CameraControlSettings) {
+        inbox.trySend(Message.ApplyControls(settings))
+    }
+
     private fun handle(message: Message) {
         when (message) {
             is Message.Start -> onStart(message.config, message.source)
@@ -97,6 +112,42 @@ class StreamController(
             is Message.Retry -> if (message.session == session) onRetry()
             is Message.Reconfigure -> onReconfigure(message.video)
             is Message.WatchdogCheck -> if (message.session == session) onWatchdogCheck()
+            is Message.ApplyControls -> onApplyControls(message.settings)
+            Message.ControlsWindowEnd -> onControlsWindowEnd()
+        }
+    }
+
+    private fun onApplyControls(settings: CameraControlSettings) {
+        controls = settings
+        if (controlsWindow != null) {
+            // Applied less than an interval ago: send the newest value when the window ends.
+            controlsPending = true
+            return
+        }
+        pushControls()
+        controlsWindow = scope.launch(worker) {
+            delay(CONTROLS_INTERVAL_MS)
+            inbox.trySend(Message.ControlsWindowEnd)
+        }
+    }
+
+    private fun onControlsWindowEnd() {
+        controlsWindow = null
+        if (controlsPending) {
+            controlsPending = false
+            controls?.let(::onApplyControls)
+        }
+    }
+
+    /** Hands the latest Pro values to a live camera stream; otherwise they wait for the start. */
+    private fun pushControls() {
+        val settings = controls ?: return
+        val live = _state.value as? StreamState.Live ?: return
+        if (live.source != VideoSourceKind.CAMERA) return
+        try {
+            engine.applyControls(settings)
+        } catch (e: RuntimeException) {
+            Logger.w(TAG, "Applying camera controls failed", e)
         }
     }
 
@@ -153,6 +204,8 @@ class StreamController(
             )
         )
         startWatchdog()
+        // A new engine run starts with a fresh camera: put the user's Pro values back.
+        pushControls()
     }
 
     private fun onStop() {
@@ -289,6 +342,8 @@ class StreamController(
         if (live.source != VideoSourceKind.CAMERA) return
         val facing = engine.switchCamera() ?: return
         transition(live.copy(config = live.config.copy(camera = facing)))
+        // The other camera opens with automatic settings; the engine clamps to its limits.
+        pushControls()
     }
 
     private fun onEngineEvent(event: EngineEvent) {
@@ -337,9 +392,14 @@ class StreamController(
         data class Retry(val session: Int) : Message
         data class Reconfigure(val video: VideoConfig) : Message
         data class WatchdogCheck(val session: Int) : Message
+        data class ApplyControls(val settings: CameraControlSettings) : Message
+        data object ControlsWindowEnd : Message
     }
 
-    private companion object {
-        const val TAG = "StreamController"
+    companion object {
+        private const val TAG = "StreamController"
+
+        /** Shortest gap between two Pro control updates: at most 30 per second (D-19). */
+        const val CONTROLS_INTERVAL_MS = 34L
     }
 }

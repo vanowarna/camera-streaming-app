@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs on a host with a booted emulator (CI: android-conformance.yml).
-# Installs the debug APK and, through debug-only intents, streams (1) the synthetic test pattern
-# and (2) the emulated back camera, first on screen and then with the app in the background;
-# forwards the RTSP port and runs check-stream.sh on each.
+# Installs the debug APK and, through debug-only intents, streams (1) the synthetic test pattern,
+# (2) the test pattern in H.265 (skipped if the emulator has no HEVC encoder) and (3) the emulated
+# back camera, first on screen and then with the app in the background; forwards the RTSP port
+# and runs check-stream.sh on each.
 #
 #   tools/conformance/emulator-smoke.sh [path/to/app-debug.apk]
 set -euo pipefail
@@ -66,6 +67,42 @@ expect_refused() {
 expect_refused "$NO_LOGIN_URL" "no password" 401
 expect_refused "rtsp://afterlens:wrong-password@127.0.0.1:$PORT/live" "a wrong password" 401
 expect_refused "rtsp://afterlens:$PASSWORD@127.0.0.1:$PORT/other" "an unknown path" 404
+adb shell am force-stop "$PKG"
+sleep 2
+
+echo "== Test pattern in H.265 =="
+# H.265 is optional (doc 02 F-03). This step is skipped ONLY when the emulator has no HEVC
+# encoder for the test pattern; any other problem fails the run. The app logs the size it streams
+# (720p, or 512x288 when the software encoder is limited to small frames).
+adb shell am start -W -n "$PKG/$ACTIVITY" --es debug_password "$PASSWORD" \
+  --ez debug_start_test_pattern true --es debug_codec h265
+h265_size=""
+h265_skip=""
+for _ in $(seq 1 15); do
+  adb logcat -d > "$LOG_DIR/h265.txt" 2>/dev/null || true
+  # Our own check (MainActivity) or RootEncoder finding no usable HEVC encoder.
+  if grep -qE "Afterlens/MainActivity: No H.265 encoder|VideoEncoder: Valid encoder not found" \
+      "$LOG_DIR/h265.txt"; then
+    h265_skip=yes; break
+  fi
+  h265_size=$(grep -oE "Afterlens/RtspEngine: Streaming SYNTHETIC [0-9]+x[0-9]+@[0-9]+ H265" \
+    "$LOG_DIR/h265.txt" | tail -1 | grep -oE "[0-9]+x[0-9]+" || true)
+  [ -n "$h265_size" ] && break
+  sleep 2
+done
+if [ -n "$h265_skip" ]; then
+  grep -E "No H.265 encoder|Valid encoder not found" "$LOG_DIR/h265.txt" | tail -3
+  echo "SKIP  H.265: this emulator has no HEVC encoder for the test pattern"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    echo "- ⏭️ H.265 skipped: no HEVC encoder on the emulator" >> "$GITHUB_STEP_SUMMARY"
+  fi
+elif [ -z "$h265_size" ]; then
+  grep -E "Afterlens/" "$LOG_DIR/h265.txt" | tail -20
+  echo "FAIL  the H.265 test pattern did not start (see the app log above)"; exit 1
+else
+  # Software HEVC encoding on CI runners is slow: like the camera, this proves frames flow (1 fps).
+  EXPECT_CODEC=hevc "$HERE/check-stream.sh" "$URL" "${h265_size%x*}" "${h265_size#*x}" 1
+fi
 adb shell am force-stop "$PKG"
 sleep 2
 

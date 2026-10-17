@@ -1,5 +1,6 @@
 package io.github.vanowarna.afterlens.core.stream
 
+import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 
@@ -41,6 +42,13 @@ interface StreamEngine {
      * null if switching is not possible (not streaming, test pattern, or no such camera).
      */
     fun switchCamera(): CameraFacing?
+
+    /**
+     * Applies the Pro camera values (F-08) to the running camera, clamped to what it supports.
+     * Must not block: the camera may still be opening, so the engine applies them as soon as it
+     * can. Engines without a camera ignore it.
+     */
+    fun applyControls(settings: CameraControlSettings) = Unit
 
     /** The stream URLs for the current network addresses (they change when Wi-Fi changes). */
     fun currentEndpoints(config: StreamConfig): List<String>

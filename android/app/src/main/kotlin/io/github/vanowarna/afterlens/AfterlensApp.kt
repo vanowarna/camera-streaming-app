@@ -7,6 +7,7 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,12 +39,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
+import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.DeviceCapabilities
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.StreamRotation
+import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.model.VideoConfig
+import io.github.vanowarna.afterlens.core.stream.AudioAtStart
+import io.github.vanowarna.afterlens.core.stream.AudioPolicy
 import io.github.vanowarna.afterlens.core.stream.StreamState
 import io.github.vanowarna.afterlens.core.stream.VideoSourceKind
 import io.github.vanowarna.afterlens.core.stream.isActive
@@ -60,6 +65,9 @@ private enum class Screen { LIVE, DIAGNOSTICS, BACKGROUND_HELP }
 
 /** Test-pattern settings: 720p15 works on every phone and in the emulator. */
 val TestPatternConfig = StreamConfig(video = QualityPreset.LOW.video)
+
+/** Frame rate assumed for the Pro shutter limit when no video setting is known. */
+private const val DEFAULT_PRO_FPS = 30
 
 /** Root composable with simple state-based navigation (no navigation library yet, ADR-0003). */
 @Composable
@@ -133,6 +141,7 @@ private fun LiveRoute(
     val capabilities = container.capabilities
     val selection by settings.selection.collectAsStateWithLifecycle()
     val credentials by container.credentialStore.credentials.collectAsStateWithLifecycle()
+    val proControls by settings.controls.collectAsStateWithLifecycle()
 
     var cameraAccess by remember { mutableStateOf(cameraAccess(context, settings)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -149,6 +158,19 @@ private fun LiveRoute(
     val notificationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
+    // F-09: asked when the user turns audio on, or at START if audio is on but not allowed.
+    // After an answer at START, the stream starts with sound only if it was allowed.
+    val startAfterMicAnswer = rememberSaveable { mutableStateOf(false) }
+    val microphoneLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        settings.askedForMicrophone = true
+        if (!granted) showNoMicrophone(context)
+        if (startAfterMicAnswer.value) {
+            startAfterMicAnswer.value = false
+            startCameraStream(context, container, audio = granted)
+        }
+    }
     var unexpectedStop by remember { mutableStateOf(container.unexpectedStopReason) }
 
     // While live, the stream decides which camera is in use (it can flip mid-stream).
@@ -158,6 +180,11 @@ private fun LiveRoute(
     val other = facing.flipped()
     val canFlip = capabilities.camera(other) != null &&
         (live == null || video == null || capabilities.supports(video, other))
+    // Encoder queries are slow-ish; the Live screen recomposes every second while streaming.
+    val codec = video?.codec ?: VideoCodec.H264
+    val options = remember(capabilities, facing, codec) {
+        videoOptions(capabilities, facing, codec)
+    }
 
     val uiState = LiveUiState(
         stream = stream,
@@ -166,39 +193,48 @@ private fun LiveRoute(
         facing = facing,
         canFlip = canFlip,
         settings = video?.let {
-            VideoSettings(it, selection.stabilization)
+            VideoSettings(it, stabilization = selection.stabilization, audio = selection.audio)
         },
-        options = VideoOptions(
-            presets = capabilities.presetsFor(facing),
-            resolutions = capabilities.resolutionsFor(facing),
-            fpsFor = { capabilities.fpsFor(facing, it) }
+        options = options,
+        // Shown clamped to the camera in use; the engine clamps the same way when applying.
+        proControls = proControls.clampTo(
+            capabilities.controls(facing),
+            live?.config?.video?.fps ?: video?.fps ?: DEFAULT_PRO_FPS
         ),
+        proCapabilities = capabilities.controls(facing),
         login = LoginInfo(credentials.username, credentials.password)
     )
 
-    val actions = remember(container, permissionLauncher, notificationLauncher) {
+    val actions = remember(
+        container,
+        permissionLauncher,
+        notificationLauncher,
+        microphoneLauncher
+    ) {
         object : LiveActions {
             override fun start() {
                 val current = settings.selection.value
-                val chosen = effectiveVideo(capabilities, current.video, current.facing) ?: return
+                if (effectiveVideo(capabilities, current.video, current.facing) == null) return
+                val audio = AudioPolicy.atStart(
+                    wanted = current.audio,
+                    granted = microphoneGranted(context),
+                    canAsk = canAskForMicrophone(context, settings)
+                )
+                if (audio == AudioAtStart.ASK) {
+                    // One system dialog at a time: the notification question waits for the next
+                    // START. The stream starts once the user has answered.
+                    startAfterMicAnswer.value = true
+                    microphoneLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    return
+                }
                 if (!notificationsAllowed(context) && !settings.askedForNotifications &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 ) {
                     settings.askedForNotifications = true
                     notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                // Enter the foreground now, while the app is on screen (Android requires it for
-                // a camera service); the service then follows the stream state.
-                StreamingService.start(context)
-                container.streamController.start(
-                    StreamConfig(
-                        video = chosen,
-                        camera = current.facing,
-                        rotationDegrees = displayRotationDegrees(context),
-                        stabilization = current.stabilization
-                    ),
-                    VideoSourceKind.CAMERA
-                )
+                if (audio == AudioAtStart.WITHOUT_AUDIO) showNoMicrophone(context)
+                startCameraStream(context, container, audio = audio == AudioAtStart.ON)
             }
 
             override fun stop() = container.streamController.stop()
@@ -209,12 +245,28 @@ private fun LiveRoute(
                 if (running) container.streamController.switchCamera()
             }
 
+            override fun applyProControls(settings: CameraControlSettings) {
+                // Saved first, so the values survive restarts and relaunches (F-08).
+                container.cameraSettings.updateControls(settings)
+                container.streamController.applyControls(settings)
+            }
+
             override fun applyVideoSettings(settings: VideoSettings) {
+                val turnedAudioOn =
+                    settings.audio && !container.cameraSettings.selection.value.audio
                 container.cameraSettings.update {
                     it.copy(
                         video = settings.video,
-                        stabilization = settings.stabilization
+                        stabilization = settings.stabilization,
+                        audio = settings.audio
                     )
+                }
+                if (turnedAudioOn && !microphoneGranted(context)) {
+                    if (canAskForMicrophone(context, container.cameraSettings)) {
+                        microphoneLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    } else {
+                        showNoMicrophone(context)
+                    }
                 }
             }
 
@@ -323,8 +375,61 @@ private fun effectiveVideo(
 ): VideoConfig? = if (capabilities.supports(saved, facing)) {
     saved
 } else {
-    capabilities.bestPreset(QualityPreset.STANDARD, facing)?.video
+    // Keep H.265 if this camera can use it; otherwise fall back to H.264.
+    capabilities.bestPreset(QualityPreset.STANDARD, facing, saved.codec)?.videoFor(saved.codec)
+        ?: capabilities.bestPreset(QualityPreset.STANDARD, facing)?.video
 }
+
+/**
+ * Starts a camera stream with the saved settings (START button). Enters the foreground first,
+ * while the app is on screen (Android requires it for a camera service); the service then follows
+ * the stream state. [audio] = stream sound (the microphone permission is granted).
+ */
+private fun startCameraStream(context: Context, container: AppContainer, audio: Boolean) {
+    val current = container.cameraSettings.selection.value
+    val chosen = effectiveVideo(container.capabilities, current.video, current.facing) ?: return
+    StreamingService.start(context, audio)
+    container.streamController.start(
+        StreamConfig(
+            video = chosen,
+            camera = current.facing,
+            rotationDegrees = displayRotationDegrees(context),
+            stabilization = current.stabilization,
+            audioEnabled = audio
+        ),
+        VideoSourceKind.CAMERA
+    )
+}
+
+private fun microphoneGranted(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED
+
+/** False after "Don't ask again" (or two denials): only the system settings can grant it then. */
+private fun canAskForMicrophone(context: Context, settings: CameraSettings): Boolean {
+    val activity = context.findActivity() ?: return false
+    return !settings.askedForMicrophone ||
+        activity.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
+}
+
+/** "No microphone permission: streaming without sound" (F-09). */
+private fun showNoMicrophone(context: Context) {
+    Toast.makeText(context, R.string.audio_permission_denied, Toast.LENGTH_LONG).show()
+}
+
+/** The settings-sheet choices for [facing] with [codec]; other codecs on demand. */
+private fun videoOptions(
+    capabilities: DeviceCapabilities,
+    facing: CameraFacing,
+    codec: VideoCodec
+): VideoOptions = VideoOptions(
+    presets = capabilities.presetsFor(facing, codec),
+    resolutions = capabilities.resolutionsFor(facing, codec),
+    fpsFor = { capabilities.fpsFor(facing, it, codec) },
+    codec = codec,
+    codecs = capabilities.codecsFor(facing),
+    optionsFor = { videoOptions(capabilities, facing, it) }
+)
 
 /** The camera rotation matching how the phone is held right now (see StreamRotation). */
 internal fun displayRotationDegrees(context: Context): Int {

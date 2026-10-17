@@ -37,5 +37,15 @@ enum class QualityPreset(val video: VideoConfig) {
             bitrateBps = 16_000_000,
             keyframeIntervalSeconds = 1
         )
-    )
+    );
+
+    /**
+     * This preset encoded with [codec]. The F-07 bitrates are for H.264; H.265 gets a lower one
+     * for the same quality ([VideoChoices.bitrateFor]).
+     */
+    fun videoFor(codec: VideoCodec): VideoConfig = if (codec == video.codec) {
+        video
+    } else {
+        video.copy(codec = codec, bitrateBps = VideoChoices.bitrateFor(video.bitrateBps, codec))
+    }
 }

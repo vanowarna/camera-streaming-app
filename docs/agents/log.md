@@ -143,3 +143,16 @@ Entry template:
 - **Cause:** RootEncoder's camera pipeline assumes the screen and the stream have the same orientation; the portrait-locked screen with a landscape stream broke that.
 - **Done:** removed the orientation setting and the portrait lock. `StreamConfig.rotationDegrees` is taken from the screen at START (`StreamRotation`, tested) and reused by watchdog restarts. The screen locks (`SCREEN_ORIENTATION_LOCKED`) while a stream is active and follows the phone otherwise. New landscape layout: preview on the left at full height, controls in a scrolling panel on the right. Login window 15 s → 60 s. Also fixed: the debug camera intent never started the foreground service (a P4 edit silently did not apply), so CI's background step now asserts the service is in the foreground.
 - **Verified:** Locally: Spotless clean; JVM tests pass (new `StreamRotationTest`). Android build and emulator: see CI on the PR.
+- **Merge note:** CI green; squash-merged as vanowarna/camera-streaming-app#9.
+
+## 2026-10-17 — P7 — Pro camera controls, H.265 and audio
+
+- **Branch / PR:** `phase/p7-pro-controls` → `develop`
+- **How:** three parallel agents (audio, H.265, pro controls) in separate worktrees, merged into the phase branch; conflicts in `AfterlensApp.kt`, `RtspStreamEngine.kt` and `Camera.kt` resolved by keeping both sides.
+- **Done:**
+  - **Audio (F-09):** off by default. Audio switch with a legal note; microphone permission asked when turned on or at START; AAC-LC 48 kHz mono 64 kb/s; the service claims the microphone type only when used; `MIC_UNAVAILABLE` error; "Audio on" in the HUD. `AudioPolicy` with tests.
+  - **H.265:** offered only when an HEVC encoder takes the camera's sizes; codec chips in the settings sheet; presets, wheels and suggested bitrates follow the codec (H.265 about 60 % of H.264); codec saved. CI streams the test pattern in H.265 and checks ffprobe reports hevc (skipped only when the emulator has no HEVC encoder).
+  - **Pro controls (F-08):** "Pro" button over the preview while a camera stream is live. Zoom, EV, AE lock, manual ISO/shutter (shutter limited to 1/fps), focus auto/manual, white balance presets and lock, torch, "Reset to auto". Hidden per control when the camera lacks it (LEGACY: no manual exposure or focus). Values clamped to the camera in use, saved, and reapplied after START, watchdog restarts, reconfigure and flip; at most one update every 34 ms (doc 05 D-19). One `CameraTuner` thread edits the capture request (stabilization moved onto it).
+- **Verified:** Locally: Spotless clean; JVM tests pass (new: `AudioPolicyTest`, codec choices, 14 `CameraControlsTest`, 7 new `StreamControllerTest`). Android build and emulator: see CI on the PR.
+- **Out of scope for v1:** Kelvin white balance, tap-to-focus, lens switching, exposure readouts.
+- **Open / next:** Owner tests P7 on the Redmi (steps in the PR). Owner 24 h soak for `v0.1.0`. Then P8 extra outputs.

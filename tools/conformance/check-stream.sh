@@ -9,6 +9,7 @@
 #
 # Camera streams follow the phone's orientation: set ANY_ORIENTATION=1 to accept height x width too
 # (a phone held upright streams 720x1280 for the 1280x720 preset).
+# Set EXPECT_CODEC=h264 or EXPECT_CODEC=hevc to require that codec (default: either).
 set -euo pipefail
 
 URL="${1:?usage: check-stream.sh <rtsp-url> [width height min_fps]}"
@@ -41,6 +42,9 @@ codec=$(grep '^codec_name=' "$WORK/probe.txt" | head -1 | cut -d= -f2)
 width=$(grep '^width=' "$WORK/probe.txt" | head -1 | cut -d= -f2)
 height=$(grep '^height=' "$WORK/probe.txt" | head -1 | cut -d= -f2)
 [ "$codec" = "h264" ] || [ "$codec" = "hevc" ] || fail "video codec is H.264/H.265 (got '$codec')"
+if [ -n "${EXPECT_CODEC:-}" ] && [ "$codec" != "$EXPECT_CODEC" ]; then
+  fail "video codec is $EXPECT_CODEC (got '$codec')"
+fi
 pass "video codec $codec"
 if [ "$width" = "$WIDTH" ] && [ "$height" = "$HEIGHT" ]; then
   :

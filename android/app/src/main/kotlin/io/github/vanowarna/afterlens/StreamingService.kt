@@ -1,5 +1,6 @@
 package io.github.vanowarna.afterlens
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,6 +8,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
@@ -14,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.stream.AudioPolicy
 import io.github.vanowarna.afterlens.core.stream.KeepAliveTracker
 import io.github.vanowarna.afterlens.core.stream.StreamState
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +58,13 @@ class StreamingService : Service() {
             if (watcher == null) stopSelf()
             return START_NOT_STICKY
         }
+        // Claim the microphone type only for a stream with sound, and only with the permission:
+        // Android throws if the type is claimed without RECORD_AUDIO (F-05, F-09).
+        val microphone = AudioPolicy.foregroundMicrophone(
+            streamHasAudio = intent?.getBooleanExtra(EXTRA_AUDIO, false) == true,
+            granted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        )
         // Must reach startForeground within a few seconds of startForegroundService.
         try {
             ServiceCompat.startForeground(
@@ -62,7 +72,12 @@ class StreamingService : Service() {
                 NOTIFICATION_ID,
                 buildNotification(container.streamController.state.value),
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+                    if (microphone) {
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA or
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+                    } else {
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+                    }
                 } else {
                     0
                 }
@@ -193,6 +208,7 @@ class StreamingService : Service() {
     companion object {
         private const val TAG = "StreamingService"
         private const val ACTION_STOP = "io.github.vanowarna.afterlens.action.STOP"
+        private const val EXTRA_AUDIO = "io.github.vanowarna.afterlens.extra.AUDIO"
         private const val CHANNEL_STREAMING = "streaming"
         private const val CHANNEL_ALERTS = "alerts"
         private const val NOTIFICATION_ID = 1
@@ -202,13 +218,13 @@ class StreamingService : Service() {
         /**
          * Call from the foreground (a tap in the app) together with starting a camera stream.
          * If Android refuses (app not in the foreground), the stream still runs while the app is
-         * on screen.
+         * on screen. [audio] = the stream uses the microphone (adds the microphone type).
          */
-        fun start(context: Context) {
+        fun start(context: Context, audio: Boolean = false) {
             try {
                 ContextCompat.startForegroundService(
                     context,
-                    Intent(context, StreamingService::class.java)
+                    Intent(context, StreamingService::class.java).putExtra(EXTRA_AUDIO, audio)
                 )
             } catch (e: IllegalStateException) {
                 Logger.e(TAG, "Foreground service refused", e)

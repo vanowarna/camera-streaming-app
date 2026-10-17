@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import io.github.vanowarna.afterlens.core.common.Redactor
+import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.stream.StreamState
 
 /**
@@ -30,7 +31,12 @@ object DiagnosticsReport {
                 caps.cameras.forEach { camera ->
                     val sizes = caps.resolutionsFor(camera.facing).joinToString { it.label }
                     appendLine("  ${camera.facing}: max ${camera.maxFps} fps; sizes $sizes")
+                    if (caps.h265Available) {
+                        val h265 = caps.resolutionsFor(camera.facing, VideoCodec.H265)
+                        appendLine("    H.265 sizes ${h265.joinToString { it.label }}")
+                    }
                 }
+                appendLine("Video encoders: ${caps.encoderCodecs.joinToString()}")
                 appendLine()
                 appendLine("Stream state: ${describe(state)}")
                 container.unexpectedStopReason?.let { appendLine("Last stream stopped by: $it") }
