@@ -44,6 +44,8 @@ import io.github.vanowarna.afterlens.core.designsystem.AfterlensTheme
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
 import io.github.vanowarna.afterlens.core.designsystem.TallyPill
 import io.github.vanowarna.afterlens.core.designsystem.TallyState
+import io.github.vanowarna.afterlens.core.model.CameraControlCapabilities
+import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.stream.AudioPolicy
@@ -96,6 +98,9 @@ data class LiveUiState(
     /** The settings START will use; null if this camera can do nothing (rare). */
     val settings: VideoSettings? = null,
     val options: VideoOptions = VideoOptions(emptyList(), emptyList()) { emptyList() },
+    /** Pro camera values and what the current camera supports (P7, F-08). */
+    val proControls: CameraControlSettings = CameraControlSettings.RESET,
+    val proCapabilities: CameraControlCapabilities = CameraControlCapabilities.NONE,
     val login: LoginInfo? = null
 )
 
@@ -105,6 +110,9 @@ interface LiveActions {
     fun stop()
     fun flip()
     fun applyVideoSettings(settings: VideoSettings)
+
+    /** A Pro control changed (or "Reset to auto"); applies to the live stream at once. */
+    fun applyProControls(settings: CameraControlSettings) = Unit
     fun requestCameraAccess()
     fun openAppSettings()
     fun regenerateLogin()
@@ -132,6 +140,7 @@ fun LiveScreen(
     val frame = RoundedCornerShape(AfterlensDimens.RadiusMedium)
     var showConnect by rememberSaveable { mutableStateOf(false) }
     var showVideo by rememberSaveable { mutableStateOf(false) }
+    var showPro by rememberSaveable { mutableStateOf(false) }
     if (showVideo && state.settings != null) {
         VideoSettingsSheet(
             current = state.settings,
@@ -163,10 +172,23 @@ fun LiveScreen(
                 ),
             contentAlignment = Alignment.Center
         ) {
+            val liveCamera = live?.takeIf { it.source == VideoSourceKind.CAMERA }
             when {
-                live?.source == VideoSourceKind.CAMERA -> preview(Modifier.fillMaxSize())
+                liveCamera != null -> {
+                    preview(Modifier.fillMaxSize())
+                    ProLayer(
+                        state = state,
+                        fps = liveCamera.config.video.fps,
+                        open = showPro,
+                        onOpen = { showPro = it },
+                        onChange = actions::applyProControls
+                    )
+                }
+
                 !state.hasCamera -> Message(stringResource(R.string.live_no_camera))
+
                 state.cameraAccess != CameraAccess.GRANTED -> PermissionPrompt(state, actions)
+
                 else -> StandbyHint(stream)
             }
         }

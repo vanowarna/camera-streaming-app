@@ -116,7 +116,9 @@ object VideoChoices {
 data class CameraCapabilities(
     val facing: CameraFacing,
     val sizes: List<Resolution>,
-    val maxFps: Int
+    val maxFps: Int,
+    /** The Pro controls this camera supports (P7, F-08). */
+    val controls: CameraControlCapabilities = CameraControlCapabilities.NONE
 )
 
 /**
@@ -137,6 +139,10 @@ class DeviceCapabilities(
     fun camera(facing: CameraFacing): CameraCapabilities? = cameras.firstOrNull {
         it.facing == facing
     }
+
+    /** The Pro controls of [facing]'s camera; none if there is no such camera. */
+    fun controls(facing: CameraFacing): CameraControlCapabilities =
+        camera(facing)?.controls ?: CameraControlCapabilities.NONE
 
     /**
      * The codecs to offer for [facing]: those with an encoder that takes at least one of the

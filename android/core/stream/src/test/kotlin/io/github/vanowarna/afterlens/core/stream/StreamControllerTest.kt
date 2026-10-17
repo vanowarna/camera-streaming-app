@@ -1,5 +1,6 @@
 package io.github.vanowarna.afterlens.core.stream
 
+import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.ServerConfig
@@ -52,6 +53,12 @@ class StreamControllerTest {
         var endpointsNow = listOf(URL)
 
         override fun currentEndpoints(config: StreamConfig): List<String> = endpointsNow
+
+        val appliedControls = mutableListOf<CameraControlSettings>()
+
+        override fun applyControls(settings: CameraControlSettings) {
+            appliedControls += settings
+        }
     }
 
     private fun TestScope.controller(engine: StreamEngine) = StreamController(
@@ -438,6 +445,124 @@ class StreamControllerTest {
         assertEquals(cooler, live.config.video)
         assertEquals(2, engine.startCalls)
         assertEquals(1, engine.stopCalls)
+    }
+
+    private val pro = CameraControlSettings(evSteps = 2, torch = true, zoomRatio = 2f)
+
+    @Test
+    fun controlsSetBeforeStartAreAppliedWhenTheCameraGoesLive() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+
+        controller.applyControls(pro)
+        runCurrent()
+        assertEquals(emptyList<CameraControlSettings>(), engine.appliedControls)
+
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        assertEquals(listOf(pro), engine.appliedControls)
+    }
+
+    @Test
+    fun controlsReachALiveCameraStreamAtOnce() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        controller.applyControls(pro)
+        runCurrent()
+
+        assertEquals(listOf(pro), engine.appliedControls)
+    }
+
+    @Test
+    fun testPatternIgnoresControls() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        controller.applyControls(pro)
+        runCurrent()
+
+        assertEquals(emptyList<CameraControlSettings>(), engine.appliedControls)
+    }
+
+    @Test
+    fun rapidChangesAreLimitedTo30PerSecondAndTheLatestWins() = runTest {
+        val engine = FakeEngine()
+        val controller = timedController(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        // A slider drag: 100 values in 1 second.
+        repeat(100) { step ->
+            controller.applyControls(CameraControlSettings(zoomRatio = 1f + step / 100f))
+            runCurrent()
+            advanceTimeBy(10)
+        }
+        advanceTimeBy(StreamController.CONTROLS_INTERVAL_MS + 1)
+        runCurrent()
+
+        assertTrue(
+            "applied ${engine.appliedControls.size} times",
+            engine.appliedControls.size in 2..31
+        )
+        assertEquals(1.99f, engine.appliedControls.last().zoomRatio, 0.0001f)
+    }
+
+    @Test
+    fun controlsSurviveAWatchdogRestart() = runTest {
+        val engine = FakeEngine()
+        val controller = timedController(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+        controller.applyControls(pro)
+        runCurrent()
+
+        engine.onEvent!!(EngineEvent.Failed(StreamError(StreamErrorCode.CAM_UNAVAILABLE)))
+        runCurrent()
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertTrue(controller.state.value is StreamState.Live)
+        assertEquals(2, engine.startCalls)
+        assertEquals(listOf(pro, pro), engine.appliedControls)
+    }
+
+    @Test
+    fun controlsSurviveAReconfigureAndACameraFlip() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.applyControls(pro)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        controller.reconfigure(config.video.copy(fps = 10))
+        runCurrent()
+        controller.switchCamera()
+        runCurrent()
+
+        assertEquals(listOf(pro, pro, pro), engine.appliedControls)
+    }
+
+    @Test
+    fun resetToAutoIsAppliedLikeAnyOtherValue() = runTest {
+        val engine = FakeEngine()
+        val controller = timedController(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        controller.applyControls(pro)
+        runCurrent()
+        advanceTimeBy(StreamController.CONTROLS_INTERVAL_MS + 1)
+        runCurrent()
+        controller.applyControls(CameraControlSettings.RESET)
+        runCurrent()
+
+        assertEquals(listOf(pro, CameraControlSettings.RESET), engine.appliedControls)
     }
 
     private companion object {

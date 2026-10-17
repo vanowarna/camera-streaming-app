@@ -53,7 +53,7 @@ object CapabilityProbe {
                 val maxFps = characteristics
                     .get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)
                     ?.maxOfOrNull { it.upper } ?: DEFAULT_MAX_FPS
-                CameraCapabilities(facing, sizes, maxFps)
+                CameraCapabilities(facing, sizes, maxFps, CameraControlProbe.read(characteristics))
             }
     } catch (e: CameraAccessException) {
         Logger.w(TAG, "Can't read $facing camera", e)

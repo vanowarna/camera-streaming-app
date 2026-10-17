@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
+import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.DeviceCapabilities
 import io.github.vanowarna.afterlens.core.model.QualityPreset
@@ -64,6 +65,9 @@ private enum class Screen { LIVE, DIAGNOSTICS, BACKGROUND_HELP }
 
 /** Test-pattern settings: 720p15 works on every phone and in the emulator. */
 val TestPatternConfig = StreamConfig(video = QualityPreset.LOW.video)
+
+/** Frame rate assumed for the Pro shutter limit when no video setting is known. */
+private const val DEFAULT_PRO_FPS = 30
 
 /** Root composable with simple state-based navigation (no navigation library yet, ADR-0003). */
 @Composable
@@ -137,6 +141,7 @@ private fun LiveRoute(
     val capabilities = container.capabilities
     val selection by settings.selection.collectAsStateWithLifecycle()
     val credentials by container.credentialStore.credentials.collectAsStateWithLifecycle()
+    val proControls by settings.controls.collectAsStateWithLifecycle()
 
     var cameraAccess by remember { mutableStateOf(cameraAccess(context, settings)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -191,6 +196,12 @@ private fun LiveRoute(
             VideoSettings(it, stabilization = selection.stabilization, audio = selection.audio)
         },
         options = options,
+        // Shown clamped to the camera in use; the engine clamps the same way when applying.
+        proControls = proControls.clampTo(
+            capabilities.controls(facing),
+            live?.config?.video?.fps ?: video?.fps ?: DEFAULT_PRO_FPS
+        ),
+        proCapabilities = capabilities.controls(facing),
         login = LoginInfo(credentials.username, credentials.password)
     )
 
@@ -232,6 +243,12 @@ private fun LiveRoute(
                 val running = container.streamController.state.value is StreamState.Live
                 settings.update { it.copy(facing = it.facing.flipped()) }
                 if (running) container.streamController.switchCamera()
+            }
+
+            override fun applyProControls(settings: CameraControlSettings) {
+                // Saved first, so the values survive restarts and relaunches (F-08).
+                container.cameraSettings.updateControls(settings)
+                container.streamController.applyControls(settings)
             }
 
             override fun applyVideoSettings(settings: VideoSettings) {
