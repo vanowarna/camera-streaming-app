@@ -66,3 +66,44 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 14
           if-no-files-found: error
+
+  # Every merge into develop publishes the debug APK as the "Development build" pre-release, so
+  # testers can install it from the repository's Releases page on the phone (owner request, P6).
+  publish-dev-build:
+    name: publish-dev-build
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: .
+    concurrency:
+      group: publish-dev-build
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: afterlens-debug-apk
+          path: apk
+      - name: Replace the dev-latest pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          short="${SHA:0:7}"
+          cp apk/app-debug.apk "afterlens-dev-${short}.apk"
+          gh release delete dev-latest --yes --cleanup-tag || true
+          {
+            echo "Latest development build from \`develop\` (commit ${short}), built $(date -u +'%Y-%m-%d %H:%M UTC')."
+            echo
+            echo "**Not a release.** Debug build for testing; it installs next to any future store version."
+            echo
+            echo "Install: open this page on the phone, tap the .apk below, allow \"Install unknown apps\" for your browser if asked."
+            echo "Builds from here update each other without uninstalling."
+          } > notes.md
+          gh release create dev-latest "afterlens-dev-${short}.apk" \
+            --target "$SHA" --prerelease --title "Development build ${short}" --notes-file notes.md

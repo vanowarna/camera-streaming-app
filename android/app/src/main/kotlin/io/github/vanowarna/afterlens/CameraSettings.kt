@@ -3,14 +3,18 @@ package io.github.vanowarna.afterlens
 import android.content.Context
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
+import io.github.vanowarna.afterlens.core.model.StreamOrientation
+import io.github.vanowarna.afterlens.core.model.VideoConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The user's camera choices, kept across launches (P3-T05). */
+/** The user's camera choices, kept across launches (P3-T05; custom values since P6). */
 data class CameraSelection(
-    val preset: QualityPreset = QualityPreset.STANDARD,
-    val facing: CameraFacing = CameraFacing.BACK
+    val video: VideoConfig = QualityPreset.STANDARD.video,
+    val facing: CameraFacing = CameraFacing.BACK,
+    val orientation: StreamOrientation = StreamOrientation.LANDSCAPE,
+    val stabilization: Boolean = false
 )
 
 /**
@@ -37,21 +41,54 @@ class CameraSettings(context: Context) {
         val next = transform(_selection.value)
         _selection.value = next
         prefs.edit()
-            .putString(KEY_PRESET, next.preset.name)
+            .putInt(KEY_WIDTH, next.video.width)
+            .putInt(KEY_HEIGHT, next.video.height)
+            .putInt(KEY_FPS, next.video.fps)
+            .putInt(KEY_BITRATE, next.video.bitrateBps)
+            .putInt(KEY_KEYFRAME, next.video.keyframeIntervalSeconds)
             .putString(KEY_FACING, next.facing.name)
+            .putString(KEY_ORIENTATION, next.orientation.name)
+            .putBoolean(KEY_STABILIZATION, next.stabilization)
             .apply()
     }
 
-    private fun load() = CameraSelection(
-        preset = enumOrDefault(prefs.getString(KEY_PRESET, null), QualityPreset.STANDARD),
-        facing = enumOrDefault(prefs.getString(KEY_FACING, null), CameraFacing.BACK)
-    )
+    private fun load(): CameraSelection {
+        // P3–P5 stored a preset name; use it until the user saves custom values.
+        val legacy = enumOrDefault(prefs.getString(KEY_PRESET, null), QualityPreset.STANDARD).video
+        val video = if (prefs.contains(KEY_WIDTH)) {
+            VideoConfig(
+                width = prefs.getInt(KEY_WIDTH, legacy.width),
+                height = prefs.getInt(KEY_HEIGHT, legacy.height),
+                fps = prefs.getInt(KEY_FPS, legacy.fps),
+                bitrateBps = prefs.getInt(KEY_BITRATE, legacy.bitrateBps),
+                keyframeIntervalSeconds = prefs.getInt(KEY_KEYFRAME, legacy.keyframeIntervalSeconds)
+            ).takeIf { it.validate().isEmpty() } ?: legacy
+        } else {
+            legacy
+        }
+        return CameraSelection(
+            video = video,
+            facing = enumOrDefault(prefs.getString(KEY_FACING, null), CameraFacing.BACK),
+            orientation = enumOrDefault(
+                prefs.getString(KEY_ORIENTATION, null),
+                StreamOrientation.LANDSCAPE
+            ),
+            stabilization = prefs.getBoolean(KEY_STABILIZATION, false)
+        )
+    }
 
     private inline fun <reified T : Enum<T>> enumOrDefault(name: String?, default: T): T =
         enumValues<T>().firstOrNull { it.name == name } ?: default
 
     private companion object {
         const val KEY_PRESET = "preset"
+        const val KEY_WIDTH = "width"
+        const val KEY_HEIGHT = "height"
+        const val KEY_FPS = "fps"
+        const val KEY_BITRATE = "bitrate"
+        const val KEY_KEYFRAME = "keyframe"
+        const val KEY_ORIENTATION = "orientation"
+        const val KEY_STABILIZATION = "stabilization"
         const val KEY_FACING = "facing"
         const val KEY_ASKED_CAMERA = "asked_camera"
         const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"

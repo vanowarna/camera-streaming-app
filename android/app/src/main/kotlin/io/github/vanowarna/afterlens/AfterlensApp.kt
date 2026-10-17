@@ -36,8 +36,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
+import io.github.vanowarna.afterlens.core.model.CameraFacing
+import io.github.vanowarna.afterlens.core.model.DeviceCapabilities
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.StreamConfig
+import io.github.vanowarna.afterlens.core.model.VideoConfig
 import io.github.vanowarna.afterlens.core.stream.StreamState
 import io.github.vanowarna.afterlens.core.stream.VideoSourceKind
 import io.github.vanowarna.afterlens.feature.diagnostics.DiagnosticsScreen
@@ -46,6 +49,8 @@ import io.github.vanowarna.afterlens.feature.live.LiveActions
 import io.github.vanowarna.afterlens.feature.live.LiveScreen
 import io.github.vanowarna.afterlens.feature.live.LiveUiState
 import io.github.vanowarna.afterlens.feature.live.LoginInfo
+import io.github.vanowarna.afterlens.feature.live.VideoOptions
+import io.github.vanowarna.afterlens.feature.live.VideoSettings
 
 private enum class Screen { LIVE, DIAGNOSTICS, BACKGROUND_HELP }
 
@@ -86,6 +91,7 @@ fun AfterlensApp(container: AppContainer) {
 
         Screen.DIAGNOSTICS -> {
             BackHandler { screen = Screen.LIVE }
+            val context = LocalContext.current
             DiagnosticsScreen(
                 state = state,
                 testPatternAvailable = BuildConfig.DEBUG,
@@ -93,7 +99,8 @@ fun AfterlensApp(container: AppContainer) {
                     controller.start(TestPatternConfig, VideoSourceKind.SYNTHETIC)
                 },
                 onStop = controller::stop,
-                onBack = { screen = Screen.LIVE }
+                onBack = { screen = Screen.LIVE },
+                onShareReport = { DiagnosticsReport.share(context) }
             )
         }
     }
@@ -132,10 +139,10 @@ private fun LiveRoute(
     // While live, the stream decides which camera is in use (it can flip mid-stream).
     val live = stream as? StreamState.Live
     val facing = live?.config?.camera ?: selection.facing
-    val preset = capabilities.bestPreset(selection.preset, facing)
+    val video = effectiveVideo(capabilities, selection.video, facing)
     val other = facing.flipped()
     val canFlip = capabilities.camera(other) != null &&
-        (live == null || preset == null || capabilities.supports(preset, other))
+        (live == null || video == null || capabilities.supports(video, other))
 
     val uiState = LiveUiState(
         stream = stream,
@@ -143,8 +150,14 @@ private fun LiveRoute(
         hasCamera = capabilities.cameras.isNotEmpty(),
         facing = facing,
         canFlip = canFlip,
-        presets = capabilities.presetsFor(facing),
-        selectedPreset = preset,
+        settings = video?.let {
+            VideoSettings(it, selection.orientation, selection.stabilization)
+        },
+        options = VideoOptions(
+            presets = capabilities.presetsFor(facing),
+            resolutions = capabilities.resolutionsFor(facing),
+            fpsFor = { capabilities.fpsFor(facing, it) }
+        ),
         login = LoginInfo(credentials.username, credentials.password)
     )
 
@@ -152,7 +165,7 @@ private fun LiveRoute(
         object : LiveActions {
             override fun start() {
                 val current = settings.selection.value
-                val chosen = capabilities.bestPreset(current.preset, current.facing) ?: return
+                val chosen = effectiveVideo(capabilities, current.video, current.facing) ?: return
                 if (!notificationsAllowed(context) && !settings.askedForNotifications &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 ) {
@@ -163,7 +176,12 @@ private fun LiveRoute(
                 // a camera service); the service then follows the stream state.
                 StreamingService.start(context)
                 container.streamController.start(
-                    StreamConfig(video = chosen.video, camera = current.facing),
+                    StreamConfig(
+                        video = chosen,
+                        camera = current.facing,
+                        orientation = current.orientation,
+                        stabilization = current.stabilization
+                    ),
                     VideoSourceKind.CAMERA
                 )
             }
@@ -176,8 +194,14 @@ private fun LiveRoute(
                 if (running) container.streamController.switchCamera()
             }
 
-            override fun selectPreset(preset: QualityPreset) {
-                settings.update { it.copy(preset = preset) }
+            override fun applyVideoSettings(settings: VideoSettings) {
+                container.cameraSettings.update {
+                    it.copy(
+                        video = settings.video,
+                        orientation = settings.orientation,
+                        stabilization = settings.stabilization
+                    )
+                }
             }
 
             override fun requestCameraAccess() {
@@ -272,6 +296,20 @@ private fun UnexpectedStopBanner(reason: String, onOpenTips: () -> Unit, onDismi
         }
     }
     Spacer(Modifier.height(AfterlensDimens.Space12))
+}
+
+/**
+ * The video settings to use on [facing]: the saved ones if this camera can do them, otherwise the
+ * best preset it supports (for example after flipping to a front camera without 4K).
+ */
+private fun effectiveVideo(
+    capabilities: DeviceCapabilities,
+    saved: VideoConfig,
+    facing: CameraFacing
+): VideoConfig? = if (capabilities.supports(saved, facing)) {
+    saved
+} else {
+    capabilities.bestPreset(QualityPreset.STANDARD, facing)?.video
 }
 
 private fun cameraAccess(context: Context, settings: CameraSettings): CameraAccess {

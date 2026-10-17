@@ -10,4 +10,6 @@ captures/
 # Never commit signing material
 *.jks
 *.keystore
+# The shared DEBUG key is public on purpose (see app/build.gradle.kts).
+!app/debug.keystore
 keystore.b64

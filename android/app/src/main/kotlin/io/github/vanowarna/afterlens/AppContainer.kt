@@ -32,6 +32,7 @@ class AppContainer(context: Context) {
 
     init {
         NetworkWatcher(appContext, streamController)
+        ThermalMonitor(appContext, streamController).start()
     }
 
     val cameraSettings = CameraSettings(appContext)

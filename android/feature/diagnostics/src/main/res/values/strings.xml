@@ -15,4 +15,8 @@
     <string name="diag_state_live">Live</string>
     <string name="diag_state_stopping">Stopping</string>
     <string name="diag_state_error">Error</string>
+    <string name="diag_state_recovering">Recovering</string>
+    <string name="diag_report_title">Report a problem</string>
+    <string name="diag_report_body">Shares a text report: phone model, camera details, stream state, the last crash and recent logs. Passwords are removed. You choose where it goes (email, WhatsApp, a GitHub issue).</string>
+    <string name="diag_report_share">Share report</string>
 </resources>

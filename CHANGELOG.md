@@ -8,3 +8,11 @@ All notable changes to this project are documented here. The format is based on 
 
 - Design documentation set (docs 00–21), ADR-0001, agent handbook.
 - Phase 0: licence, community files, GitHub templates, docs/hygiene/security workflows.
+- Phases 1–2: Android app skeleton, CI, RTSP streaming core with a test pattern.
+- Phase 3: live camera streaming with preview, flip, HUD and quality presets.
+- Phase 4: background streaming (foreground service, Stop notification, battery and Xiaomi tips).
+- Phase 5: Digest password on every stream, QR Connect sheet, forked RTSP server with limits.
+- Phase 6: custom video settings with scroll wheels (size, fps, bitrate, keyframe), fixed stream
+  orientation (landscape/portrait) and portrait-locked screen, stabilization option, watchdog that
+  restarts failed or stalled streams, heat protection, crash and diagnostics report, soak-test
+  tool, development builds on GitHub Releases.

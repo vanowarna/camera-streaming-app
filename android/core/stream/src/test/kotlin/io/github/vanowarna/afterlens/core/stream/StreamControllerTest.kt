@@ -7,6 +7,7 @@ import io.github.vanowarna.afterlens.core.model.StreamConfig
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -58,6 +59,20 @@ class StreamControllerTest {
         scope = backgroundScope,
         worker = StandardTestDispatcher(testScheduler),
         clock = { 1_000L }
+    )
+
+    /** A controller on virtual time, for the watchdog tests. */
+    private fun TestScope.timedController(engine: StreamEngine) = StreamController(
+        engine = engine,
+        scope = backgroundScope,
+        worker = StandardTestDispatcher(testScheduler),
+        clock = { testScheduler.currentTime },
+        recovery = RecoveryPolicy(
+            backoffMillis = listOf(1_000, 2_000),
+            healthyAfterMillis = 60_000,
+            stallAfterMillis = 15_000,
+            checkEveryMillis = 5_000
+        )
     )
 
     @Test
@@ -177,13 +192,13 @@ class StreamControllerTest {
     }
 
     @Test
-    fun engineFailureWhileLiveGoesToError() = runTest {
+    fun unrecoverableFailureWhileLiveGoesToError() = runTest {
         val engine = FakeEngine()
         val controller = controller(engine)
         controller.start(config, VideoSourceKind.SYNTHETIC)
         runCurrent()
 
-        val error = StreamError(StreamErrorCode.SERVER_FAILED, "socket closed")
+        val error = StreamError(StreamErrorCode.ENC_UNSUPPORTED_CONFIG, "codec gone")
         engine.onEvent!!(EngineEvent.Failed(error))
         runCurrent()
 
@@ -277,6 +292,152 @@ class StreamControllerTest {
         runCurrent()
 
         assertEquals(24, (controller.state.value as StreamState.Live).fps)
+    }
+
+    @Test
+    fun liveFailureIsRestartedAfterBackoff() = runTest {
+        val engine = FakeEngine()
+        val controller = timedController(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        val error = StreamError(StreamErrorCode.CAM_UNAVAILABLE, "Camera disconnected")
+        engine.onEvent!!(EngineEvent.Failed(error))
+        runCurrent()
+        val recovering = controller.state.value as StreamState.Recovering
+        assertEquals(1, recovering.attempt)
+        assertEquals(error, recovering.error)
+        assertEquals(1, engine.stopCalls)
+
+        advanceTimeBy(1_001)
+        runCurrent()
+        val live = controller.state.value as StreamState.Live
+        assertEquals(1, live.recoveries)
+        assertEquals(2, engine.startCalls)
+    }
+
+    @Test
+    fun failedRestartsBackOffAndKeepTrying() = runTest {
+        val engine = FakeEngine()
+        val controller = timedController(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+        engine.nextResult = StartResult.Failed(StreamError(StreamErrorCode.NET_NO_INTERFACE))
+        engine.onEvent!!(EngineEvent.Failed(StreamError(StreamErrorCode.SERVER_FAILED)))
+        runCurrent()
+
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertEquals(2, (controller.state.value as StreamState.Recovering).attempt)
+
+        engine.nextResult = StartResult.Started(listOf(URL))
+        advanceTimeBy(1_500)
+        runCurrent()
+        assertTrue(controller.state.value is StreamState.Recovering)
+        advanceTimeBy(600)
+        runCurrent()
+        assertTrue(controller.state.value is StreamState.Live)
+        assertEquals(3, engine.startCalls)
+    }
+
+    @Test
+    fun stopWhileRecoveringCancelsTheRestart() = runTest {
+        val engine = FakeEngine()
+        val controller = timedController(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+        engine.onEvent!!(EngineEvent.Failed(StreamError(StreamErrorCode.CAM_UNAVAILABLE)))
+        runCurrent()
+
+        controller.stop()
+        runCurrent()
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        assertEquals(StreamState.Idle, controller.state.value)
+        assertEquals(1, engine.startCalls)
+    }
+
+    @Test
+    fun encoderStallTriggersARestart() = runTest {
+        val engine = FakeEngine()
+        val controller = timedController(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        advanceTimeBy(15_001)
+        runCurrent()
+
+        val recovering = controller.state.value as StreamState.Recovering
+        assertEquals(StreamErrorCode.ENC_STALLED, recovering.error.code)
+    }
+
+    @Test
+    fun framesKeepTheWatchdogQuiet() = runTest {
+        val engine = FakeEngine()
+        val controller = timedController(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        repeat(6) {
+            advanceTimeBy(5_000)
+            engine.onEvent!!(EngineEvent.Fps(15))
+            runCurrent()
+        }
+
+        assertTrue(controller.state.value is StreamState.Live)
+        assertEquals(1, engine.startCalls)
+    }
+
+    @Test
+    fun startFailureFromIdleIsShownNotRetried() = runTest {
+        val error = StreamError(StreamErrorCode.CAM_UNAVAILABLE, "in use")
+        val engine = FakeEngine(StartResult.Failed(error))
+        val controller = timedController(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+        advanceTimeBy(10_000)
+        runCurrent()
+
+        assertEquals(StreamState.Error(error), controller.state.value)
+        assertEquals(1, engine.startCalls)
+    }
+
+    @Test
+    fun lateEventsFromAStoppedRunAreIgnored() = runTest {
+        val engine = FakeEngine()
+        val controller = timedController(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+        val firstRun = engine.onEvent!!
+        firstRun(EngineEvent.Failed(StreamError(StreamErrorCode.CAM_UNAVAILABLE)))
+        runCurrent()
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertTrue(controller.state.value is StreamState.Live)
+
+        // The old run reports another failure after the restart: it must not matter.
+        firstRun(EngineEvent.Failed(StreamError(StreamErrorCode.SERVER_FAILED)))
+        runCurrent()
+
+        assertTrue(controller.state.value is StreamState.Live)
+    }
+
+    @Test
+    fun reconfigureRestartsTheLiveStreamWithTheNewVideo() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        val cooler = config.video.copy(fps = 10)
+        controller.reconfigure(cooler)
+        runCurrent()
+
+        val live = controller.state.value as StreamState.Live
+        assertEquals(cooler, live.config.video)
+        assertEquals(2, engine.startCalls)
+        assertEquals(1, engine.stopCalls)
     }
 
     private companion object {

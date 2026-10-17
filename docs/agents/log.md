@@ -126,3 +126,12 @@ Entry template:
 - **Verified:** Locally: Spotless clean; JVM tests pass (new: 10 Digest incl. RFC 2617 and a captured ffmpeg exchange, 5 credentials/throttle, 6 request reader, 2 endpoint filter, 1 endpoint refresh). ffprobe's Digest header captured against a fake server matches our formula. Android build and emulator: see CI on the PR.
 - **Decisions:** ADR-0004, D-84. Fuzz workflow deferred to P6.
 - **Open / next:** Owner P5 exit test. Then P6 needs the owner's soak tests: stop and hand over.
+
+## 2026-10-17 — P6 — MVP hardening and owner feedback
+
+- **Branch / PR:** `phase/p6-mvp-hardening` → `develop`
+- **Owner feedback (Redmi Note 11 Pro):** works; wants more quality choices in a scroll-wheel picker; 1–3 s delay and some jitter when moving; landscape rotation squeezed the preview, wants to pick landscape/portrait before streaming; asked to install from the repository; GitHub settings paused.
+- **Done:** T07 video settings sheet with wheels (size, fps, bitrate, keyframe) built from camera and encoder capabilities, presets as shortcuts, settings saved. T08 stream orientation setting, screen locked to portrait. T09 stabilization switch; VLC caching tip (most of the delay is VLC's 1 s buffer). T10 `dev-latest` pre-release on every `develop` merge, shared debug key so builds update in place. T01 watchdog (`Recovering`, backoff, stall detection, stale-event guard) with fault injection and a CI recovery check. T02 thermal ladder. T03/T04 crash reporter, recent-log buffer, "Share report" in Diagnostics. T05 `tools/soak/soak.sh`.
+- **Verified:** Locally: Spotless clean; JVM tests pass (new: 6 video choices, 8 watchdog/reconfigure, 3 thermal, 2 ring buffer). `soak.sh` self-tested against MediaMTX (clean run about 98 % on 30 s segments, 6 s stall caught). Android build and emulator: see CI on the PR.
+- **Decisions:** none new; P6 additions recorded in doc 16. Lessons L-018.
+- **Open / next:** Owner: 24 h soak on two phones and the router-unplug test; then tag `v0.1.0`.

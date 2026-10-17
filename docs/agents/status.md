@@ -2,16 +2,16 @@
 
 > Update this file in **every** task PR. Keep it current, not historical (history goes in `log.md`).
 
-**Last updated:** 2026-10-16
+**Last updated:** 2026-10-17
 
 ## Where we are
 
 | Item | Value |
 |---|---|
-| Current phase | **P5 Connect & security** (in review); P4 merged. The owner authorized P3 onward (stop where owner input is needed) |
+| Current phase | **P6 MVP hardening** (in review); P5 merged. Owner tested P3–P5 on the Redmi (works) and gave feedback, folded into P6 |
 | Roadmap | Approved by the owner on 2026-10-13; P0 → P2 authorized then, P3 onward on 2026-10-16 (stop where owner input is needed) |
-| Active task | P5-T01..T06 on `phase/p5-connect-security` |
-| Next task | Green CI → merge P5 → stop: P6 needs owner soak tests (24 h on two phones). Owner: P3–P5 exit tests on the Redmi |
+| Active task | P6-T01..T05, T07..T10 on `phase/p6-mvp-hardening` |
+| Next task | Green CI → merge P6 → owner: 24 h soak on two phones (`tools/soak/soak.sh`) → tag `v0.1.0` |
 | Last phase tag | — |
 | Latest pre-release | — |
 
@@ -25,8 +25,8 @@
 | P2 Streaming core (synthetic) | ✅ Merged (vanowarna/camera-streaming-app#4); owner confirmed VLC shows the test pattern on the Redmi (2026-10-16) | — |
 | P3 Live camera → RTSP | ✅ Merged (vanowarna/camera-streaming-app#5); emulator camera conformance green; owner exit test pending | — |
 | P4 Background streaming | ✅ Merged (vanowarna/camera-streaming-app#6); owner 60-min screen-off test pending | — |
-| P5 Connect & security | 🟡 In review (`phase/p5-connect-security`) | — |
-| P6 MVP hardening (v0.1.0) | ⬜ | — |
+| P5 Connect & security | ✅ Merged (vanowarna/camera-streaming-app#7); owner: works on the Redmi | — |
+| P6 MVP hardening (v0.1.0) | 🟡 In review (`phase/p6-mvp-hardening`) | — |
 | P7–P10 v1.0 | ⬜ | — |
 | P11–P14 iOS | ⬜ | — |
 
@@ -40,7 +40,7 @@
 
 | # | What is needed | Needed by |
 |---|---|---|
-| B-3 | GitHub repo settings per P0-T06: rulesets, **Dependency graph + `DEPENDENCY_REVIEW_ENABLED`**, **Code scanning + `CODE_SCANNING_ENABLED`**, default branch `develop`, `release` environment | Recommended now |
+| B-3 | (Paused by the owner on 2026-10-17) GitHub repo settings per P0-T06: rulesets, **Dependency graph + `DEPENDENCY_REVIEW_ENABLED`**, **Code scanning + `CODE_SCANNING_ENABLED`**, default branch `develop`, `release` environment | Recommended now |
 | B-4 | Enable GitHub Sponsors on the owner's account (for `.github/FUNDING.yml`) | Optional |
 | B-5 | Reserve the name: GitHub org `afterlens`, a domain, social handles (doc 21 §7) | Soon |
 
