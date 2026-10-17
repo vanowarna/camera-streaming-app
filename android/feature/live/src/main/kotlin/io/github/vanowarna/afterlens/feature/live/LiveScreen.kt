@@ -41,6 +41,7 @@ import io.github.vanowarna.afterlens.core.designsystem.TallyPill
 import io.github.vanowarna.afterlens.core.designsystem.TallyState
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
+import io.github.vanowarna.afterlens.core.model.StreamOrientation
 import io.github.vanowarna.afterlens.core.stream.StreamErrorCode
 import io.github.vanowarna.afterlens.core.stream.StreamState
 import io.github.vanowarna.afterlens.core.stream.VideoSourceKind
@@ -55,7 +56,15 @@ object LiveScreenTags {
     const val FLIP = "live_flip"
     const val PERMISSION = "live_permission"
     const val ENDPOINT = "live_endpoint"
-    const val PRESET_PREFIX = "live_preset_"
+    const val VIDEO_SETTINGS = "live_video_settings"
+    const val VIDEO_SHEET = "live_video_sheet"
+    const val VIDEO_APPLY = "live_video_apply"
+    const val WHEEL_RESOLUTION = "wheel_resolution"
+    const val WHEEL_FPS = "wheel_fps"
+    const val WHEEL_BITRATE = "wheel_bitrate"
+    const val WHEEL_KEYFRAME = "wheel_keyframe"
+    const val ORIENTATION_LANDSCAPE = "orientation_landscape"
+    const val ORIENTATION_PORTRAIT = "orientation_portrait"
     const val CONNECT = "live_connect"
     const val CONNECT_SHEET = "live_connect_sheet"
 }
@@ -78,8 +87,9 @@ data class LiveUiState(
     val hasCamera: Boolean = true,
     val facing: CameraFacing = CameraFacing.BACK,
     val canFlip: Boolean = false,
-    val presets: List<QualityPreset> = emptyList(),
-    val selectedPreset: QualityPreset? = null,
+    /** The settings START will use; null if this camera can do nothing (rare). */
+    val settings: VideoSettings? = null,
+    val options: VideoOptions = VideoOptions(emptyList(), emptyList()) { emptyList() },
     val login: LoginInfo? = null
 )
 
@@ -88,7 +98,7 @@ interface LiveActions {
     fun start()
     fun stop()
     fun flip()
-    fun selectPreset(preset: QualityPreset)
+    fun applyVideoSettings(settings: VideoSettings)
     fun requestCameraAccess()
     fun openAppSettings()
     fun regenerateLogin()
@@ -96,7 +106,7 @@ interface LiveActions {
 
 /**
  * The primary screen (doc 15, screen 2): camera preview, tally, HUD, stream address,
- * quality presets, flip and START/STOP.
+ * video settings (presets and wheels), flip and START/STOP.
  *
  * @param preview draws the live camera preview; the app module provides it because the preview
  *   surface belongs to the streaming engine.
@@ -115,6 +125,18 @@ fun LiveScreen(
     val live = stream as? StreamState.Live
     val frame = RoundedCornerShape(AfterlensDimens.RadiusMedium)
     var showConnect by rememberSaveable { mutableStateOf(false) }
+    var showVideo by rememberSaveable { mutableStateOf(false) }
+    if (showVideo && state.settings != null) {
+        VideoSettingsSheet(
+            current = state.settings,
+            options = state.options,
+            onApply = {
+                actions.applyVideoSettings(it)
+                showVideo = false
+            },
+            onDismiss = { showVideo = false }
+        )
+    }
     if (showConnect && state.login != null) {
         ConnectSheet(
             endpoints = live?.endpoints.orEmpty(),
@@ -164,8 +186,8 @@ fun LiveScreen(
         }
 
         Spacer(Modifier.height(AfterlensDimens.Space12))
-        val canChangePreset = stream is StreamState.Idle || stream is StreamState.Error
-        PresetRow(state, enabled = canChangePreset, actions)
+        val canChange = stream is StreamState.Idle || stream is StreamState.Error
+        SettingsRow(state, enabled = canChange, onOpen = { showVideo = true })
         Spacer(Modifier.height(AfterlensDimens.Space12))
         Controls(state, actions, onConnect = { showConnect = true })
         extraContent()
@@ -340,40 +362,36 @@ private fun Endpoints(endpoints: List<String>, username: String?) {
 }
 
 @Composable
-private fun PresetRow(state: LiveUiState, enabled: Boolean, actions: LiveActions) {
-    if (state.presets.isEmpty()) return
+private fun SettingsRow(state: LiveUiState, enabled: Boolean, onOpen: () -> Unit) {
+    val settings = state.settings ?: return
     Text(
         stringResource(R.string.live_quality),
         style = AfterlensType.Caption,
         color = AfterlensColors.TextTertiary
     )
     Spacer(Modifier.height(AfterlensDimens.Space4))
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(AfterlensDimens.Space8)
+    OutlinedButton(
+        onClick = onOpen,
+        enabled = enabled,
+        border = BorderStroke(AfterlensDimens.Hairline, AfterlensColors.LineStrong),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag(LiveScreenTags.VIDEO_SETTINGS)
     ) {
-        state.presets.forEach { preset ->
-            val selected = preset == state.selectedPreset
-            OutlinedButton(
-                onClick = { actions.selectPreset(preset) },
-                enabled = enabled,
-                border = BorderStroke(
-                    AfterlensDimens.Hairline,
-                    if (selected) AfterlensColors.TextPrimary else AfterlensColors.LineStrong
-                ),
-                modifier = Modifier.testTag(LiveScreenTags.PRESET_PREFIX + preset.name)
-            ) {
-                Text(
-                    preset.shortLabel(),
-                    style = AfterlensType.Label,
-                    color = if (selected) {
-                        AfterlensColors.TextPrimary
-                    } else {
-                        AfterlensColors.TextSecondary
-                    }
-                )
+        val orientation = stringResource(
+            if (settings.orientation == StreamOrientation.LANDSCAPE) {
+                R.string.video_landscape
+            } else {
+                R.string.video_portrait
             }
-        }
+        )
+        Text(
+            "${settings.video.summary()} · $orientation",
+            style = AfterlensType.Label,
+            color = AfterlensColors.TextPrimary,
+            modifier = Modifier.weight(1f)
+        )
+        Text("›", style = AfterlensType.Label, color = AfterlensColors.TextSecondary)
     }
 }
 
@@ -384,7 +402,7 @@ private fun Controls(state: LiveUiState, actions: LiveActions, onConnect: () -> 
     val running = stream is StreamState.Live || busy
     val canStart = state.hasCamera &&
         state.cameraAccess == CameraAccess.GRANTED &&
-        state.selectedPreset != null
+        state.settings != null
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(AfterlensDimens.Space12),
@@ -448,11 +466,6 @@ private fun Controls(state: LiveUiState, actions: LiveActions, onConnect: () -> 
     }
 }
 
-private fun QualityPreset.shortLabel(): String {
-    val p = if (video.height >= 2160) "4K" else "${video.height}p"
-    return "$p${video.fps}"
-}
-
 private fun StreamErrorCode.messageRes(): Int = when (this) {
     StreamErrorCode.CAM_UNAVAILABLE -> R.string.live_error_camera
 
@@ -484,7 +497,7 @@ private object NoActions : LiveActions {
     override fun start() = Unit
     override fun stop() = Unit
     override fun flip() = Unit
-    override fun selectPreset(preset: QualityPreset) = Unit
+    override fun applyVideoSettings(settings: VideoSettings) = Unit
     override fun requestCameraAccess() = Unit
     override fun openAppSettings() = Unit
     override fun regenerateLogin() = Unit
@@ -498,8 +511,7 @@ private fun LiveScreenStandbyPreview() {
             state = LiveUiState(
                 cameraAccess = CameraAccess.GRANTED,
                 canFlip = true,
-                presets = QualityPreset.entries,
-                selectedPreset = QualityPreset.STANDARD,
+                settings = VideoSettings(QualityPreset.STANDARD.video),
                 login = LoginInfo("afterlens", "k7mq-x2pd-9fhw-3tna")
             ),
             actions = NoActions

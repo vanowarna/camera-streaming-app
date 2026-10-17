@@ -72,7 +72,10 @@ data class StreamConfig(
     val video: VideoConfig = QualityPreset.STANDARD.video,
     val server: ServerConfig = ServerConfig(),
     val audioEnabled: Boolean = false,
-    val camera: CameraFacing = CameraFacing.BACK
+    val camera: CameraFacing = CameraFacing.BACK,
+    val orientation: StreamOrientation = StreamOrientation.LANDSCAPE,
+    /** Electronic image stabilization, if the camera has it (steadier picture when handheld). */
+    val stabilization: Boolean = false
 ) {
     fun validate(): List<ConfigError> = video.validate() + server.validate()
 

@@ -14,6 +14,7 @@ import com.pedro.encoder.input.video.CameraHelper
 import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.StreamConfig
+import io.github.vanowarna.afterlens.core.model.StreamOrientation
 import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.security.AuthThrottle
 import io.github.vanowarna.afterlens.core.security.Credentials
@@ -89,7 +90,7 @@ class RtspStreamEngine(
                 }
                 cameraSource.setCameraCallback(CameraEvents(onEvent))
                 videoSource = cameraSource
-                rotation = cameraRotation()
+                rotation = cameraRotation(config.orientation)
             }
         }
 
@@ -151,6 +152,7 @@ class RtspStreamEngine(
             camera = videoSource as? Camera2Source
             preview?.let { showPreview(newStream, it) }
         }
+        if (config.stabilization) applyStabilization()
         Logger.i(
             TAG,
             "Streaming $source ${video.width}x${video.height}@${video.fps} rotation $rotation " +
@@ -172,6 +174,25 @@ class RtspStreamEngine(
             current.release()
         }.onFailure { Logger.w(TAG, "Error while stopping", it) }
         Logger.i(TAG, "Stopped")
+    }
+
+    /** Turns on video stabilization once the camera runs (RootEncoder needs an open camera). */
+    private fun applyStabilization() {
+        val cameraSource = synchronized(lock) { camera } ?: return
+        // The camera opens asynchronously; try for a few seconds.
+        Thread({
+            repeat(STABILIZATION_TRIES) {
+                if (cameraSource.isRunning()) {
+                    val on = runCatching {
+                        cameraSource.enableOpticalVideoStabilization() ||
+                            cameraSource.enableVideoStabilization()
+                    }.getOrDefault(false)
+                    Logger.i(TAG, if (on) "Stabilization on" else "Stabilization not supported")
+                    return@Thread
+                }
+                Thread.sleep(STABILIZATION_RETRY_MS)
+            }
+        }, "stabilization").start()
     }
 
     override fun currentEndpoints(config: StreamConfig): List<String> =
@@ -220,16 +241,16 @@ class RtspStreamEngine(
         }.onFailure { Logger.w(TAG, "Preview failed", it) }
     }
 
-    /** Camera rotation for the current screen orientation: upright phone, upright stream. */
-    private fun cameraRotation(): Int {
-        val display = appContext.getSystemService(DisplayManager::class.java)
-            ?.getDisplay(Display.DEFAULT_DISPLAY)
-        return when (display?.rotation) {
-            Surface.ROTATION_0 -> 90
-            Surface.ROTATION_90 -> 0
-            Surface.ROTATION_180 -> 270
-            Surface.ROTATION_270 -> 180
-            else -> 0
+    /**
+     * RootEncoder rotation for the chosen stream [orientation], independent of how the phone is
+     * held (the app UI is locked to portrait; upside-down screens are corrected).
+     */
+    private fun cameraRotation(orientation: StreamOrientation): Int {
+        val displayRotation = appContext.getSystemService(DisplayManager::class.java)
+            ?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation
+        return when (orientation) {
+            StreamOrientation.PORTRAIT -> if (displayRotation == Surface.ROTATION_180) 270 else 90
+            StreamOrientation.LANDSCAPE -> if (displayRotation == Surface.ROTATION_270) 180 else 0
         }
     }
 
@@ -296,6 +317,8 @@ class RtspStreamEngine(
         const val TAG = "RtspEngine"
         const val AUDIO_SAMPLE_RATE = 44_100
         const val AUDIO_BITRATE = 64_000
+        const val STABILIZATION_TRIES = 20
+        const val STABILIZATION_RETRY_MS = 250L
 
         fun CameraFacing.toPedro() = when (this) {
             CameraFacing.BACK -> CameraHelper.Facing.BACK

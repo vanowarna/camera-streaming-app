@@ -104,6 +104,13 @@ fun ConnectSheet(
                 color = AfterlensColors.TextSecondary
             )
 
+            Spacer(Modifier.height(AfterlensDimens.Space8))
+            Text(
+                stringResource(R.string.connect_latency_tip),
+                style = AfterlensType.Caption,
+                color = AfterlensColors.TextTertiary
+            )
+
             if (endpoints.isEmpty()) {
                 Spacer(Modifier.height(AfterlensDimens.Space16))
                 Text(
