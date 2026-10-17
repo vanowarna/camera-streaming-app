@@ -4,28 +4,55 @@ import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** How the watchdog restarts a failed live stream (P6-T01). */
+data class RecoveryPolicy(
+    /** Waits before each restart attempt; the last value repeats. */
+    val backoffMillis: List<Long> = listOf(1_000, 2_000, 5_000, 10_000, 30_000),
+    /** A stream that ran this long counts as healthy again: the backoff starts over. */
+    val healthyAfterMillis: Long = 60_000,
+    /** No encoder output for this long while live counts as a stall. */
+    val stallAfterMillis: Long = 15_000,
+    val checkEveryMillis: Long = 5_000
+) {
+    fun backoff(attempt: Int): Long =
+        backoffMillis[(attempt - 1).coerceIn(0, backoffMillis.lastIndex)]
+}
+
 /**
  * Owns the stream state (doc 03 §4–5). All commands and engine events are queued and handled
  * one at a time on [worker], so only this class ever changes [state].
+ *
+ * When a live stream fails with a recoverable error (camera taken, server error, encoder stall),
+ * the controller restarts it with backoff and keeps doing so until it works or the user stops it
+ * (P6 watchdog). Failures while starting from Idle are shown to the user instead.
  *
  * @param worker a single-threaded dispatcher; [StreamEngine.start] may block on it.
  */
 class StreamController(
     private val engine: StreamEngine,
-    scope: CoroutineScope,
-    worker: CoroutineDispatcher,
-    private val clock: () -> Long = System::currentTimeMillis
+    private val scope: CoroutineScope,
+    private val worker: CoroutineDispatcher,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val recovery: RecoveryPolicy = RecoveryPolicy()
 ) {
     private val _state = MutableStateFlow<StreamState>(StreamState.Idle)
     val state: StateFlow<StreamState> = _state.asStateFlow()
 
     private val inbox = Channel<Message>(Channel.UNLIMITED)
+
+    /** Bumped on every start and stop, so stale timers are ignored. */
+    private var session = 0
+    private var timer: Job? = null
+    private var lastFrameAtMillis = 0L
+    private var engineRun = 0
 
     init {
         scope.launch(worker) {
@@ -57,7 +84,9 @@ class StreamController(
             Message.Stop -> onStop()
             Message.SwitchCamera -> onSwitchCamera()
             Message.RefreshEndpoints -> onRefreshEndpoints()
-            is Message.Engine -> onEngineEvent(message.event)
+            is Message.Engine -> if (message.run == engineRun) onEngineEvent(message.event)
+            is Message.Retry -> if (message.session == session) onRetry()
+            is Message.WatchdogCheck -> if (message.session == session) onWatchdogCheck()
         }
     }
 
@@ -74,23 +103,10 @@ class StreamController(
             )
             return
         }
+        session++
         transition(StreamState.Starting(config, source))
-        val result = try {
-            engine.start(config, source) { event -> inbox.trySend(Message.Engine(event)) }
-        } catch (e: Exception) {
-            Logger.e(TAG, "Engine start threw", e)
-            StartResult.Failed(StreamError(StreamErrorCode.UNKNOWN, e.message.orEmpty()))
-        }
-        when (result) {
-            is StartResult.Started -> transition(
-                StreamState.Live(
-                    config = config,
-                    source = source,
-                    endpoints = result.endpoints,
-                    clients = emptyList(),
-                    startedAtMillis = clock()
-                )
-            )
+        when (val result = startEngine(config, source)) {
+            is StartResult.Started -> goLive(config, source, result.endpoints, attempt = 0)
 
             is StartResult.Failed -> {
                 engine.stop()
@@ -99,18 +115,135 @@ class StreamController(
         }
     }
 
+    private fun startEngine(config: StreamConfig, source: VideoSourceKind): StartResult = try {
+        // Events from an engine run that has since been stopped (late callbacks) are ignored.
+        val run = ++engineRun
+        engine.start(config, source) { event -> inbox.trySend(Message.Engine(event, run)) }
+    } catch (e: Exception) {
+        Logger.e(TAG, "Engine start threw", e)
+        StartResult.Failed(StreamError(StreamErrorCode.UNKNOWN, e.message.orEmpty()))
+    }
+
+    private fun goLive(
+        config: StreamConfig,
+        source: VideoSourceKind,
+        endpoints: List<String>,
+        attempt: Int
+    ) {
+        val now = clock()
+        lastFrameAtMillis = now
+        transition(
+            StreamState.Live(
+                config = config,
+                source = source,
+                endpoints = endpoints,
+                clients = emptyList(),
+                startedAtMillis = now,
+                recoveries = attempt
+            )
+        )
+        startWatchdog()
+    }
+
     private fun onStop() {
         when (_state.value) {
             StreamState.Idle, StreamState.Stopping -> return
 
             is StreamState.Error -> transition(StreamState.Idle)
 
+            is StreamState.Recovering -> {
+                cancelTimers()
+                transition(StreamState.Idle)
+            }
+
             is StreamState.Starting, is StreamState.Live -> {
+                cancelTimers()
                 transition(StreamState.Stopping)
                 engine.stop()
                 transition(StreamState.Idle)
             }
         }
+    }
+
+    /** A live stream failed: restart it later, or give up for errors that won't go away. */
+    private fun onFailure(live: StreamState.Live, error: StreamError) {
+        Logger.w(TAG, "Engine failed: ${error.code} ${error.detail}")
+        cancelTimers()
+        engine.stop()
+        if (!error.code.isRecoverable) {
+            transition(StreamState.Error(error))
+            return
+        }
+        val healthy = clock() - live.startedAtMillis >= recovery.healthyAfterMillis
+        val attempt = if (healthy) 1 else live.recoveries + 1
+        scheduleRetry(live.config, live.source, attempt, error)
+    }
+
+    private fun scheduleRetry(
+        config: StreamConfig,
+        source: VideoSourceKind,
+        attempt: Int,
+        error: StreamError
+    ) {
+        val wait = recovery.backoff(attempt)
+        Logger.i(TAG, "Restarting in ${wait / 1000} s (attempt $attempt)")
+        transition(StreamState.Recovering(config, source, attempt, error, clock() + wait))
+        val mySession = session
+        timer = scope.launch(worker) {
+            delay(wait)
+            inbox.trySend(Message.Retry(mySession))
+        }
+    }
+
+    private fun onRetry() {
+        val recovering = _state.value as? StreamState.Recovering ?: return
+        when (val result = startEngine(recovering.config, recovering.source)) {
+            is StartResult.Started -> {
+                Logger.i(TAG, "Recovered after ${recovering.attempt} attempt(s)")
+                goLive(recovering.config, recovering.source, result.endpoints, recovering.attempt)
+            }
+
+            is StartResult.Failed -> {
+                engine.stop()
+                if (result.error.code.isRecoverable) {
+                    scheduleRetry(
+                        recovering.config,
+                        recovering.source,
+                        recovering.attempt + 1,
+                        result.error
+                    )
+                } else {
+                    transition(StreamState.Error(result.error))
+                }
+            }
+        }
+    }
+
+    private fun startWatchdog() {
+        val mySession = session
+        timer = scope.launch(worker) {
+            while (true) {
+                delay(recovery.checkEveryMillis)
+                inbox.trySend(Message.WatchdogCheck(mySession))
+            }
+        }
+    }
+
+    private fun onWatchdogCheck() {
+        val live = _state.value as? StreamState.Live ?: return
+        val silent = clock() - lastFrameAtMillis
+        if (silent >= recovery.stallAfterMillis) {
+            onFailure(
+                live,
+                StreamError(StreamErrorCode.ENC_STALLED, "No frames for ${silent / 1000} s")
+            )
+        }
+    }
+
+    private fun cancelTimers() {
+        session++
+        timer?.cancel()
+        timer = null
     }
 
     private fun onRefreshEndpoints() {
@@ -149,13 +282,12 @@ class StreamController(
                 }
             }
 
-            is EngineEvent.Failed -> {
-                Logger.w(TAG, "Engine failed: ${event.error.code} ${event.error.detail}")
-                engine.stop()
-                transition(StreamState.Error(event.error))
-            }
+            is EngineEvent.Failed -> onFailure(live, event.error)
 
-            is EngineEvent.Fps -> if (live.fps != event.fps) transition(live.copy(fps = event.fps))
+            is EngineEvent.Fps -> {
+                if (event.fps > 0) lastFrameAtMillis = clock()
+                if (live.fps != event.fps) transition(live.copy(fps = event.fps))
+            }
         }
     }
 
@@ -172,7 +304,9 @@ class StreamController(
         data object Stop : Message
         data object SwitchCamera : Message
         data object RefreshEndpoints : Message
-        data class Engine(val event: EngineEvent) : Message
+        data class Engine(val event: EngineEvent, val run: Int) : Message
+        data class Retry(val session: Int) : Message
+        data class WatchdogCheck(val session: Int) : Message
     }
 
     private companion object {

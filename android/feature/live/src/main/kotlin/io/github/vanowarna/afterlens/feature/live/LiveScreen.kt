@@ -212,6 +212,8 @@ private fun Header(stream: StreamState) {
 
             is StreamState.Starting -> TallyState.RECONNECTING to R.string.live_tally_starting
 
+            is StreamState.Recovering -> TallyState.RECONNECTING to R.string.live_tally_recovering
+
             is StreamState.Live -> TallyState.LIVE to R.string.live_tally_live
 
             is StreamState.Error -> TallyState.ERROR to R.string.live_tally_error
@@ -275,6 +277,19 @@ private fun PermissionPrompt(state: LiveUiState, actions: LiveActions) {
 @Composable
 private fun StandbyHint(stream: StreamState) {
     Column(Modifier.padding(AfterlensDimens.Space24)) {
+        if (stream is StreamState.Recovering) {
+            Text(
+                stringResource(R.string.live_recovering, stream.attempt),
+                style = AfterlensType.Body,
+                color = AfterlensColors.StatusAmber
+            )
+            Text(
+                stringResource(stream.error.code.messageRes()),
+                style = AfterlensType.Caption,
+                color = AfterlensColors.TextTertiary
+            )
+            return@Column
+        }
         if (stream is StreamState.Error) {
             Text(
                 stringResource(stream.error.code.messageRes()),
@@ -399,7 +414,7 @@ private fun SettingsRow(state: LiveUiState, enabled: Boolean, onOpen: () -> Unit
 private fun Controls(state: LiveUiState, actions: LiveActions, onConnect: () -> Unit) {
     val stream = state.stream
     val busy = stream is StreamState.Starting || stream is StreamState.Stopping
-    val running = stream is StreamState.Live || busy
+    val running = stream is StreamState.Live || stream is StreamState.Recovering || busy
     val canStart = state.hasCamera &&
         state.cameraAccess == CameraAccess.GRANTED &&
         state.settings != null
@@ -475,6 +490,7 @@ private fun StreamErrorCode.messageRes(): Int = when (this) {
 
     StreamErrorCode.NET_NO_INTERFACE -> R.string.live_error_network
 
+    StreamErrorCode.ENC_STALLED,
     StreamErrorCode.CONFIG_INVALID,
     StreamErrorCode.SERVER_FAILED,
     StreamErrorCode.UNKNOWN -> R.string.live_error_other

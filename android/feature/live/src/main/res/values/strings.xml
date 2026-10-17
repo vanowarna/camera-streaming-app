@@ -5,6 +5,8 @@
     <string name="live_tally_starting">Starting</string>
     <string name="live_tally_live">Live</string>
     <string name="live_tally_error">Error</string>
+    <string name="live_tally_recovering">Reconnecting</string>
+    <string name="live_recovering">The stream stopped unexpectedly. Restarting automatically (attempt %1$d)… Viewers reconnect on their own.</string>
     <string name="live_start">Start</string>
     <string name="live_stop">Stop</string>
     <string name="live_flip">Flip camera</string>

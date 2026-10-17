@@ -15,4 +15,5 @@
     <string name="diag_state_live">Live</string>
     <string name="diag_state_stopping">Stopping</string>
     <string name="diag_state_error">Error</string>
+    <string name="diag_state_recovering">Recovering</string>
 </resources>

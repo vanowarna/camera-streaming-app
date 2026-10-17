@@ -183,7 +183,7 @@ fun DiagnosticsScreen(
 
 private fun StreamState.toTally(): TallyState = when (this) {
     StreamState.Idle, StreamState.Stopping -> TallyState.STANDBY
-    is StreamState.Starting -> TallyState.RECONNECTING
+    is StreamState.Starting, is StreamState.Recovering -> TallyState.RECONNECTING
     is StreamState.Live -> TallyState.LIVE
     is StreamState.Error -> TallyState.ERROR
 }
@@ -191,6 +191,7 @@ private fun StreamState.toTally(): TallyState = when (this) {
 private fun StreamState.labelRes(): Int = when (this) {
     StreamState.Idle -> R.string.diag_state_idle
     is StreamState.Starting -> R.string.diag_state_starting
+    is StreamState.Recovering -> R.string.diag_state_recovering
     is StreamState.Live -> R.string.diag_state_live
     StreamState.Stopping -> R.string.diag_state_stopping
     is StreamState.Error -> R.string.diag_state_error

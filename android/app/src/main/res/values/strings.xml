@@ -9,6 +9,7 @@
     <string name="notification_live_title">Afterlens is live</string>
     <string name="notification_starting">Starting the camera…</string>
     <string name="notification_stop">Stop</string>
+    <string name="notification_recovering">Reconnecting the camera…</string>
     <string name="notification_error_title">Streaming stopped because of an error</string>
     <plurals name="notification_viewers">
         <item quantity="one">%d viewer</item>

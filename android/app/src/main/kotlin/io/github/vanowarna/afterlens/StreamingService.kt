@@ -163,6 +163,8 @@ class StreamingService : Service() {
                 "$viewers · ${video.height}p${video.fps} · $url"
             }
 
+            is StreamState.Recovering -> getString(R.string.notification_recovering)
+
             else -> getString(R.string.notification_starting)
         }
         return NotificationCompat.Builder(this, CHANNEL_STREAMING)

@@ -28,6 +28,7 @@ class KeepAliveTracker(
     }
 }
 
-/** Starting or Live: the camera, encoder and server are (being) used. */
+/** Starting, Live or Recovering: a stream is running or will be restarted. */
 val StreamState.isActive: Boolean
-    get() = this is StreamState.Starting || this is StreamState.Live
+    get() = this is StreamState.Starting || this is StreamState.Live ||
+        this is StreamState.Recovering
