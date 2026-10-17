@@ -1,6 +1,7 @@
 package io.github.vanowarna.afterlens
 
 import android.content.Context
+import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.VideoConfig
@@ -24,6 +25,16 @@ class CameraSettings(context: Context) {
 
     private val _selection = MutableStateFlow(load())
     val selection: StateFlow<CameraSelection> = _selection.asStateFlow()
+
+    private val _controls = MutableStateFlow(ProControlsPrefs.load(prefs))
+
+    /** The Pro camera values (F-08, P7); they survive stream restarts and app relaunches. */
+    val controls: StateFlow<CameraControlSettings> = _controls.asStateFlow()
+
+    fun updateControls(next: CameraControlSettings) {
+        _controls.value = next
+        ProControlsPrefs.save(prefs, next)
+    }
 
     /** True once the app has shown the system camera-permission dialog. */
     var askedForCamera: Boolean

@@ -10,6 +10,7 @@ import com.pedro.encoder.input.sources.video.VideoSource
 import com.pedro.encoder.input.video.CameraCallbacks
 import com.pedro.encoder.input.video.CameraHelper
 import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.VideoCodec
@@ -54,6 +55,9 @@ class RtspStreamEngine(
     private var stream: AfterlensRtspStream? = null
     private var camera: Camera2Source? = null
     private var preview: PreviewTarget? = null
+
+    /** Edits the running camera's capture request (stabilization, Pro controls) on one thread. */
+    private val tuner = CameraTuner(appContext) { synchronized(lock) { camera } }
 
     @Volatile
     private var events: ((EngineEvent) -> Unit)? = null
@@ -180,8 +184,9 @@ class RtspStreamEngine(
     /** Turns on video stabilization once the camera runs (RootEncoder needs an open camera). */
     private fun applyStabilization() {
         val cameraSource = synchronized(lock) { camera } ?: return
-        // The camera opens asynchronously; try for a few seconds.
-        Thread({
+        // The camera opens asynchronously; try for a few seconds. On the tuning thread, so it
+        // never edits the capture request at the same time as the Pro controls.
+        tuner.execute {
             repeat(STABILIZATION_TRIES) {
                 if (cameraSource.isRunning()) {
                     val on = runCatching {
@@ -189,12 +194,15 @@ class RtspStreamEngine(
                             cameraSource.enableVideoStabilization()
                     }.getOrDefault(false)
                     Logger.i(TAG, if (on) "Stabilization on" else "Stabilization not supported")
-                    return@Thread
+                    return@execute
                 }
                 Thread.sleep(STABILIZATION_RETRY_MS)
             }
-        }, "stabilization").start()
+        }
     }
+
+    /** Pro camera values (F-08): applied on the tuning thread once the camera is ready. */
+    override fun applyControls(settings: CameraControlSettings) = tuner.apply(settings)
 
     /**
      * Debug builds and tests only: reports a server failure as if the camera or socket had died,
