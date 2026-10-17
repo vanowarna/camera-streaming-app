@@ -12,7 +12,9 @@ import kotlinx.coroutines.flow.asStateFlow
 data class CameraSelection(
     val video: VideoConfig = QualityPreset.STANDARD.video,
     val facing: CameraFacing = CameraFacing.BACK,
-    val stabilization: Boolean = false
+    val stabilization: Boolean = false,
+    /** Stream sound from the microphone (F-09). Off by default: it needs consent in some places. */
+    val audio: Boolean = false
 )
 
 /**
@@ -30,6 +32,11 @@ class CameraSettings(context: Context) {
         get() = prefs.getBoolean(KEY_ASKED_CAMERA, false)
         set(value) = prefs.edit().putBoolean(KEY_ASKED_CAMERA, value).apply()
 
+    /** True once the app has shown the system microphone-permission dialog (F-09). */
+    var askedForMicrophone: Boolean
+        get() = prefs.getBoolean(KEY_ASKED_MICROPHONE, false)
+        set(value) = prefs.edit().putBoolean(KEY_ASKED_MICROPHONE, value).apply()
+
     /** True once the app has asked for the notification permission (Android 13+). */
     var askedForNotifications: Boolean
         get() = prefs.getBoolean(KEY_ASKED_NOTIFICATIONS, false)
@@ -46,6 +53,7 @@ class CameraSettings(context: Context) {
             .putInt(KEY_KEYFRAME, next.video.keyframeIntervalSeconds)
             .putString(KEY_FACING, next.facing.name)
             .putBoolean(KEY_STABILIZATION, next.stabilization)
+            .putBoolean(KEY_AUDIO, next.audio)
             .apply()
     }
 
@@ -66,7 +74,8 @@ class CameraSettings(context: Context) {
         return CameraSelection(
             video = video,
             facing = enumOrDefault(prefs.getString(KEY_FACING, null), CameraFacing.BACK),
-            stabilization = prefs.getBoolean(KEY_STABILIZATION, false)
+            stabilization = prefs.getBoolean(KEY_STABILIZATION, false),
+            audio = prefs.getBoolean(KEY_AUDIO, false)
         )
     }
 
@@ -81,8 +90,10 @@ class CameraSettings(context: Context) {
         const val KEY_BITRATE = "bitrate"
         const val KEY_KEYFRAME = "keyframe"
         const val KEY_STABILIZATION = "stabilization"
+        const val KEY_AUDIO = "audio"
         const val KEY_FACING = "facing"
         const val KEY_ASKED_CAMERA = "asked_camera"
+        const val KEY_ASKED_MICROPHONE = "asked_microphone"
         const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"
     }
 }

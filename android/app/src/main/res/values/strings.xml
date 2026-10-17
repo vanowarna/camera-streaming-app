@@ -37,6 +37,7 @@
     <string name="bg_other_title">3. Other phones</string>
     <string name="bg_other_steps">Some brands add their own battery limits. Open the app settings and allow background activity / unrestricted battery. dontkillmyapp.com has steps for each brand.</string>
     <string name="bg_open_app_settings">Open app settings</string>
+    <string name="audio_permission_denied">No microphone access, so the stream has no sound. To add sound, allow the microphone in the app settings (Permissions → Microphone).</string>
     <string name="thermal_warm_title">The phone is getting warm</string>
     <string name="thermal_warm_body">Afterlens is still streaming. Keep the phone out of direct sun, remove its case, or lower the quality.</string>
     <string name="thermal_hot_title">Phone hot: quality lowered</string>

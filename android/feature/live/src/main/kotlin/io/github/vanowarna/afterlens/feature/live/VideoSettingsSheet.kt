@@ -44,7 +44,12 @@ import java.util.Locale
  * Everything the user chooses before START (owner feedback, P6). The stream's orientation is not
  * a setting: it follows how the phone is held at START.
  */
-data class VideoSettings(val video: VideoConfig, val stabilization: Boolean = false)
+data class VideoSettings(
+    val video: VideoConfig,
+    val stabilization: Boolean = false,
+    /** Stream sound from the microphone (F-09). */
+    val audio: Boolean = false
+)
 
 /** What this phone's current camera can do, for the settings wheels. */
 class VideoOptions(
@@ -65,7 +70,7 @@ internal fun formatBitrate(bps: Int): String = if (bps % 1_000_000 == 0) {
 
 /**
  * Full-screen picker: quick presets, then wheels for resolution, frame rate, bitrate and
- * keyframe interval, then stabilization.
+ * keyframe interval, then stabilization and audio.
  */
 @Composable
 fun VideoSettingsSheet(
@@ -219,6 +224,35 @@ fun VideoSettingsSheet(
                 Switch(
                     checked = draft.stabilization,
                     onCheckedChange = { draft = draft.copy(stabilization = it) }
+                )
+            }
+
+            Spacer(Modifier.height(AfterlensDimens.Space16))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.video_audio),
+                        style = AfterlensType.Label,
+                        color = AfterlensColors.TextPrimary
+                    )
+                    Text(
+                        stringResource(R.string.video_audio_hint),
+                        style = AfterlensType.Caption,
+                        color = AfterlensColors.TextTertiary
+                    )
+                }
+                Switch(
+                    checked = draft.audio,
+                    onCheckedChange = { draft = draft.copy(audio = it) },
+                    modifier = Modifier.testTag(LiveScreenTags.VIDEO_AUDIO)
+                )
+            }
+            if (draft.audio) {
+                Text(
+                    stringResource(R.string.video_audio_legal),
+                    style = AfterlensType.Caption,
+                    color = AfterlensColors.StatusAmber,
+                    modifier = Modifier.testTag(LiveScreenTags.AUDIO_LEGAL)
                 )
             }
 

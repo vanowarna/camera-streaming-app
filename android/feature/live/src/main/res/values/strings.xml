@@ -20,6 +20,7 @@
     <string name="live_hud_fps">FPS</string>
     <string name="live_hud_clients">Viewers</string>
     <string name="live_hud_bitrate">Target</string>
+    <string name="live_hud_audio_on">Audio on</string>
     <string name="live_no_camera">This phone has no camera that Afterlens can use.</string>
     <string name="live_permission_title">Camera access needed</string>
     <string name="live_permission_body">Afterlens needs the camera to stream video. Nothing is recorded or uploaded: the video only goes to the devices you connect.</string>
@@ -30,6 +31,7 @@
     <string name="live_error_encoder">This phone can\'t encode that quality. Pick a lower quality and try again.</string>
     <string name="live_error_port">Port 8554 is already in use by another app.</string>
     <string name="live_error_network">No Wi-Fi network. Connect to Wi-Fi (or turn on the hotspot) and try again.</string>
+    <string name="live_error_microphone">The microphone is unavailable. Another app may be using it (a call?). Turn audio off or try again.</string>
     <string name="live_error_other">Streaming stopped because of an error.</string>
     <string name="live_connect">Connect</string>
     <string name="live_login_hint">User %1$s. Tap Connect for the password and a QR code.</string>
@@ -55,6 +57,9 @@
     <string name="video_keyframe">Keyframe</string>
     <string name="video_wheel_hint">Flick or tap the wheels. Only sizes and frame rates this camera supports are shown. Changing size or FPS picks a matching bitrate; change it after if you like. A shorter keyframe interval lets viewers join faster.</string>
     <string name="video_stabilization">Stabilization</string>
+    <string name="video_audio">Audio</string>
+    <string name="video_audio_hint">Streams sound from the microphone (AAC, 48 kHz mono). Android asks for microphone access.</string>
+    <string name="video_audio_legal">Recording sound, such as people talking, may need their consent where you live. Check your local rules before you turn it on.</string>
     <string name="video_stabilization_hint">Steadier picture when the phone moves or is handheld. Slightly crops the image. Not every camera supports it.</string>
     <string name="video_apply">Use these settings</string>
     <string name="connect_latency_tip">Delay tip: VLC buffers 1 second by default. For about 0.3 s, open VLC → Media → Open Network Stream → tick "Show more options" → set Caching to 300 ms.</string>
