@@ -78,9 +78,14 @@ adb shell am start -W -n "$PKG/$ACTIVITY" --es debug_password "$PASSWORD" \
 ANY_ORIENTATION=1 "$HERE/check-stream.sh" "$URL" 1280 720 1
 
 echo "== Watchdog recovers a failed stream =="
-adb shell am start -n "$PKG/$ACTIVITY" --ez debug_inject_failure true
+# --activity-single-top delivers the intent to the running screen (onNewIntent); without it
+# Android just brings the existing task to the front and drops the extras.
+adb shell am start --activity-single-top -n "$PKG/$ACTIVITY" --ez debug_inject_failure true
+sleep 2
+adb logcat -d | grep -q "Afterlens/RtspEngine: Injecting a failure" \
+  || { echo "FAIL  the failure was not injected"; exit 1; }
 # Restart after 1 s backoff plus camera and encoder start-up (slow on the emulator).
-sleep 8
+sleep 6
 ANY_ORIENTATION=1 "$HERE/check-stream.sh" "$URL" 1280 720 1
 adb logcat -d | grep -q "Afterlens/StreamController: Recovered" \
   || { echo "FAIL  no 'Recovered' log line"; exit 1; }
