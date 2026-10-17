@@ -4,6 +4,8 @@ import android.content.Context
 import android.view.Surface
 import com.pedro.common.ConnectChecker
 import com.pedro.common.VideoCodec as PedroVideoCodec
+import com.pedro.encoder.input.sources.audio.AudioSource
+import com.pedro.encoder.input.sources.audio.MicrophoneSource
 import com.pedro.encoder.input.sources.audio.NoAudioSource
 import com.pedro.encoder.input.sources.video.Camera2Source
 import com.pedro.encoder.input.sources.video.VideoSource
@@ -19,6 +21,7 @@ import io.github.vanowarna.afterlens.core.security.DigestAuthenticator
 import io.github.vanowarna.afterlens.core.server.rtsp.ClientListener
 import io.github.vanowarna.afterlens.core.server.rtsp.ServerClient
 import io.github.vanowarna.afterlens.core.server.rtsp.ServerSecurity
+import io.github.vanowarna.afterlens.core.stream.AudioPolicy
 import io.github.vanowarna.afterlens.core.stream.Endpoints
 import io.github.vanowarna.afterlens.core.stream.EngineEvent
 import io.github.vanowarna.afterlens.core.stream.StartResult
@@ -35,8 +38,10 @@ import java.net.ServerSocket
  *
  * Video comes from the camera (Camera2) or the synthetic test pattern. RootEncoder's GL pipeline
  * draws each frame to the encoder and, when attached, to an on-screen preview surface.
- * Audio stays off (D-07): an AAC encoder is prepared because RootEncoder always starts it, but the
- * server is video-only and no microphone is opened.
+ * Audio (F-09, P7) is off by default (D-07). Off: an AAC encoder is prepared because RootEncoder
+ * always starts it, but the server is video-only and no microphone is opened. On (camera streams
+ * only): the microphone feeds AAC-LC 48 kHz mono 64 kb/s and the SDP gets an audio track. The
+ * app checks the RECORD_AUDIO permission before it asks for audio.
  *
  * Viewers must log in with [credentials] (Digest, doc 07 §3); null means no password, which the
  * app allows only for the debug test pattern.
@@ -105,13 +110,15 @@ class RtspStreamEngine(
             acceptConnection = ::acceptsConnection
         )
         val video = config.video
+        val withAudio = AudioPolicy.usesMicrophone(config, source)
+        val audioSource: AudioSource = if (withAudio) MicrophoneSource() else NoAudioSource()
         val newStream = AfterlensRtspStream(
             context = appContext,
             port = port,
             connectChecker = Checker(onEvent),
             videoSource = videoSource,
-            audioSource = NoAudioSource(),
-            audioEnabled = false,
+            audioSource = audioSource,
+            audioEnabled = withAudio,
             security = security
         )
         newStream.setVideoCodec(
@@ -129,7 +136,8 @@ class RtspStreamEngine(
                 iFrameInterval = video.keyframeIntervalSeconds,
                 rotation = rotation
             ) &&
-                newStream.prepareAudio(AUDIO_SAMPLE_RATE, false, AUDIO_BITRATE)
+                // With audio on, prepareMicrophone below opens the real microphone instead.
+                (withAudio || newStream.prepareAudio(AUDIO_SAMPLE_RATE, false, AUDIO_BITRATE))
         } catch (e: IllegalArgumentException) {
             Logger.e(TAG, "Encoder or camera rejected $video", e)
             false
@@ -138,15 +146,22 @@ class RtspStreamEngine(
             newStream.release()
             return failed(StreamErrorCode.ENC_UNSUPPORTED_CONFIG, "Can't stream $video")
         }
+        if (withAudio) prepareMicrophone(newStream)?.let { return it }
         newStream.getStreamClient().setClientListener(ClientEvents(onEvent))
         newStream.setFpsListener { fps -> onEvent(EngineEvent.Fps(fps)) }
         try {
             newStream.startStream()
         } catch (e: RuntimeException) {
-            // Camera2 throws when the camera is missing or held by another app.
+            // Camera2 throws when the camera is missing or held by another app; the microphone
+            // throws when another app records (a phone call) or the permission was taken away.
             Logger.e(TAG, "Start failed", e)
             runCatching { newStream.release() }
-            return failed(StreamErrorCode.CAM_UNAVAILABLE, e.message.orEmpty())
+            val code = if (withAudio && e.isFromMicrophone()) {
+                StreamErrorCode.MIC_UNAVAILABLE
+            } else {
+                StreamErrorCode.CAM_UNAVAILABLE
+            }
+            return failed(code, e.message.orEmpty())
         }
         synchronized(lock) {
             stream = newStream
@@ -157,9 +172,31 @@ class RtspStreamEngine(
         Logger.i(
             TAG,
             "Streaming $source ${video.width}x${video.height}@${video.fps} rotation $rotation " +
-                "on $endpoints"
+                "audio ${if (withAudio) "on" else "off"} on $endpoints"
         )
         return StartResult.Started(endpoints)
+    }
+
+    /**
+     * Opens the microphone and the AAC encoder (F-09). Returns the failure to report, or null when
+     * audio is ready. RootEncoder throws IllegalArgumentException when the microphone can't be
+     * opened (no permission, or another app holds it).
+     */
+    private fun prepareMicrophone(target: AfterlensRtspStream): StartResult.Failed? {
+        val ready = try {
+            target.prepareAudio(
+                AudioPolicy.SAMPLE_RATE_HZ,
+                AudioPolicy.STEREO,
+                AudioPolicy.BITRATE_BPS
+            )
+        } catch (e: RuntimeException) {
+            Logger.e(TAG, "Microphone unavailable", e)
+            runCatching { target.release() }
+            return failed(StreamErrorCode.MIC_UNAVAILABLE, e.message ?: "Microphone unavailable")
+        }
+        if (ready) return null
+        runCatching { target.release() }
+        return failed(StreamErrorCode.ENC_UNSUPPORTED_CONFIG, "No AAC encoder for 48 kHz mono")
     }
 
     override fun stop() {
@@ -312,6 +349,15 @@ class RtspStreamEngine(
         const val AUDIO_BITRATE = 64_000
         const val STABILIZATION_TRIES = 20
         const val STABILIZATION_RETRY_MS = 250L
+
+        /** RootEncoder's microphone classes (MicrophoneManager and friends). */
+        const val MICROPHONE_PACKAGE = "com.pedro.encoder.input.audio."
+
+        /** True when RootEncoder's microphone code threw this (not the camera). */
+        fun Throwable.isFromMicrophone(): Boolean = stackTrace.any {
+            it.className.startsWith(MICROPHONE_PACKAGE) ||
+                it.className == MicrophoneSource::class.java.name
+        }
 
         fun CameraFacing.toPedro() = when (this) {
             CameraFacing.BACK -> CameraHelper.Facing.BACK

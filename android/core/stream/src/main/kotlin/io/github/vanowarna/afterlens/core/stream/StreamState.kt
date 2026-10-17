@@ -22,12 +22,16 @@ enum class StreamErrorCode {
 
     /** No encoded frames for a while although the stream is live (P6 watchdog). */
     ENC_STALLED,
+
+    /** Audio is on but the microphone could not be opened (P7, F-09); another app may hold it. */
+    MIC_UNAVAILABLE,
     UNKNOWN;
 
     /** Worth restarting automatically: the hardware or network may come back. */
     val isRecoverable: Boolean
         get() = this == CAM_UNAVAILABLE || this == SERVER_FAILED || this == ENC_STALLED ||
-            this == NET_NO_INTERFACE || this == NET_PORT_IN_USE || this == UNKNOWN
+            this == NET_NO_INTERFACE || this == NET_PORT_IN_USE || this == MIC_UNAVAILABLE ||
+            this == UNKNOWN
 }
 
 data class StreamError(val code: StreamErrorCode, val detail: String = "")

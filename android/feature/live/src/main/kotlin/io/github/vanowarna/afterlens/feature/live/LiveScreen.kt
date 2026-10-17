@@ -46,6 +46,7 @@ import io.github.vanowarna.afterlens.core.designsystem.TallyPill
 import io.github.vanowarna.afterlens.core.designsystem.TallyState
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
+import io.github.vanowarna.afterlens.core.stream.AudioPolicy
 import io.github.vanowarna.afterlens.core.stream.StreamErrorCode
 import io.github.vanowarna.afterlens.core.stream.StreamState
 import io.github.vanowarna.afterlens.core.stream.VideoSourceKind
@@ -63,6 +64,9 @@ object LiveScreenTags {
     const val VIDEO_SETTINGS = "live_video_settings"
     const val VIDEO_SHEET = "live_video_sheet"
     const val VIDEO_APPLY = "live_video_apply"
+    const val VIDEO_AUDIO = "live_video_audio"
+    const val AUDIO_LEGAL = "live_audio_legal"
+    const val HUD_AUDIO = "live_hud_audio"
     const val WHEEL_RESOLUTION = "wheel_resolution"
     const val WHEEL_FPS = "wheel_fps"
     const val WHEEL_BITRATE = "wheel_bitrate"
@@ -361,6 +365,14 @@ private fun Hud(live: StreamState.Live) {
             String.format(Locale.US, "%.1f Mb/s", video.bitrateBps / 1_000_000.0)
         )
     }
+    if (AudioPolicy.usesMicrophone(live.config, live.source)) {
+        Text(
+            stringResource(R.string.live_hud_audio_on),
+            style = AfterlensType.Caption,
+            color = AfterlensColors.TextSecondary,
+            modifier = Modifier.testTag(LiveScreenTags.HUD_AUDIO)
+        )
+    }
 }
 
 @Composable
@@ -509,6 +521,8 @@ private fun StreamErrorCode.messageRes(): Int = when (this) {
     StreamErrorCode.NET_PORT_IN_USE -> R.string.live_error_port
 
     StreamErrorCode.NET_NO_INTERFACE -> R.string.live_error_network
+
+    StreamErrorCode.MIC_UNAVAILABLE -> R.string.live_error_microphone
 
     StreamErrorCode.ENC_STALLED,
     StreamErrorCode.CONFIG_INVALID,

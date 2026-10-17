@@ -7,9 +7,12 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- The video source (doc 07 §6). Asked for at runtime on the Live screen. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Optional sound (F-09, off by default). Asked for when the user turns audio on. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Streaming with the screen off or the app swiped away (doc 08 §4, P4). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Android 13+: show the "Live" notification with its Stop button. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -38,7 +41,7 @@
         <service
             android:name=".StreamingService"
             android:exported="false"
-            android:foregroundServiceType="camera" />
+            android:foregroundServiceType="camera|microphone" />
     </application>
 
 </manifest>
