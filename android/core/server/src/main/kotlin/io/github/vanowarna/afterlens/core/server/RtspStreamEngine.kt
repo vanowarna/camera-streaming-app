@@ -156,8 +156,8 @@ class RtspStreamEngine(
         if (config.stabilization) applyStabilization()
         Logger.i(
             TAG,
-            "Streaming $source ${video.width}x${video.height}@${video.fps} rotation $rotation " +
-                "on $endpoints"
+            "Streaming $source ${video.width}x${video.height}@${video.fps} ${video.codec} " +
+                "rotation $rotation on $endpoints"
         )
         return StartResult.Started(endpoints)
     }

@@ -66,6 +66,8 @@ Priority: **P0** = MVP, **P1** = v1, **P2** = v2.
 
 Unsupported presets are hidden based on encoder/camera capability queries.
 
+**H.265 (P7):** the video settings offer "H.264 · H.265" only when the phone has an HEVC encoder that takes at least one camera size. With H.265, presets and suggested bitrates use about 60 % of the H.264 value (rounded up to a bitrate choice), and sizes/frame rates are those the HEVC encoder accepts. Switching codec keeps the size and fps if allowed, else the nearest smaller ones. The SDP carries VPS/SPS/PPS (`sprop-vps`, `sprop-sps`, `sprop-pps`). Some older players and NVRs cannot play H.265, so H.264 stays the default.
+
 ## F-08 Pro camera controls — P1
 
 Exposure compensation, AE lock, ISO, shutter, focus (AF-C / tap / manual distance / AF lock), WB (auto / presets / Kelvin / lock), zoom, lens selection, stabilization, FPS, bitrate, codec. Details are in doc 05.

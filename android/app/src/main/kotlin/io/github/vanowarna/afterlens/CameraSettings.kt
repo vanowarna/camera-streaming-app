@@ -3,6 +3,7 @@ package io.github.vanowarna.afterlens
 import android.content.Context
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
+import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.model.VideoConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -44,6 +45,7 @@ class CameraSettings(context: Context) {
             .putInt(KEY_FPS, next.video.fps)
             .putInt(KEY_BITRATE, next.video.bitrateBps)
             .putInt(KEY_KEYFRAME, next.video.keyframeIntervalSeconds)
+            .putString(KEY_CODEC, next.video.codec.name)
             .putString(KEY_FACING, next.facing.name)
             .putBoolean(KEY_STABILIZATION, next.stabilization)
             .apply()
@@ -58,7 +60,12 @@ class CameraSettings(context: Context) {
                 height = prefs.getInt(KEY_HEIGHT, legacy.height),
                 fps = prefs.getInt(KEY_FPS, legacy.fps),
                 bitrateBps = prefs.getInt(KEY_BITRATE, legacy.bitrateBps),
-                keyframeIntervalSeconds = prefs.getInt(KEY_KEYFRAME, legacy.keyframeIntervalSeconds)
+                keyframeIntervalSeconds = prefs.getInt(
+                    KEY_KEYFRAME,
+                    legacy.keyframeIntervalSeconds
+                ),
+                // Saved before P7: always H.264.
+                codec = enumOrDefault(prefs.getString(KEY_CODEC, null), VideoCodec.H264)
             ).takeIf { it.validate().isEmpty() } ?: legacy
         } else {
             legacy
@@ -80,6 +87,7 @@ class CameraSettings(context: Context) {
         const val KEY_FPS = "fps"
         const val KEY_BITRATE = "bitrate"
         const val KEY_KEYFRAME = "keyframe"
+        const val KEY_CODEC = "codec"
         const val KEY_STABILIZATION = "stabilization"
         const val KEY_FACING = "facing"
         const val KEY_ASKED_CAMERA = "asked_camera"

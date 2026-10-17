@@ -18,7 +18,7 @@ class DeviceCapabilitiesTest {
     private fun device(
         vararg cameras: CameraCapabilities,
         encoder: (VideoConfig) -> Boolean = { true }
-    ) = DeviceCapabilities(cameras.toList(), encoder)
+    ) = DeviceCapabilities(cameras.toList(), encoderSupports = encoder)
 
     @Test
     fun offersEveryPresetTheCameraAndEncoderCanDo() {
@@ -63,6 +63,62 @@ class DeviceCapabilitiesTest {
             QualityPreset.STANDARD,
             onlyFullHd.bestPreset(QualityPreset.LOW, CameraFacing.BACK)
         )
+    }
+
+    @Test
+    fun h265IsHiddenWithoutAnHevcEncoder() {
+        // The encoder check alone would say yes; without an HEVC encoder H.265 is still off.
+        val caps = device(back, front)
+        assertFalse(caps.h265Available)
+        assertEquals(listOf(VideoCodec.H264), caps.codecsFor(CameraFacing.BACK))
+        assertTrue(caps.resolutionsFor(CameraFacing.BACK, VideoCodec.H265).isEmpty())
+        assertTrue(caps.presetsFor(CameraFacing.BACK, VideoCodec.H265).isEmpty())
+        val h265 = QualityPreset.LOW.videoFor(VideoCodec.H265)
+        assertFalse(caps.supports(h265, CameraFacing.BACK))
+        assertFalse(caps.encoderAccepts(h265))
+        assertTrue(caps.encoderAccepts(QualityPreset.LOW.video))
+    }
+
+    @Test
+    fun h265SizesAndFrameRatesFollowTheHevcEncoder() {
+        val caps = DeviceCapabilities(
+            listOf(back, front),
+            encoderSupports = { it.codec == VideoCodec.H264 || (it.width <= 1920 && it.fps <= 25) },
+            encoderCodecs = setOf(VideoCodec.H264, VideoCodec.H265)
+        )
+        assertTrue(caps.h265Available)
+        assertEquals(listOf(VideoCodec.H264, VideoCodec.H265), caps.codecsFor(CameraFacing.BACK))
+        assertEquals(
+            listOf(fullHd, hd),
+            caps.resolutionsFor(CameraFacing.BACK, VideoCodec.H265)
+        )
+        assertEquals(listOf(uhd, fullHd, hd), caps.resolutionsFor(CameraFacing.BACK))
+        assertEquals(
+            listOf(5, 10, 15, 20, 24, 25),
+            caps.fpsFor(CameraFacing.BACK, fullHd, VideoCodec.H265)
+        )
+        assertEquals(30, caps.fpsFor(CameraFacing.BACK, fullHd).last())
+        assertEquals(
+            listOf(QualityPreset.LOW, QualityPreset.STANDARD),
+            caps.presetsFor(CameraFacing.BACK, VideoCodec.H265)
+        )
+        assertEquals(QualityPreset.entries, caps.presetsFor(CameraFacing.BACK))
+        assertEquals(
+            QualityPreset.STANDARD,
+            caps.bestPreset(QualityPreset.ULTRA, CameraFacing.BACK, VideoCodec.H265)
+        )
+        assertTrue(caps.encoderAccepts(QualityPreset.LOW.videoFor(VideoCodec.H265)))
+    }
+
+    @Test
+    fun h265IsNotOfferedWhenItsEncoderTakesNoCameraSize() {
+        val caps = DeviceCapabilities(
+            listOf(back),
+            encoderSupports = { it.codec == VideoCodec.H264 || it.width <= 512 },
+            encoderCodecs = setOf(VideoCodec.H264, VideoCodec.H265)
+        )
+        assertTrue(caps.h265Available)
+        assertEquals(listOf(VideoCodec.H264), caps.codecsFor(CameraFacing.BACK))
     }
 
     @Test

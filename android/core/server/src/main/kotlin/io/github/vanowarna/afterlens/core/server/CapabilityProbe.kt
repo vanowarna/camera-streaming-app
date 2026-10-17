@@ -25,7 +25,17 @@ object CapabilityProbe {
         val manager = context.getSystemService(CameraManager::class.java)
         val cameras = CameraFacing.entries.mapNotNull { facing -> camera(manager, facing) }
         Logger.i(TAG, "Cameras: ${cameras.joinToString { "${it.facing} max ${it.maxFps} fps" }}")
-        return DeviceCapabilities(cameras, ::encoderSupports)
+        val codecs = VideoCodec.entries.filter { codec ->
+            MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
+                .any { it.isEncoder && mimeOf(codec) in it.supportedTypes }
+        }.toSet()
+        Logger.i(TAG, "Video encoders for: $codecs")
+        return DeviceCapabilities(cameras, codecs, ::encoderSupports)
+    }
+
+    private fun mimeOf(codec: VideoCodec): String = when (codec) {
+        VideoCodec.H264 -> MediaFormat.MIMETYPE_VIDEO_AVC
+        VideoCodec.H265 -> MediaFormat.MIMETYPE_VIDEO_HEVC
     }
 
     private fun camera(manager: CameraManager?, facing: CameraFacing): CameraCapabilities? = try {
@@ -55,10 +65,7 @@ object CapabilityProbe {
 
     /** True if some hardware or software encoder accepts this size and frame rate. */
     private fun encoderSupports(video: VideoConfig): Boolean {
-        val mime = when (video.codec) {
-            VideoCodec.H264 -> MediaFormat.MIMETYPE_VIDEO_AVC
-            VideoCodec.H265 -> MediaFormat.MIMETYPE_VIDEO_HEVC
-        }
+        val mime = mimeOf(video.codec)
         return MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
             .filter { it.isEncoder && mime in it.supportedTypes }
             .any { info ->
