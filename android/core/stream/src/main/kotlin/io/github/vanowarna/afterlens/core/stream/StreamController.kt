@@ -2,6 +2,7 @@ package io.github.vanowarna.afterlens.core.stream
 
 import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.model.StreamConfig
+import io.github.vanowarna.afterlens.core.model.VideoConfig
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -73,6 +74,14 @@ class StreamController(
         inbox.trySend(Message.RefreshEndpoints)
     }
 
+    /**
+     * Restarts a live stream with [video] (for example a cooler setting when the phone is hot).
+     * Viewers reconnect by themselves. Ignored unless live.
+     */
+    fun reconfigure(video: VideoConfig) {
+        inbox.trySend(Message.Reconfigure(video))
+    }
+
     /** Flips between the back and front camera while a camera stream is live. */
     fun switchCamera() {
         inbox.trySend(Message.SwitchCamera)
@@ -86,6 +95,7 @@ class StreamController(
             Message.RefreshEndpoints -> onRefreshEndpoints()
             is Message.Engine -> if (message.run == engineRun) onEngineEvent(message.event)
             is Message.Retry -> if (message.session == session) onRetry()
+            is Message.Reconfigure -> onReconfigure(message.video)
             is Message.WatchdogCheck -> if (message.session == session) onWatchdogCheck()
         }
     }
@@ -219,6 +229,25 @@ class StreamController(
         }
     }
 
+    private fun onReconfigure(video: VideoConfig) {
+        val live = _state.value as? StreamState.Live ?: return
+        if (live.config.video == video) return
+        Logger.i(TAG, "Restarting with ${video.width}x${video.height}@${video.fps}")
+        cancelTimers()
+        transition(StreamState.Stopping)
+        engine.stop()
+        val config = live.config.copy(video = video)
+        transition(StreamState.Starting(config, live.source))
+        when (val result = startEngine(config, live.source)) {
+            is StartResult.Started -> goLive(config, live.source, result.endpoints, live.recoveries)
+
+            is StartResult.Failed -> {
+                engine.stop()
+                transition(StreamState.Error(result.error))
+            }
+        }
+    }
+
     private fun startWatchdog() {
         val mySession = session
         timer = scope.launch(worker) {
@@ -306,6 +335,7 @@ class StreamController(
         data object RefreshEndpoints : Message
         data class Engine(val event: EngineEvent, val run: Int) : Message
         data class Retry(val session: Int) : Message
+        data class Reconfigure(val video: VideoConfig) : Message
         data class WatchdogCheck(val session: Int) : Message
     }
 

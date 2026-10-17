@@ -423,6 +423,23 @@ class StreamControllerTest {
         assertTrue(controller.state.value is StreamState.Live)
     }
 
+    @Test
+    fun reconfigureRestartsTheLiveStreamWithTheNewVideo() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.start(config, VideoSourceKind.CAMERA)
+        runCurrent()
+
+        val cooler = config.video.copy(fps = 10)
+        controller.reconfigure(cooler)
+        runCurrent()
+
+        val live = controller.state.value as StreamState.Live
+        assertEquals(cooler, live.config.video)
+        assertEquals(2, engine.startCalls)
+        assertEquals(1, engine.stopCalls)
+    }
+
     private companion object {
         const val URL = "rtsp://192.168.1.50:8554/live"
     }

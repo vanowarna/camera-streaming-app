@@ -217,7 +217,9 @@ class StreamingService : Service() {
             }
         }
 
-        private fun createChannels(context: Context) {
+        internal const val CHANNEL_ALERTS_ID = CHANNEL_ALERTS
+
+        internal fun createChannels(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             manager.createNotificationChannel(
                 NotificationChannel(
