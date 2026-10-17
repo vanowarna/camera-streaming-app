@@ -131,3 +131,10 @@ Template:
 - **Cause:** (1) `ffprobe -read_intervals %+N` on a live RTSP stream with `-use_wallclock_as_timestamps` stops early. (2) `-show_entries packet=pts_time -of csv=p=0` can print a trailing comma (`2.064233,`), so a strict number filter drops every line.
 - **Fix:** Record with `ffmpeg -t N` (reliable) into a temporary file, then read packet times with `cut -d, -f1`. Validated against a local MediaMTX stream: about 98 % on clean 30 s segments (connect time) and a 6.0 s gap caught on a 6 s stall.
 - **Prevent:** Self-test measurement tools against a known stream, clean and with an injected fault, before giving them to the owner (as in L-014). And never `pkill -f` a pattern that also appears in your own command line.
+
+## L-019 Scripted edits must fail loudly (2026-10-17, P6)
+
+- **Symptom:** The P4 change "debug camera intent starts the foreground service" never existed; CI's background step passed anyway because the emulator kept the camera for the test's 15 s.
+- **Cause:** That edit used Python `str.replace`, which does nothing when the text does not match; the surrounding code had been reformatted.
+- **Fix:** Added the call; CI now asserts `isForeground=true` for `StreamingService` instead of just printing `dumpsys`.
+- **Prevent:** Always use an asserting replace helper (`assert old in s`) for scripted edits, and make CI checks assert the property they claim to test, not just log it.

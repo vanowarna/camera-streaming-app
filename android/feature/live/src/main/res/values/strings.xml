@@ -14,7 +14,7 @@
     <string name="live_camera_front">Front camera</string>
     <string name="live_quality">Quality</string>
     <string name="live_standby_title">Ready to stream</string>
-    <string name="live_standby_body">Press START, then open the address shown here in VLC (Media → Open Network Stream) on a device on the same Wi-Fi. You can lock the screen while streaming; open Background tips once so the phone does not stop it.</string>
+    <string name="live_standby_body">Press START, then open the address shown here in VLC (Media → Open Network Stream) on a device on the same Wi-Fi. Hold the phone the way you want the picture (upright or sideways) when you press START; it stays that way while streaming. You can lock the screen while streaming; open Background tips once so the phone does not stop it.</string>
     <string name="live_addresses">Open in VLC</string>
     <string name="live_hud_uptime">Uptime</string>
     <string name="live_hud_fps">FPS</string>
@@ -54,10 +54,6 @@
     <string name="video_bitrate">Bitrate</string>
     <string name="video_keyframe">Keyframe</string>
     <string name="video_wheel_hint">Flick or tap the wheels. Only sizes and frame rates this camera supports are shown. Changing size or FPS picks a matching bitrate; change it after if you like. A shorter keyframe interval lets viewers join faster.</string>
-    <string name="video_orientation">Stream orientation</string>
-    <string name="video_landscape">Landscape</string>
-    <string name="video_portrait">Portrait</string>
-    <string name="video_orientation_hint">The stream keeps this shape however the phone is held or turned. For a camera mounted sideways, choose Landscape.</string>
     <string name="video_stabilization">Stabilization</string>
     <string name="video_stabilization_hint">Steadier picture when the phone moves or is handheld. Slightly crops the image. Not every camera supports it.</string>
     <string name="video_apply">Use these settings</string>

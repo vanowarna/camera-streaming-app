@@ -36,17 +36,15 @@ import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.Resolution
-import io.github.vanowarna.afterlens.core.model.StreamOrientation
 import io.github.vanowarna.afterlens.core.model.VideoChoices
 import io.github.vanowarna.afterlens.core.model.VideoConfig
 import java.util.Locale
 
-/** Everything the user chooses before START (owner feedback, P6). */
-data class VideoSettings(
-    val video: VideoConfig,
-    val orientation: StreamOrientation = StreamOrientation.LANDSCAPE,
-    val stabilization: Boolean = false
-)
+/**
+ * Everything the user chooses before START (owner feedback, P6). The stream's orientation is not
+ * a setting: it follows how the phone is held at START.
+ */
+data class VideoSettings(val video: VideoConfig, val stabilization: Boolean = false)
 
 /** What this phone's current camera can do, for the settings wheels. */
 class VideoOptions(
@@ -67,7 +65,7 @@ internal fun formatBitrate(bps: Int): String = if (bps % 1_000_000 == 0) {
 
 /**
  * Full-screen picker: quick presets, then wheels for resolution, frame rate, bitrate and
- * keyframe interval, then stream orientation and stabilization.
+ * keyframe interval, then stabilization.
  */
 @Composable
 fun VideoSettingsSheet(
@@ -204,27 +202,6 @@ fun VideoSettingsSheet(
                 color = AfterlensColors.TextTertiary
             )
 
-            SectionLabel(stringResource(R.string.video_orientation))
-            Row(horizontalArrangement = Arrangement.spacedBy(AfterlensDimens.Space8)) {
-                Chip(
-                    text = stringResource(R.string.video_landscape),
-                    selected = draft.orientation == StreamOrientation.LANDSCAPE,
-                    onClick = { draft = draft.copy(orientation = StreamOrientation.LANDSCAPE) },
-                    tag = LiveScreenTags.ORIENTATION_LANDSCAPE
-                )
-                Chip(
-                    text = stringResource(R.string.video_portrait),
-                    selected = draft.orientation == StreamOrientation.PORTRAIT,
-                    onClick = { draft = draft.copy(orientation = StreamOrientation.PORTRAIT) },
-                    tag = LiveScreenTags.ORIENTATION_PORTRAIT
-                )
-            }
-            Text(
-                stringResource(R.string.video_orientation_hint),
-                style = AfterlensType.Caption,
-                color = AfterlensColors.TextTertiary
-            )
-
             Spacer(Modifier.height(AfterlensDimens.Space16))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -247,13 +224,7 @@ fun VideoSettingsSheet(
 
             Spacer(Modifier.height(AfterlensDimens.Space24))
             Text(
-                draft.video.summary() + " · " + stringResource(
-                    if (draft.orientation == StreamOrientation.LANDSCAPE) {
-                        R.string.video_landscape
-                    } else {
-                        R.string.video_portrait
-                    }
-                ),
+                draft.video.summary(),
                 style = AfterlensType.ReadoutSmall,
                 color = AfterlensColors.TextSecondary
             )

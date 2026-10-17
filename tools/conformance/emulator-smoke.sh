@@ -96,7 +96,10 @@ echo "== Camera in the background (foreground service) =="
 # Leave the app: the camera foreground service must keep the stream alive (P4).
 adb shell input keyevent KEYCODE_HOME
 sleep 5
-adb shell dumpsys activity services "$PKG" | grep -E "StreamingService|isForeground" || true
+adb shell dumpsys activity services "$PKG" > "$LOG_DIR/services.txt"
+grep -q "StreamingService" "$LOG_DIR/services.txt" && grep -q "isForeground=true" "$LOG_DIR/services.txt" \
+  || { cat "$LOG_DIR/services.txt"; echo "FAIL  the camera foreground service is not running"; exit 1; }
+echo "PASS  camera foreground service is running"
 ANY_ORIENTATION=1 "$HERE/check-stream.sh" "$URL" 1280 720 1
 adb shell am force-stop "$PKG"
 dump_logs > /dev/null

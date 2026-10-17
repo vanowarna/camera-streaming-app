@@ -6,18 +6,22 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -33,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensTheme
@@ -41,7 +46,6 @@ import io.github.vanowarna.afterlens.core.designsystem.TallyPill
 import io.github.vanowarna.afterlens.core.designsystem.TallyState
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
-import io.github.vanowarna.afterlens.core.model.StreamOrientation
 import io.github.vanowarna.afterlens.core.stream.StreamErrorCode
 import io.github.vanowarna.afterlens.core.stream.StreamState
 import io.github.vanowarna.afterlens.core.stream.VideoSourceKind
@@ -63,8 +67,6 @@ object LiveScreenTags {
     const val WHEEL_FPS = "wheel_fps"
     const val WHEEL_BITRATE = "wheel_bitrate"
     const val WHEEL_KEYFRAME = "wheel_keyframe"
-    const val ORIENTATION_LANDSCAPE = "orientation_landscape"
-    const val ORIENTATION_PORTRAIT = "orientation_portrait"
     const val CONNECT = "live_connect"
     const val CONNECT_SHEET = "live_connect_sheet"
 }
@@ -146,22 +148,9 @@ fun LiveScreen(
             onDismiss = { showConnect = false }
         )
     }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(AfterlensColors.BgBase)
-            .safeDrawingPadding()
-            .padding(AfterlensDimens.ScreenMargin)
-            .testTag(LiveScreenTags.ROOT)
-    ) {
-        Header(stream)
-        Spacer(Modifier.height(AfterlensDimens.Space12))
-        notice()
-
+    val viewport: @Composable (Modifier) -> Unit = { viewportModifier ->
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+            modifier = viewportModifier
                 .background(AfterlensColors.BgSurface, frame)
                 .border(
                     AfterlensDimens.Hairline,
@@ -177,14 +166,14 @@ fun LiveScreen(
                 else -> StandbyHint(stream)
             }
         }
-
+    }
+    val details: @Composable () -> Unit = {
         if (live != null) {
             Spacer(Modifier.height(AfterlensDimens.Space12))
             Hud(live)
             Spacer(Modifier.height(AfterlensDimens.Space8))
             Endpoints(live.endpoints, state.login?.username)
         }
-
         Spacer(Modifier.height(AfterlensDimens.Space12))
         val canChange = stream is StreamState.Idle || stream is StreamState.Error
         SettingsRow(state, enabled = canChange, onOpen = { showVideo = true })
@@ -192,7 +181,45 @@ fun LiveScreen(
         Controls(state, actions, onConnect = { showConnect = true })
         extraContent()
     }
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(AfterlensColors.BgBase)
+            .safeDrawingPadding()
+            .padding(AfterlensDimens.ScreenMargin)
+            .testTag(LiveScreenTags.ROOT)
+    ) {
+        if (maxWidth > maxHeight) {
+            // Landscape: the preview takes the left side at full height; everything else scrolls
+            // in a panel on the right, so nothing squeezes the picture.
+            Row(Modifier.fillMaxSize()) {
+                viewport(Modifier.weight(1f).fillMaxHeight())
+                Spacer(Modifier.width(AfterlensDimens.Space16))
+                Column(
+                    Modifier
+                        .width(LandscapePanelWidth)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Header(stream)
+                    Spacer(Modifier.height(AfterlensDimens.Space12))
+                    notice()
+                    details()
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Header(stream)
+                Spacer(Modifier.height(AfterlensDimens.Space12))
+                notice()
+                viewport(Modifier.weight(1f).fillMaxWidth())
+                details()
+            }
+        }
+    }
 }
+
+private val LandscapePanelWidth = 320.dp
 
 @Composable
 private fun Header(stream: StreamState) {
@@ -393,15 +420,8 @@ private fun SettingsRow(state: LiveUiState, enabled: Boolean, onOpen: () -> Unit
             .fillMaxWidth()
             .testTag(LiveScreenTags.VIDEO_SETTINGS)
     ) {
-        val orientation = stringResource(
-            if (settings.orientation == StreamOrientation.LANDSCAPE) {
-                R.string.video_landscape
-            } else {
-                R.string.video_portrait
-            }
-        )
         Text(
-            "${settings.video.summary()} · $orientation",
+            settings.video.summary(),
             style = AfterlensType.Label,
             color = AfterlensColors.TextPrimary,
             modifier = Modifier.weight(1f)

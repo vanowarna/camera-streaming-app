@@ -27,13 +27,12 @@ class LiveScreenTest {
         composeRule.onNodeWithTag(LiveScreenTags.START_STOP).assertIsDisplayed()
     }
 
-    /** P6: the quality button opens the video settings with the wheels and orientation. */
+    /** P6: the quality button opens the video settings with the wheels. */
     @Test
     fun videoSettingsSheetOpens() {
         composeRule.onNodeWithTag(LiveScreenTags.VIDEO_SETTINGS).performClick()
         composeRule.onNodeWithTag(LiveScreenTags.VIDEO_SHEET).assertIsDisplayed()
         composeRule.onNodeWithTag(LiveScreenTags.WHEEL_FPS).assertIsDisplayed()
-        composeRule.onNodeWithTag(LiveScreenTags.ORIENTATION_PORTRAIT).performClick()
         composeRule.onNodeWithTag(LiveScreenTags.VIDEO_APPLY).performClick()
         composeRule.onNodeWithTag(LiveScreenTags.VIDEO_SETTINGS).assertIsDisplayed()
     }

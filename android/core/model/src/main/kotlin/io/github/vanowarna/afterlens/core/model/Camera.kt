@@ -9,10 +9,26 @@ enum class CameraFacing {
 }
 
 /**
- * Which way up the stream is, chosen before START and independent of how the phone is held
- * (owner feedback, P6). Landscape is the usual CCTV/NVR shape.
+ * The stream follows the phone's orientation at START and keeps it while streaming (owner
+ * feedback, P6; a fixed orientation setting squeezed the picture because the camera pipeline
+ * needs the screen and the stream to agree).
  */
-enum class StreamOrientation { LANDSCAPE, PORTRAIT }
+object StreamRotation {
+    /**
+     * Camera rotation in degrees for the screen rotation (`Surface.ROTATION_0..270` = 0..3):
+     * upright portrait 90, landscape left 0, upside-down 270, landscape right 180.
+     */
+    fun forDisplayRotation(surfaceRotation: Int): Int = when (surfaceRotation) {
+        0 -> 90
+        1 -> 0
+        2 -> 270
+        3 -> 180
+        else -> 0
+    }
+
+    /** True if the stream is taller than wide. */
+    fun isPortrait(rotationDegrees: Int): Boolean = rotationDegrees == 90 || rotationDegrees == 270
+}
 
 data class Resolution(val width: Int, val height: Int) {
     /** "1080p", "720p", "4K", or "1440×1080" for non-16:9 sizes. */
