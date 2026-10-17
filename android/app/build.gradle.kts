@@ -17,6 +17,19 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // A fixed, public debug key (password "android"), so every CI build of the debug app can
+        // be installed over the previous one. It signs ONLY the debug app
+        // (io.github.vanowarna.afterlens.debug); release builds are signed with a private key
+        // from CI secrets in P10.
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
             // Lets a debug build sit next to a release build on the same phone (doc 08 §8).
