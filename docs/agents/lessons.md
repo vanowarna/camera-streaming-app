@@ -124,3 +124,10 @@ Template:
 - **Cause:** The RTSP server waited only 5 s for the encoder's first SPS/PPS ("Video info is null"), then failed; stopping the engine released the camera. The emulated camera plus the software encoder can take longer than 5 s to deliver the first frame.
 - **Fix:** Our server fork waits up to 20 s. The controller logs the engine error (added in P4), which is what revealed it.
 - **Prevent:** Log every failure reason at the place it turns into an error state, and read the earliest app error before blaming the environment. L-016's settle wait stays (it is harmless) but was not the root cause.
+
+## L-018 Two ffprobe traps when measuring live streams (2026-10-17, P6)
+
+- **Symptom:** The first `soak.sh` counted about 7 s of frames per 30 s segment, then about 0.2 %.
+- **Cause:** (1) `ffprobe -read_intervals %+N` on a live RTSP stream with `-use_wallclock_as_timestamps` stops early. (2) `-show_entries packet=pts_time -of csv=p=0` can print a trailing comma (`2.064233,`), so a strict number filter drops every line.
+- **Fix:** Record with `ffmpeg -t N` (reliable) into a temporary file, then read packet times with `cut -d, -f1`. Validated against a local MediaMTX stream: about 98 % on clean 30 s segments (connect time) and a 6.0 s gap caught on a 6 s stall.
+- **Prevent:** Self-test measurement tools against a known stream, clean and with an injected fault, before giving them to the owner (as in L-014). And never `pkill -f` a pattern that also appears in your own command line.
