@@ -50,11 +50,17 @@ class MainActivity : ComponentActivity() {
             intent.getBooleanExtra(EXTRA_START_TEST_PATTERN, false) ->
                 controller.start(TestPatternConfig, VideoSourceKind.SYNTHETIC)
 
-            intent.getBooleanExtra(EXTRA_START_CAMERA, false) ->
+            intent.getBooleanExtra(EXTRA_START_CAMERA, false) -> {
+                // Same as the START button: enter the foreground first (camera service).
+                StreamingService.start(this)
                 controller.start(
-                    StreamConfig(video = QualityPreset.LOW.video),
+                    StreamConfig(
+                        video = QualityPreset.LOW.video,
+                        rotationDegrees = displayRotationDegrees(this)
+                    ),
                     VideoSourceKind.CAMERA
                 )
+            }
         }
     }
 

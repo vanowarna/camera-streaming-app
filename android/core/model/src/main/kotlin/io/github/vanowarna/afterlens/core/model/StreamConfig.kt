@@ -73,13 +73,28 @@ data class StreamConfig(
     val server: ServerConfig = ServerConfig(),
     val audioEnabled: Boolean = false,
     val camera: CameraFacing = CameraFacing.BACK,
-    val orientation: StreamOrientation = StreamOrientation.LANDSCAPE,
+    /**
+     * Camera rotation (0/90/180/270), taken from the screen at START so restarts keep the same
+     * shape (see [StreamRotation]). 0 = landscape.
+     */
+    val rotationDegrees: Int = 0,
     /** Electronic image stabilization, if the camera has it (steadier picture when handheld). */
     val stabilization: Boolean = false
 ) {
-    fun validate(): List<ConfigError> = video.validate() + server.validate()
+    fun validate(): List<ConfigError> = video.validate() + server.validate() +
+        if (rotationDegrees in
+            VALID_ROTATIONS
+        ) {
+            emptyList()
+        } else {
+            listOf(ConfigError.InvalidRotation(rotationDegrees))
+        }
 
     val isValid: Boolean get() = validate().isEmpty()
+
+    private companion object {
+        val VALID_ROTATIONS = setOf(0, 90, 180, 270)
+    }
 }
 
 /** A broken configuration rule, with the offending value for messages and logs. */
@@ -92,4 +107,5 @@ sealed interface ConfigError {
     data class PortOutOfRange(val port: Int) : ConfigError
     data class InvalidPath(val path: String) : ConfigError
     data class MaxClientsOutOfRange(val maxClients: Int) : ConfigError
+    data class InvalidRotation(val degrees: Int) : ConfigError
 }

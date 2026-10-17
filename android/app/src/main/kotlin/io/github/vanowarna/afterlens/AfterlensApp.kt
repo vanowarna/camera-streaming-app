@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,9 +42,11 @@ import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.DeviceCapabilities
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.StreamConfig
+import io.github.vanowarna.afterlens.core.model.StreamRotation
 import io.github.vanowarna.afterlens.core.model.VideoConfig
 import io.github.vanowarna.afterlens.core.stream.StreamState
 import io.github.vanowarna.afterlens.core.stream.VideoSourceKind
+import io.github.vanowarna.afterlens.core.stream.isActive
 import io.github.vanowarna.afterlens.feature.diagnostics.DiagnosticsScreen
 import io.github.vanowarna.afterlens.feature.live.CameraAccess
 import io.github.vanowarna.afterlens.feature.live.LiveActions
@@ -63,6 +67,17 @@ fun AfterlensApp(container: AppContainer) {
     var screen by rememberSaveable { mutableStateOf(Screen.LIVE) }
     val controller = container.streamController
     val state by controller.state.collectAsStateWithLifecycle()
+    // The screen follows the phone's rotation until START, then stays put while streaming so the
+    // stream and the screen keep the same orientation (owner feedback, P6).
+    val activity = LocalContext.current.findActivity()
+    val streaming = state.isActive
+    LaunchedEffect(streaming) {
+        activity?.requestedOrientation = if (streaming) {
+            ActivityInfo.SCREEN_ORIENTATION_LOCKED
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
     when (screen) {
         Screen.LIVE -> LiveRoute(
             container = container,
@@ -151,7 +166,7 @@ private fun LiveRoute(
         facing = facing,
         canFlip = canFlip,
         settings = video?.let {
-            VideoSettings(it, selection.orientation, selection.stabilization)
+            VideoSettings(it, selection.stabilization)
         },
         options = VideoOptions(
             presets = capabilities.presetsFor(facing),
@@ -179,7 +194,7 @@ private fun LiveRoute(
                     StreamConfig(
                         video = chosen,
                         camera = current.facing,
-                        orientation = current.orientation,
+                        rotationDegrees = displayRotationDegrees(context),
                         stabilization = current.stabilization
                     ),
                     VideoSourceKind.CAMERA
@@ -198,7 +213,6 @@ private fun LiveRoute(
                 container.cameraSettings.update {
                     it.copy(
                         video = settings.video,
-                        orientation = settings.orientation,
                         stabilization = settings.stabilization
                     )
                 }
@@ -310,6 +324,17 @@ private fun effectiveVideo(
     saved
 } else {
     capabilities.bestPreset(QualityPreset.STANDARD, facing)?.video
+}
+
+/** The camera rotation matching how the phone is held right now (see StreamRotation). */
+internal fun displayRotationDegrees(context: Context): Int {
+    val rotation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        context.findActivity()?.display?.rotation
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(android.view.WindowManager::class.java)?.defaultDisplay?.rotation
+    } ?: android.view.Surface.ROTATION_0
+    return StreamRotation.forDisplayRotation(rotation)
 }
 
 private fun cameraAccess(context: Context, settings: CameraSettings): CameraAccess {

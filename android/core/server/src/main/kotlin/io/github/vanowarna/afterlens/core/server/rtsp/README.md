@@ -16,7 +16,7 @@ Changes from the original:
 - **Request limits**: lines ≤ 4 KB, ≤ 64 header lines, bodies ≤ 8 KB (`RtspRequestReader`).
   The original read lines and bodies of any size.
 - **Encoder start**: waits up to 20 s (was 5 s) for the first SPS/PPS before failing.
-- **Handshake timeout**: a viewer must reach `PLAY` within 15 s.
+- **Handshake timeout**: a viewer must reach `PLAY` within 60 s (time to type the password in VLC).
 - **Per-viewer session IDs** (random) instead of one fixed ID shared by all.
 - **Path check**: only `rtsp://host:port/<path>` (default `live`) is served; other paths get 404.
 - `GET_PARAMETER` keep-alives answered with 200; server name "Afterlens"; each connection's own

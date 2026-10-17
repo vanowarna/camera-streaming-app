@@ -250,6 +250,8 @@ class ServerClient internal constructor(
 
     private companion object {
         const val TAG = "RtspClient"
-        const val HANDSHAKE_TIMEOUT_MS = 15_000
+
+        // Long enough for a person to type the password into VLC's login dialog (owner report).
+        const val HANDSHAKE_TIMEOUT_MS = 60_000
     }
 }

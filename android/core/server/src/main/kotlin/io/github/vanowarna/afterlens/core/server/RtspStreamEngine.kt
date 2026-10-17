@@ -1,8 +1,6 @@
 package io.github.vanowarna.afterlens.core.server
 
 import android.content.Context
-import android.hardware.display.DisplayManager
-import android.view.Display
 import android.view.Surface
 import com.pedro.common.ConnectChecker
 import com.pedro.common.VideoCodec as PedroVideoCodec
@@ -14,7 +12,6 @@ import com.pedro.encoder.input.video.CameraHelper
 import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.StreamConfig
-import io.github.vanowarna.afterlens.core.model.StreamOrientation
 import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.security.AuthThrottle
 import io.github.vanowarna.afterlens.core.security.Credentials
@@ -94,7 +91,7 @@ class RtspStreamEngine(
                 }
                 cameraSource.setCameraCallback(CameraEvents(onEvent))
                 videoSource = cameraSource
-                rotation = cameraRotation(config.orientation)
+                rotation = config.rotationDegrees
             }
         }
 
@@ -254,19 +251,6 @@ class RtspStreamEngine(
             if (target.isOnPreview) target.stopPreview()
             target.startPreview(preview.surface, preview.width, preview.height)
         }.onFailure { Logger.w(TAG, "Preview failed", it) }
-    }
-
-    /**
-     * RootEncoder rotation for the chosen stream [orientation], independent of how the phone is
-     * held (the app UI is locked to portrait; upside-down screens are corrected).
-     */
-    private fun cameraRotation(orientation: StreamOrientation): Int {
-        val displayRotation = appContext.getSystemService(DisplayManager::class.java)
-            ?.getDisplay(Display.DEFAULT_DISPLAY)?.rotation
-        return when (orientation) {
-            StreamOrientation.PORTRAIT -> if (displayRotation == Surface.ROTATION_180) 270 else 90
-            StreamOrientation.LANDSCAPE -> if (displayRotation == Surface.ROTATION_270) 180 else 0
-        }
     }
 
     /** No viewers over mobile data or a VPN (doc 07 §5). */

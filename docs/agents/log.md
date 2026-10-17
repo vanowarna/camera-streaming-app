@@ -135,3 +135,11 @@ Entry template:
 - **Verified:** Locally: Spotless clean; JVM tests pass (new: 6 video choices, 8 watchdog/reconfigure, 3 thermal, 2 ring buffer). `soak.sh` self-tested against MediaMTX (clean run about 98 % on 30 s segments, 6 s stall caught). Android build and emulator: see CI on the PR.
 - **Decisions:** none new; P6 additions recorded in doc 16. Lessons L-018.
 - **Open / next:** Owner: 24 h soak on two phones and the router-unplug test; then tag `v0.1.0`.
+
+## 2026-10-17 — P6 fix — Orientation follows the phone
+
+- **Branch / PR:** `fix/p6-auto-orientation` → `develop`
+- **Owner report:** the Landscape/Portrait setting squeezed the picture ("compresses the top view"). Wanted: no setting; the app and the stream follow how the phone is held at START, and the orientation locks while streaming. Diagnostics report showed viewers dropped with `SocketTimeoutException` while typing the password in VLC.
+- **Cause:** RootEncoder's camera pipeline assumes the screen and the stream have the same orientation; the portrait-locked screen with a landscape stream broke that.
+- **Done:** removed the orientation setting and the portrait lock. `StreamConfig.rotationDegrees` is taken from the screen at START (`StreamRotation`, tested) and reused by watchdog restarts. The screen locks (`SCREEN_ORIENTATION_LOCKED`) while a stream is active and follows the phone otherwise. New landscape layout: preview on the left at full height, controls in a scrolling panel on the right. Login window 15 s → 60 s. Also fixed: the debug camera intent never started the foreground service (a P4 edit silently did not apply), so CI's background step now asserts the service is in the foreground.
+- **Verified:** Locally: Spotless clean; JVM tests pass (new `StreamRotationTest`). Android build and emulator: see CI on the PR.

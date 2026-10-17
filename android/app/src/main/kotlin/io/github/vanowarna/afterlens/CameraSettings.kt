@@ -3,7 +3,6 @@ package io.github.vanowarna.afterlens
 import android.content.Context
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
-import io.github.vanowarna.afterlens.core.model.StreamOrientation
 import io.github.vanowarna.afterlens.core.model.VideoConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 data class CameraSelection(
     val video: VideoConfig = QualityPreset.STANDARD.video,
     val facing: CameraFacing = CameraFacing.BACK,
-    val orientation: StreamOrientation = StreamOrientation.LANDSCAPE,
     val stabilization: Boolean = false
 )
 
@@ -47,7 +45,6 @@ class CameraSettings(context: Context) {
             .putInt(KEY_BITRATE, next.video.bitrateBps)
             .putInt(KEY_KEYFRAME, next.video.keyframeIntervalSeconds)
             .putString(KEY_FACING, next.facing.name)
-            .putString(KEY_ORIENTATION, next.orientation.name)
             .putBoolean(KEY_STABILIZATION, next.stabilization)
             .apply()
     }
@@ -69,10 +66,6 @@ class CameraSettings(context: Context) {
         return CameraSelection(
             video = video,
             facing = enumOrDefault(prefs.getString(KEY_FACING, null), CameraFacing.BACK),
-            orientation = enumOrDefault(
-                prefs.getString(KEY_ORIENTATION, null),
-                StreamOrientation.LANDSCAPE
-            ),
             stabilization = prefs.getBoolean(KEY_STABILIZATION, false)
         )
     }
@@ -87,7 +80,6 @@ class CameraSettings(context: Context) {
         const val KEY_FPS = "fps"
         const val KEY_BITRATE = "bitrate"
         const val KEY_KEYFRAME = "keyframe"
-        const val KEY_ORIENTATION = "orientation"
         const val KEY_STABILIZATION = "stabilization"
         const val KEY_FACING = "facing"
         const val KEY_ASKED_CAMERA = "asked_camera"
