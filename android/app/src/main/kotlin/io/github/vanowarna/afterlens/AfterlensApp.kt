@@ -44,6 +44,7 @@ import io.github.vanowarna.afterlens.core.model.DeviceCapabilities
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.StreamRotation
+import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.model.VideoConfig
 import io.github.vanowarna.afterlens.core.stream.AudioAtStart
 import io.github.vanowarna.afterlens.core.stream.AudioPolicy
@@ -174,6 +175,11 @@ private fun LiveRoute(
     val other = facing.flipped()
     val canFlip = capabilities.camera(other) != null &&
         (live == null || video == null || capabilities.supports(video, other))
+    // Encoder queries are slow-ish; the Live screen recomposes every second while streaming.
+    val codec = video?.codec ?: VideoCodec.H264
+    val options = remember(capabilities, facing, codec) {
+        videoOptions(capabilities, facing, codec)
+    }
 
     val uiState = LiveUiState(
         stream = stream,
@@ -184,11 +190,7 @@ private fun LiveRoute(
         settings = video?.let {
             VideoSettings(it, stabilization = selection.stabilization, audio = selection.audio)
         },
-        options = VideoOptions(
-            presets = capabilities.presetsFor(facing),
-            resolutions = capabilities.resolutionsFor(facing),
-            fpsFor = { capabilities.fpsFor(facing, it) }
-        ),
+        options = options,
         login = LoginInfo(credentials.username, credentials.password)
     )
 
@@ -356,7 +358,9 @@ private fun effectiveVideo(
 ): VideoConfig? = if (capabilities.supports(saved, facing)) {
     saved
 } else {
-    capabilities.bestPreset(QualityPreset.STANDARD, facing)?.video
+    // Keep H.265 if this camera can use it; otherwise fall back to H.264.
+    capabilities.bestPreset(QualityPreset.STANDARD, facing, saved.codec)?.videoFor(saved.codec)
+        ?: capabilities.bestPreset(QualityPreset.STANDARD, facing)?.video
 }
 
 /**
@@ -395,6 +399,20 @@ private fun canAskForMicrophone(context: Context, settings: CameraSettings): Boo
 private fun showNoMicrophone(context: Context) {
     Toast.makeText(context, R.string.audio_permission_denied, Toast.LENGTH_LONG).show()
 }
+
+/** The settings-sheet choices for [facing] with [codec]; other codecs on demand. */
+private fun videoOptions(
+    capabilities: DeviceCapabilities,
+    facing: CameraFacing,
+    codec: VideoCodec
+): VideoOptions = VideoOptions(
+    presets = capabilities.presetsFor(facing, codec),
+    resolutions = capabilities.resolutionsFor(facing, codec),
+    fpsFor = { capabilities.fpsFor(facing, it, codec) },
+    codec = codec,
+    codecs = capabilities.codecsFor(facing),
+    optionsFor = { videoOptions(capabilities, facing, it) }
+)
 
 /** The camera rotation matching how the phone is held right now (see StreamRotation). */
 internal fun displayRotationDegrees(context: Context): Int {

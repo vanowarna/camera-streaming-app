@@ -52,11 +52,59 @@ object VideoChoices {
     /** Smallest frame size offered; smaller sizes are rarely useful for a camera stream. */
     const val MIN_WIDTH = 640
 
-    /** A bitrate that suits [width]×[height] at [fps]: about 0.07 bits per pixel. */
-    fun suggestedBitrate(width: Int, height: Int, fps: Int): Int {
-        val target = width.toLong() * height * fps * 7 / 100
-        return bitratesBps.firstOrNull { it >= target } ?: bitratesBps.last()
+    /** H.265 needs about this share of the H.264 bitrate for the same picture quality. */
+    const val H265_BITRATE_PERCENT = 60
+
+    /**
+     * A bitrate that suits [width]×[height] at [fps]: about 0.07 bits per pixel for H.264, and
+     * [H265_BITRATE_PERCENT] % of that for H.265; rounded up to a wheel choice.
+     */
+    fun suggestedBitrate(
+        width: Int,
+        height: Int,
+        fps: Int,
+        codec: VideoCodec = VideoCodec.H264
+    ): Int = roundUp(forCodec(width.toLong() * height * fps * 7 / 100, codec))
+
+    /**
+     * [video] moved to [codec]: the same size and frame rate if the encoder allows them, else the
+     * largest offered [sizes] not bigger than it and the nearest lower frame rate, with a
+     * suggested bitrate. [fpsFor] lists the frame rates [codec]'s encoder accepts at a size.
+     */
+    fun withCodec(
+        video: VideoConfig,
+        codec: VideoCodec,
+        sizes: List<Resolution>,
+        fpsFor: (Resolution) -> List<Int>
+    ): VideoConfig {
+        val current = Resolution(video.width, video.height)
+        val pixels = video.width * video.height
+        val size = when {
+            sizes.isEmpty() || current in sizes -> current
+            else -> sizes.firstOrNull { it.width * it.height <= pixels } ?: sizes.last()
+        }
+        val rates = fpsFor(size)
+        val fps = rates.lastOrNull { it <= video.fps } ?: rates.firstOrNull() ?: video.fps
+        return video.copy(
+            width = size.width,
+            height = size.height,
+            fps = fps,
+            bitrateBps = suggestedBitrate(size.width, size.height, fps, codec),
+            codec = codec
+        )
     }
+
+    /** [h264Bps] scaled for [codec] and rounded up to a wheel choice (for presets). */
+    fun bitrateFor(h264Bps: Int, codec: VideoCodec): Int =
+        if (codec == VideoCodec.H264) h264Bps else roundUp(forCodec(h264Bps.toLong(), codec))
+
+    private fun forCodec(h264Bps: Long, codec: VideoCodec): Long = when (codec) {
+        VideoCodec.H264 -> h264Bps
+        VideoCodec.H265 -> h264Bps * H265_BITRATE_PERCENT / 100
+    }
+
+    private fun roundUp(target: Long): Int =
+        bitratesBps.firstOrNull { it >= target } ?: bitratesBps.last()
 }
 
 /**
@@ -73,69 +121,106 @@ data class CameraCapabilities(
 
 /**
  * Everything the phone can do, probed once per launch. [encoderSupports] answers whether the
- * video encoder accepts a resolution and frame rate.
+ * video encoder for the config's codec accepts its resolution and frame rate.
+ *
+ * @param encoderCodecs the codecs with at least one encoder on this phone (H.265 is optional,
+ *   doc 02 F-03; options without an encoder are hidden, F-07)
  */
 class DeviceCapabilities(
     val cameras: List<CameraCapabilities>,
+    val encoderCodecs: Set<VideoCodec> = setOf(VideoCodec.H264),
     private val encoderSupports: (VideoConfig) -> Boolean
 ) {
+    /** True if the phone has an H.265 (HEVC) encoder at all. */
+    val h265Available: Boolean get() = VideoCodec.H265 in encoderCodecs
+
     fun camera(facing: CameraFacing): CameraCapabilities? = cameras.firstOrNull {
         it.facing == facing
     }
 
-    /** True if [facing]'s camera and the encoder can both handle [preset]. */
-    fun supports(preset: QualityPreset, facing: CameraFacing): Boolean =
-        supports(preset.video, facing)
+    /**
+     * The codecs to offer for [facing]: those with an encoder that takes at least one of the
+     * camera's sizes. H.264 comes first.
+     */
+    fun codecsFor(facing: CameraFacing): List<VideoCodec> = VideoCodec.entries.filter {
+        it in encoderCodecs && resolutionsFor(facing, it).isNotEmpty()
+    }
+
+    /** True if an encoder accepts [video] (size, frame rate and codec), whatever the camera. */
+    fun encoderAccepts(video: VideoConfig): Boolean =
+        video.codec in encoderCodecs && encoderSupports(video)
+
+    /** True if [facing]'s camera and the [codec] encoder can both handle [preset]. */
+    fun supports(
+        preset: QualityPreset,
+        facing: CameraFacing,
+        codec: VideoCodec = VideoCodec.H264
+    ): Boolean = supports(preset.videoFor(codec), facing)
 
     /** True if [facing]'s camera and the encoder can both handle [video]. */
     fun supports(video: VideoConfig, facing: CameraFacing): Boolean {
         val camera = camera(facing) ?: return false
         val sizeOffered = camera.sizes.any { it.width == video.width && it.height == video.height }
-        return sizeOffered && camera.maxFps >= video.fps && encoderSupports(video)
+        return sizeOffered && camera.maxFps >= video.fps && encoderAccepts(video)
     }
 
     /**
      * Frame sizes for the resolution wheel: 16:9 and 4:3 sizes the camera offers, at least
-     * [VideoChoices.MIN_WIDTH] wide, that the encoder accepts at 15 fps; largest first.
+     * [VideoChoices.MIN_WIDTH] wide, that the [codec] encoder accepts at 15 fps; largest first.
      */
-    fun resolutionsFor(facing: CameraFacing): List<Resolution> {
+    fun resolutionsFor(
+        facing: CameraFacing,
+        codec: VideoCodec = VideoCodec.H264
+    ): List<Resolution> {
         val camera = camera(facing) ?: return emptyList()
         return camera.sizes
             .filter {
                 it.width >= VideoChoices.MIN_WIDTH && it.width % 2 == 0 && it.height % 2 == 0
             }
             .filter { it.width * 9 == it.height * 16 || it.width * 3 == it.height * 4 }
-            .filter { encoderSupports(probeConfig(it, fps = 15)) }
+            .filter { encoderAccepts(probeConfig(it, fps = 15, codec)) }
             .distinct()
             .sortedByDescending { it.width * it.height }
     }
 
-    /** Frame rates for the fps wheel at [resolution]. */
-    fun fpsFor(facing: CameraFacing, resolution: Resolution): List<Int> {
+    /** Frame rates for the fps wheel at [resolution] with the [codec] encoder. */
+    fun fpsFor(
+        facing: CameraFacing,
+        resolution: Resolution,
+        codec: VideoCodec = VideoCodec.H264
+    ): List<Int> {
         val camera = camera(facing) ?: return emptyList()
         return VideoChoices.fps.filter {
-            it <= camera.maxFps && encoderSupports(probeConfig(resolution, it))
+            it <= camera.maxFps && encoderAccepts(probeConfig(resolution, it, codec))
         }
     }
 
-    private fun probeConfig(size: Resolution, fps: Int) = VideoConfig(
+    private fun probeConfig(size: Resolution, fps: Int, codec: VideoCodec) = VideoConfig(
         width = size.width,
         height = size.height,
         fps = fps,
-        bitrateBps = VideoChoices.suggestedBitrate(size.width, size.height, fps),
-        keyframeIntervalSeconds = 2
+        bitrateBps = VideoChoices.suggestedBitrate(size.width, size.height, fps, codec),
+        keyframeIntervalSeconds = 2,
+        codec = codec
     )
 
-    /** The presets to offer for [facing], lowest first (F-07: unsupported presets are hidden). */
-    fun presetsFor(facing: CameraFacing): List<QualityPreset> =
-        QualityPreset.entries.filter { supports(it, facing) }
+    /**
+     * The presets to offer for [facing] with [codec], lowest first (F-07: unsupported presets
+     * are hidden).
+     */
+    fun presetsFor(facing: CameraFacing, codec: VideoCodec = VideoCodec.H264): List<QualityPreset> =
+        QualityPreset.entries.filter { supports(it, facing, codec) }
 
     /**
-     * The preset to use: [wanted] if it works on [facing], otherwise the best supported preset
-     * below it, otherwise the lowest supported one. Null if nothing works.
+     * The preset to use: [wanted] if it works on [facing] with [codec], otherwise the best
+     * supported preset below it, otherwise the lowest supported one. Null if nothing works.
      */
-    fun bestPreset(wanted: QualityPreset, facing: CameraFacing): QualityPreset? {
-        val available = presetsFor(facing)
+    fun bestPreset(
+        wanted: QualityPreset,
+        facing: CameraFacing,
+        codec: VideoCodec = VideoCodec.H264
+    ): QualityPreset? {
+        val available = presetsFor(facing, codec)
         return available.lastOrNull { it <= wanted } ?: available.firstOrNull()
     }
 }

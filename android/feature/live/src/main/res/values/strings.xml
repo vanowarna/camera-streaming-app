@@ -49,6 +49,8 @@
     <string name="connect_new_password_hint">Viewers using the old password will need the new one.</string>
     <string name="connect_stop_first">Stop the stream to change the password.</string>
     <string name="video_title">Video settings</string>
+    <string name="video_codec">Codec</string>
+    <string name="video_codec_hint">H.265 needs about half the bitrate for the same quality, but some older players and NVRs can\'t play it.</string>
     <string name="video_presets">Quick presets</string>
     <string name="video_custom">Custom</string>
     <string name="video_resolution">Size</string>
