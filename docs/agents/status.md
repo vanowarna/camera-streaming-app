@@ -8,12 +8,12 @@
 
 | Item | Value |
 |---|---|
-| Current phase | **P6 MVP hardening** (in review); P5 merged. Owner tested P3–P5 on the Redmi (works) and gave feedback, folded into P6 |
+| Current phase | **P7 Pro controls + H.265 + audio** (in review); P6 and the orientation fix merged |
 | Roadmap | Approved by the owner on 2026-10-13; P0 → P2 authorized then, P3 onward on 2026-10-16 (stop where owner input is needed) |
-| Active task | P6-T01..T05, T07..T10 on `phase/p6-mvp-hardening` |
-| Next task | Green CI → merge P6 → owner: 24 h soak on two phones (`tools/soak/soak.sh`) → tag `v0.1.0` |
+| Active task | P7 (pro controls, H.265, audio) on `phase/p7-pro-controls` |
+| Next task | Green CI → merge P7 → owner tests P7 on the Redmi; owner 24 h soak on two phones → tag `v0.1.0`; then P8 |
 | Last phase tag | — |
-| Latest pre-release | — |
+| Latest pre-release | `dev-latest` (Development build, updated on every `develop` merge) |
 
 ## Phase progress
 
@@ -26,8 +26,9 @@
 | P3 Live camera → RTSP | ✅ Merged (vanowarna/camera-streaming-app#5); emulator camera conformance green; owner exit test pending | — |
 | P4 Background streaming | ✅ Merged (vanowarna/camera-streaming-app#6); owner 60-min screen-off test pending | — |
 | P5 Connect & security | ✅ Merged (vanowarna/camera-streaming-app#7); owner: works on the Redmi | — |
-| P6 MVP hardening (v0.1.0) | 🟡 In review (`phase/p6-mvp-hardening`) | — |
-| P7–P10 v1.0 | ⬜ | — |
+| P6 MVP hardening (v0.1.0) | ✅ Merged (vanowarna/camera-streaming-app#8, orientation fix vanowarna/camera-streaming-app#9); owner 24 h soak pending | — |
+| P7 Pro controls + H.265 + audio | 🟡 In review (`phase/p7-pro-controls`) | — |
+| P8–P10 v1.0 | ⬜ | — |
 | P11–P14 iOS | ⬜ | — |
 
 ## Open PRs
