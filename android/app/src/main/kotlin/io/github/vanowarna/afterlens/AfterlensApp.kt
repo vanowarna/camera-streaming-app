@@ -91,6 +91,7 @@ fun AfterlensApp(container: AppContainer) {
 
         Screen.DIAGNOSTICS -> {
             BackHandler { screen = Screen.LIVE }
+            val context = LocalContext.current
             DiagnosticsScreen(
                 state = state,
                 testPatternAvailable = BuildConfig.DEBUG,
@@ -98,7 +99,8 @@ fun AfterlensApp(container: AppContainer) {
                     controller.start(TestPatternConfig, VideoSourceKind.SYNTHETIC)
                 },
                 onStop = controller::stop,
-                onBack = { screen = Screen.LIVE }
+                onBack = { screen = Screen.LIVE },
+                onShareReport = { DiagnosticsReport.share(context) }
             )
         }
     }

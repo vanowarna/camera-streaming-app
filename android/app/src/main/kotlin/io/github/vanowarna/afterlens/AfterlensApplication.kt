@@ -5,14 +5,19 @@ import android.util.Log
 import io.github.vanowarna.afterlens.core.common.LogLevel
 import io.github.vanowarna.afterlens.core.common.LogSink
 import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.common.RingBufferSink
 
 class AfterlensApplication : Application() {
     lateinit var container: AppContainer
         private set
 
+    /** The last log lines, for the Diagnostics report. */
+    val recentLogs = RingBufferSink()
+
     override fun onCreate() {
         super.onCreate()
-        Logger.install(LogcatSink)
+        Logger.install(LogcatSink, recentLogs)
+        CrashReporter.install(this, recentLogs)
         container = AppContainer(this)
         Logger.i("App", "Afterlens ${BuildConfig.VERSION_NAME} started")
     }

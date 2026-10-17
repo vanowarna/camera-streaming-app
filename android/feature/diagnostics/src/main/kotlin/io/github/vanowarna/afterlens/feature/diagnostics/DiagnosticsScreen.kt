@@ -38,11 +38,12 @@ object DiagnosticsTags {
     const val STOP = "diag_stop"
     const val STATE = "diag_state"
     const val ENDPOINT = "diag_endpoint"
+    const val SHARE_REPORT = "diag_share_report"
 }
 
 /**
- * Debug/diagnostics screen (doc 02 F-19). Phase 2 offers the synthetic test-pattern stream
- * (P2-T06); logs and export arrive in Phase 6.
+ * Debug/diagnostics screen (doc 02 F-19): the synthetic test-pattern stream (P2-T06) and a
+ * shareable report with logs (P6-T03).
  */
 @Composable
 fun DiagnosticsScreen(
@@ -51,7 +52,8 @@ fun DiagnosticsScreen(
     onStartTestPattern: () -> Unit,
     onStop: () -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onShareReport: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -138,6 +140,24 @@ fun DiagnosticsScreen(
             ) {
                 Text(stringResource(R.string.diag_start))
             }
+        }
+
+        Spacer(Modifier.height(AfterlensDimens.Space24))
+        Text(
+            stringResource(R.string.diag_report_title),
+            style = AfterlensType.Label,
+            color = AfterlensColors.TextPrimary
+        )
+        Text(
+            stringResource(R.string.diag_report_body),
+            style = AfterlensType.Body,
+            color = AfterlensColors.TextSecondary
+        )
+        OutlinedButton(
+            onClick = onShareReport,
+            modifier = Modifier.testTag(DiagnosticsTags.SHARE_REPORT)
+        ) {
+            Text(stringResource(R.string.diag_report_share), color = AfterlensColors.TextPrimary)
         }
 
         if (state is StreamState.Live) {
