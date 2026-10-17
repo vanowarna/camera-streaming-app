@@ -97,7 +97,7 @@ data class LiveUiState(
     val canFlip: Boolean = false,
     /** The settings START will use; null if this camera can do nothing (rare). */
     val settings: VideoSettings? = null,
-    val options: VideoOptions = VideoOptions(emptyList(), emptyList()) { emptyList() },
+    val options: VideoOptions = VideoOptions(emptyList(), emptyList(), fpsFor = { emptyList() }),
     /** Pro camera values and what the current camera supports (P7, F-08). */
     val proControls: CameraControlSettings = CameraControlSettings.RESET,
     val proCapabilities: CameraControlCapabilities = CameraControlCapabilities.NONE,
