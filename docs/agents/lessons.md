@@ -138,3 +138,4 @@ Template:
 - **Cause:** That edit used Python `str.replace`, which does nothing when the text does not match; the surrounding code had been reformatted.
 - **Fix:** Added the call; CI now asserts `isForeground=true` for `StreamingService` instead of just printing `dumpsys`.
 - **Prevent:** Always use an asserting replace helper (`assert old in s`) for scripted edits, and make CI checks assert the property they claim to test, not just log it.
+- **Also:** deleting a range "from marker A to marker B" removed an unrelated function in between (`acceptsConnection`, caught by CI). After a range deletion, check `git diff` for removed declarations.

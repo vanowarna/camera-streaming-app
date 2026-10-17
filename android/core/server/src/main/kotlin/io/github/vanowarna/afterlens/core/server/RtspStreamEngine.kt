@@ -253,6 +253,12 @@ class RtspStreamEngine(
         }.onFailure { Logger.w(TAG, "Preview failed", it) }
     }
 
+    /** No viewers over mobile data or a VPN (doc 07 §5). */
+    private fun acceptsConnection(local: java.net.InetAddress): Boolean {
+        val name = runCatching { NetworkInterface.getByInetAddress(local)?.name }.getOrNull()
+        return Endpoints.acceptsConnection(name, local.isLoopbackAddress)
+    }
+
     private fun isPortFree(port: Int): Boolean = try {
         ServerSocket(port).use { true }
     } catch (_: IOException) {
