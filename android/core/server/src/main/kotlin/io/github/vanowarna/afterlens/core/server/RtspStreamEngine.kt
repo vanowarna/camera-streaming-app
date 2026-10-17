@@ -58,12 +58,16 @@ class RtspStreamEngine(
     private var camera: Camera2Source? = null
     private var preview: PreviewTarget? = null
 
+    @Volatile
+    private var events: ((EngineEvent) -> Unit)? = null
+
     override fun start(
         config: StreamConfig,
         source: VideoSourceKind,
         onEvent: (EngineEvent) -> Unit
     ): StartResult {
         if (stream != null) stop()
+        events = onEvent
         val port = config.server.rtspPort
         if (!isPortFree(port)) {
             return failed(StreamErrorCode.NET_PORT_IN_USE, "Port $port is in use")
@@ -193,6 +197,17 @@ class RtspStreamEngine(
                 Thread.sleep(STABILIZATION_RETRY_MS)
             }
         }, "stabilization").start()
+    }
+
+    /**
+     * Debug builds and tests only: reports a server failure as if the camera or socket had died,
+     * so the watchdog can be tested (P6-T01 fault injection).
+     */
+    fun injectFailure() {
+        Logger.w(TAG, "Injecting a failure (debug)")
+        events?.invoke(
+            EngineEvent.Failed(StreamError(StreamErrorCode.SERVER_FAILED, "Injected failure"))
+        )
     }
 
     override fun currentEndpoints(config: StreamConfig): List<String> =
