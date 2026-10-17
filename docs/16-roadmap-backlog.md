@@ -235,6 +235,17 @@ Same pattern. ACs:
 | P6-T05 | Soak-test tooling: `tools/soak/` (ffmpeg recorder + metrics CSV + summary script) |
 | P6-T06 | Docs refresh (04 recipes tested), CHANGELOG, tag pre-release `v0.1.0` **on `develop`** (debug-signed APK until P10; no PR to `main`) |
 
+Owner feedback after P5 (2026-10-17), added to P6:
+
+| ID | Task |
+|---|---|
+| P6-T07 | Custom video settings: scroll wheels for size, fps, bitrate and keyframe, presets as shortcuts |
+| P6-T08 | Stream orientation chosen before START (landscape/portrait), independent of how the phone is held; app screen locked to portrait |
+| P6-T09 | Lower delay and steadier picture: VLC caching tip in the Connect sheet, optional stabilization |
+| P6-T10 | Development builds published to GitHub Releases (`dev-latest`) with a shared debug key, so testers install from the repository |
+
+**P6 as built:** the watchdog is part of `StreamController` (`Recovering` state, backoff 1/2/5/10/30 s, encoder stall after 15 s without frames, restarts forever until STOP). Fault injection is a debug intent (`debug_inject_failure`) used by CI. Thermal: Android 10+ `addThermalStatusListener`; SEVERE lowers to 15 fps and half bitrate, CRITICAL stops. Diagnostics export is a shared text report (not a zip). The `v0.1.0` tag waits for the owner's soak test.
+
 **P6 Exit test (you):** 24 h soak on 2 different phones on chargers with the screen off; summary shows ≥ 99.9% frame delivery and no crash. Pull the Wi-Fi router plug for 1 minute → the stream resumes on its own. **MVP done.**
 
 ---

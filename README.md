@@ -2,7 +2,7 @@
 
 **Give your old phone's lens an afterlife.** Afterlens is a free, open-source app that turns a phone into a network camera: an RTSP/IP camera for your NVR, a CCTV camera for Home Assistant or Frigate, or a webcam for OBS.
 
-> **Status: in development.** Design is complete; the Android app is being built phase by phase. There is no release yet. Follow progress in the [roadmap](docs/16-roadmap-backlog.md) and the [status board](docs/agents/status.md).
+> **Status: in development.** The Android app already streams the camera over RTSP with a password, keeps going with the screen off, and restarts itself after failures. There is no stable release yet. Follow progress in the [roadmap](docs/16-roadmap-backlog.md) and the [status board](docs/agents/status.md).
 
 ## What it will do
 
@@ -19,10 +19,12 @@ Android first, then iPhone/iPad.
 
 | Channel | Price | Status |
 |---|---|---|
-| GitHub Releases (APK) | Free | Planned (v0.1.0 MVP) |
+| GitHub Releases: [development build](https://github.com/vanowarna/camera-streaming-app/releases/tag/dev-latest) (APK) | Free | Available for testing; stable v0.1.0 after the MVP soak test |
 | F-Droid | Free | Planned (v1.0) |
 | Google Play | One-time purchase (supports development) | Planned |
 | App Store | One-time purchase (supports development) | Planned |
+
+**Try the development build on Android 8+:** open the [Development build](https://github.com/vanowarna/camera-streaming-app/releases/tag/dev-latest) page on your phone, tap the `.apk` file, and allow "Install unknown apps" for your browser if asked. It is a debug build of the latest `develop` code, updated after every merge; new builds install over old ones.
 
 The code and the free builds are identical to the paid store builds. Buying in a store pays for development and gives you automatic store updates. See [doc 21](docs/21-business-marketing-plan.md).
 
