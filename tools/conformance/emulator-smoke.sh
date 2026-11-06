@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on a host with a booted emulator (CI: android-conformance.yml).
 # Installs the debug APK and, through debug-only intents, streams (1) the synthetic test pattern,
-# (2) the test pattern in H.265 (skipped if the emulator has no HEVC encoder) and (3) the emulated
+# (1b) the test pattern with the on-screen text (F-13), (2) the test pattern in H.265 (skipped if the emulator has no HEVC encoder) and (3) the emulated
 # back camera, first on screen and then with the app in the background; forwards the RTSP port
 # and runs check-stream.sh on each.
 #
@@ -46,12 +46,31 @@ adb shell wm dismiss-keyguard || true
 adb logcat -c
 adb forward "tcp:$PORT" "tcp:$PORT"
 
+# Prints max - min luma of the top-left 160x48 pixels of one keyframe. In the plain test pattern
+# that corner is a flat grey bar (range near 0); the on-screen text puts white letters on a dark
+# box there (range over 100).
+corner_luma_range() {
+  local out ymin ymax
+  out=$(timeout 40 ffmpeg -nostdin -v info -rtsp_transport tcp -skip_frame nokey -i "$URL" \
+    -frames:v 1 -vf "crop=160:48:0:0,signalstats,metadata=print" -f null - 2>&1 || true)
+  ymin=$(printf '%s\n' "$out" | grep -oE "lavfi.signalstats.YMIN=[0-9]+" | head -1 | cut -d= -f2)
+  ymax=$(printf '%s\n' "$out" | grep -oE "lavfi.signalstats.YMAX=[0-9]+" | head -1 | cut -d= -f2)
+  if [ -z "$ymin" ] || [ -z "$ymax" ]; then
+    printf '%s\n' "$out" | tail -20 >&2
+    echo "FAIL  could not measure the top-left corner of a frame" >&2
+    return 1
+  fi
+  echo $((ymax - ymin))
+}
+
 echo "== Test pattern =="
 adb shell am start -W -n "$PKG/$ACTIVITY" --es debug_password "$PASSWORD" \
   --ez debug_start_test_pattern true
 # The test pattern is 720p (QualityPreset.LOW). The emulator uses a software encoder,
 # so the frame-rate bar is low; real phones are checked against 15 fps by hand (doc 20).
 "$HERE/check-stream.sh" "$URL" 1280 720 5
+plain_range=$(corner_luma_range)
+echo "Top-left luma range without on-screen text: $plain_range"
 
 echo "== Login and path are enforced =="
 # expect_refused <url> <description> <status code>
@@ -67,6 +86,34 @@ expect_refused() {
 expect_refused "$NO_LOGIN_URL" "no password" 401
 expect_refused "rtsp://afterlens:wrong-password@127.0.0.1:$PORT/live" "a wrong password" 401
 expect_refused "rtsp://afterlens:$PASSWORD@127.0.0.1:$PORT/other" "an unknown path" 404
+adb shell am force-stop "$PKG"
+sleep 2
+
+echo "== Test pattern with on-screen text (F-13) =="
+adb logcat -c
+adb shell am start -W -n "$PKG/$ACTIVITY" --es debug_password "$PASSWORD" \
+  --ez debug_start_test_pattern true --ez debug_osd true
+osd_on=""
+for _ in $(seq 1 15); do
+  adb logcat -d > "$LOG_DIR/osd.txt" 2>/dev/null || true
+  grep -q "Afterlens/RtspEngine: OSD on" "$LOG_DIR/osd.txt" && { osd_on=yes; break; }
+  sleep 2
+done
+if [ -z "$osd_on" ]; then
+  grep -E "Afterlens/" "$LOG_DIR/osd.txt" | tail -20
+  echo "FAIL  the app did not log 'OSD on'"; exit 1
+fi
+echo "PASS  the engine turned the on-screen text on"
+# Same frame-rate bar as the plain test pattern: drawing the text must not cost frames.
+"$HERE/check-stream.sh" "$URL" 1280 720 5
+osd_range=$(corner_luma_range)
+echo "Top-left luma range with on-screen text: $osd_range"
+if [ "$osd_range" -lt $((plain_range + 60)) ]; then
+  echo "FAIL  no on-screen text in the top-left corner (range $osd_range, plain $plain_range)"
+  exit 1
+fi
+echo "PASS  the on-screen text is in the video"
+[ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "- ✅ on-screen text is burned into the stream" >> "$GITHUB_STEP_SUMMARY"
 adb shell am force-stop "$PKG"
 sleep 2
 

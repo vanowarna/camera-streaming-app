@@ -79,7 +79,9 @@ data class StreamConfig(
      */
     val rotationDegrees: Int = 0,
     /** Electronic image stabilization, if the camera has it (steadier picture when handheld). */
-    val stabilization: Boolean = false
+    val stabilization: Boolean = false,
+    /** Date-time and camera name burned into the video (F-13). Off by default. */
+    val osd: OsdSettings = OsdSettings()
 ) {
     fun validate(): List<ConfigError> = video.validate() + server.validate() +
         if (rotationDegrees in

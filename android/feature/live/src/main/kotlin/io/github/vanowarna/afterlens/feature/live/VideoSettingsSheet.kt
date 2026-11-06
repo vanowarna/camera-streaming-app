@@ -34,6 +34,7 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
+import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.Resolution
 import io.github.vanowarna.afterlens.core.model.VideoChoices
@@ -49,7 +50,9 @@ data class VideoSettings(
     val video: VideoConfig,
     val stabilization: Boolean = false,
     /** Stream sound from the microphone (F-09). */
-    val audio: Boolean = false
+    val audio: Boolean = false,
+    /** Date-time / name text burned into the video (F-13). */
+    val osd: OsdSettings = OsdSettings()
 )
 
 /**
@@ -92,7 +95,7 @@ internal fun formatBitrate(bps: Int): String = if (bps % 1_000_000 == 0) {
 
 /**
  * Full-screen picker: quick presets, then wheels for resolution, frame rate, bitrate and
- * keyframe interval, then stabilization and audio.
+ * keyframe interval, then stabilization, audio and the on-screen text.
  */
 @Composable
 fun VideoSettingsSheet(
@@ -315,6 +318,8 @@ fun VideoSettingsSheet(
                     modifier = Modifier.testTag(LiveScreenTags.AUDIO_LEGAL)
                 )
             }
+
+            OsdSection(osd = draft.osd, onChange = { draft = draft.copy(osd = it) })
 
             Spacer(Modifier.height(AfterlensDimens.Space24))
             Text(
