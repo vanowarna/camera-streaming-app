@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- On-screen text burned into the stream (F-13, P8). -->
+<resources>
+    <string name="video_osd">On-screen text</string>
+    <string name="video_osd_hint">Burns the date and time and a camera name into the video. Every viewer and recording sees it.</string>
+    <string name="video_osd_time">Date and time</string>
+    <string name="video_osd_show_name">Camera name</string>
+    <string name="video_osd_name_label">Name</string>
+    <string name="video_osd_position">Position</string>
+    <string name="video_osd_top_left">Top left</string>
+    <string name="video_osd_top_right">Top right</string>
+    <string name="video_osd_bottom_left">Bottom left</string>
+    <string name="video_osd_bottom_right">Bottom right</string>
+</resources>

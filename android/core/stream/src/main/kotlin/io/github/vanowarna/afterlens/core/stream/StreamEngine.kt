@@ -2,6 +2,7 @@ package io.github.vanowarna.afterlens.core.stream
 
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
+import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.ViewerInfo
 
@@ -59,6 +60,12 @@ interface StreamEngine {
 
     /** Drops the viewer with this [ViewerInfo.id]; its socket closes within a second. */
     fun disconnectViewer(id: String) = Unit
+
+    /**
+     * Shows, changes or hides the text burned into the running stream (F-13) without a restart.
+     * Must not block. Engines without a video pipeline ignore it.
+     */
+    fun applyOsd(settings: OsdSettings) = Unit
 
     /** The stream URLs for the current network addresses (they change when Wi-Fi changes). */
     fun currentEndpoints(config: StreamConfig): List<String>

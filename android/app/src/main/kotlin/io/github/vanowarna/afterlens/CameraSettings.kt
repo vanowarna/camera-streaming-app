@@ -3,6 +3,8 @@ package io.github.vanowarna.afterlens
 import android.content.Context
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
+import io.github.vanowarna.afterlens.core.model.OsdPosition
+import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.model.VideoConfig
@@ -16,7 +18,9 @@ data class CameraSelection(
     val facing: CameraFacing = CameraFacing.BACK,
     val stabilization: Boolean = false,
     /** Stream sound from the microphone (F-09). Off by default: it needs consent in some places. */
-    val audio: Boolean = false
+    val audio: Boolean = false,
+    /** Date-time / name text burned into the stream (F-13, P8). Off by default. */
+    val osd: OsdSettings = OsdSettings()
 )
 
 /**
@@ -67,6 +71,11 @@ class CameraSettings(context: Context) {
             .putString(KEY_FACING, next.facing.name)
             .putBoolean(KEY_STABILIZATION, next.stabilization)
             .putBoolean(KEY_AUDIO, next.audio)
+            .putBoolean(KEY_OSD_ENABLED, next.osd.enabled)
+            .putBoolean(KEY_OSD_TIME, next.osd.showTime)
+            .putBoolean(KEY_OSD_SHOW_NAME, next.osd.showName)
+            .putString(KEY_OSD_NAME, next.osd.name)
+            .putString(KEY_OSD_POSITION, next.osd.position.name)
             .apply()
     }
 
@@ -93,7 +102,18 @@ class CameraSettings(context: Context) {
             video = video,
             facing = enumOrDefault(prefs.getString(KEY_FACING, null), CameraFacing.BACK),
             stabilization = prefs.getBoolean(KEY_STABILIZATION, false),
-            audio = prefs.getBoolean(KEY_AUDIO, false)
+            audio = prefs.getBoolean(KEY_AUDIO, false),
+            osd = OsdSettings(
+                enabled = prefs.getBoolean(KEY_OSD_ENABLED, false),
+                showTime = prefs.getBoolean(KEY_OSD_TIME, true),
+                showName = prefs.getBoolean(KEY_OSD_SHOW_NAME, true),
+                name = prefs.getString(KEY_OSD_NAME, null).orEmpty()
+                    .take(OsdSettings.MAX_NAME_LENGTH),
+                position = enumOrDefault(
+                    prefs.getString(KEY_OSD_POSITION, null),
+                    OsdPosition.TOP_LEFT
+                )
+            )
         )
     }
 
@@ -111,6 +131,11 @@ class CameraSettings(context: Context) {
         const val KEY_STABILIZATION = "stabilization"
         const val KEY_AUDIO = "audio"
         const val KEY_FACING = "facing"
+        const val KEY_OSD_ENABLED = "osd_enabled"
+        const val KEY_OSD_TIME = "osd_time"
+        const val KEY_OSD_SHOW_NAME = "osd_show_name"
+        const val KEY_OSD_NAME = "osd_name"
+        const val KEY_OSD_POSITION = "osd_position"
         const val KEY_ASKED_CAMERA = "asked_camera"
         const val KEY_ASKED_MICROPHONE = "asked_microphone"
         const val KEY_ASKED_NOTIFICATIONS = "asked_notifications"

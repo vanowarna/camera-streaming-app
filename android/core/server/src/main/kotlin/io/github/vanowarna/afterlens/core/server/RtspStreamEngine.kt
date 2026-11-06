@@ -1,6 +1,8 @@
 package io.github.vanowarna.afterlens.core.server
 
 import android.content.Context
+import android.os.Build
+import android.provider.Settings
 import android.view.Surface
 import com.pedro.common.ConnectChecker
 import com.pedro.common.VideoCodec as PedroVideoCodec
@@ -15,7 +17,9 @@ import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.MdnsNames
+import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.StreamConfig
+import io.github.vanowarna.afterlens.core.model.StreamRotation
 import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.model.ViewerInfo
 import io.github.vanowarna.afterlens.core.security.AuthThrottle
@@ -67,6 +71,9 @@ class RtspStreamEngine(
     private var stream: AfterlensRtspStream? = null
     private var camera: Camera2Source? = null
     private var preview: PreviewTarget? = null
+
+    /** The on-screen text of the running stream (F-13); null when not streaming. */
+    private var osd: OsdOverlay? = null
 
     /** Edits the running camera's capture request (stabilization, Pro controls) on one thread. */
     private val tuner = CameraTuner(appContext) { synchronized(lock) { camera } }
@@ -180,13 +187,23 @@ class RtspStreamEngine(
             }
             return failed(code, e.message.orEmpty())
         }
+        // The GL filters work in stream pixels: the encoder size after rotation.
+        val portrait = StreamRotation.isPortrait(rotation)
+        val overlay = OsdOverlay(
+            gl = newStream.getGlInterface(),
+            frameWidth = if (portrait) video.height else video.width,
+            frameHeight = if (portrait) video.width else video.height,
+            defaultName = deviceName()
+        )
         synchronized(lock) {
             stream = newStream
             camera = videoSource as? Camera2Source
+            osd = overlay
             preview?.let { showPreview(newStream, it) }
         }
         if (config.stabilization) applyStabilization()
         announce(config)
+        if (config.osd.enabled) applyOsd(config.osd)
         Logger.i(
             TAG,
             "Streaming $source ${video.width}x${video.height}@${video.fps} ${video.codec} " +
@@ -223,6 +240,8 @@ class RtspStreamEngine(
             val current = stream ?: return
             stream = null
             camera = null
+            osd?.release()
+            osd = null
             runCatching { if (current.isOnPreview) current.stopPreview() }
             current
         }
@@ -310,6 +329,25 @@ class RtspStreamEngine(
 
     /** Pro camera values (F-08): applied on the tuning thread once the camera is ready. */
     override fun applyControls(settings: CameraControlSettings) = tuner.apply(settings)
+
+    /** Date-time / name text (F-13): shown, changed or hidden on the running stream. */
+    override fun applyOsd(settings: OsdSettings) {
+        val overlay = synchronized(lock) { osd } ?: return
+        overlay.apply(settings)
+        Logger.i(
+            TAG,
+            if (settings.enabled) {
+                "OSD on ${settings.position} time ${settings.showTime} name ${settings.showName}"
+            } else {
+                "OSD off"
+            }
+        )
+    }
+
+    /** The phone's name as set by the user (Settings > About), else the model. */
+    private fun deviceName(): String = runCatching {
+        Settings.Global.getString(appContext.contentResolver, Settings.Global.DEVICE_NAME)
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
     /**
      * Debug builds and tests only: reports a server failure as if the camera or socket had died,
