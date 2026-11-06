@@ -3,8 +3,8 @@
 # Installs the debug APK and, through debug-only intents, streams (1) the synthetic test pattern,
 # (1b) the test pattern with the on-screen text (F-13), (2) the test pattern in H.265 (skipped if the emulator has no HEVC encoder) and (3) the emulated
 # back camera, first on screen and then with the app in the background; forwards the RTSP port
-# and runs check-stream.sh on each. Also checks the login, the wrong-login lockout and the mDNS
-# announcement.
+# and runs check-stream.sh on each. Also checks the login, the HTTP snapshot and MJPEG endpoints
+# (F-10, F-11), the wrong-login lockout, the mDNS announcement and the on-screen text.
 #
 #   tools/conformance/emulator-smoke.sh [path/to/app-debug.apk]
 set -euo pipefail
@@ -14,6 +14,7 @@ APK="${1:-android/app/build/outputs/apk/debug/app-debug.apk}"
 PKG="io.github.vanowarna.afterlens.debug"
 ACTIVITY="io.github.vanowarna.afterlens.MainActivity"
 PORT=8554
+HTTP_PORT=8080
 # Every stream needs a login (P5). Debug builds accept a known password through an intent extra.
 PASSWORD="ci-$(date +%s)-pass"
 URL="rtsp://afterlens:$PASSWORD@127.0.0.1:$PORT/live"
@@ -46,6 +47,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard || true
 adb logcat -c
 adb forward "tcp:$PORT" "tcp:$PORT"
+adb forward "tcp:$HTTP_PORT" "tcp:$HTTP_PORT"
 
 # Prints max - min luma of the top-left 160x48 pixels of one keyframe. In the plain test pattern
 # that corner is a flat grey bar (range near 0); the on-screen text puts white letters on a dark
@@ -87,6 +89,38 @@ expect_refused() {
 expect_refused "$NO_LOGIN_URL" "no password" 401
 expect_refused "rtsp://afterlens:wrong-password@127.0.0.1:$PORT/live" "a wrong password" 401
 expect_refused "rtsp://afterlens:$PASSWORD@127.0.0.1:$PORT/other" "an unknown path" 404
+
+echo "== HTTP snapshot and MJPEG (F-10, F-11) =="
+HTTP="http://127.0.0.1:$HTTP_PORT"
+summary() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "- ✅ $1" >> "$GITHUB_STEP_SUMMARY"; return 0; }
+# The HTTP server starts with the stream, but the first frame can take a few seconds.
+snap=""
+for _ in $(seq 1 10); do
+  snap=$(curl -s --digest -u "afterlens:$PASSWORD" -o "$LOG_DIR/snapshot.jpg" \
+    -w "%{http_code} %{content_type} %{size_download} %{time_total}" "$HTTP/snapshot.jpg" || true)
+  [ "${snap%% *}" = "200" ] && break
+  sleep 2
+done
+read -r snap_code snap_type snap_size snap_time <<< "$snap"
+[ "$snap_code" = "200" ] || { echo "FAIL  snapshot: HTTP '$snap'"; exit 1; }
+[ "$snap_type" = "image/jpeg" ] || { echo "FAIL  snapshot content type '$snap_type'"; exit 1; }
+[ "${snap_size%.*}" -gt 0 ] || { echo "FAIL  snapshot is empty"; exit 1; }
+# Must start with the JPEG SOI marker FF D8.
+[ "$(head -c 2 "$LOG_DIR/snapshot.jpg" | od -An -tx1 | tr -d ' \n')" = "ffd8" ] \
+  || { echo "FAIL  snapshot is not a JPEG"; exit 1; }
+# F-10 asks for < 500 ms on a phone; the emulator is slower, so this is only logged.
+echo "PASS  snapshot: image/jpeg, $snap_size bytes in ${snap_time}s (target on phones: < 0.5 s)"
+summary "snapshot: image/jpeg, $snap_size bytes in ${snap_time}s"
+no_login=$(curl -s -o /dev/null -w "%{http_code}" "$HTTP/snapshot.jpg" || true)
+[ "$no_login" = "401" ] || { echo "FAIL  snapshot without a login: HTTP $no_login"; exit 1; }
+echo "PASS  snapshot without a login is refused with 401"
+summary "snapshot without a login is refused with 401"
+# curl exits 28 when --max-time ends the endless MJPEG response; that is expected.
+curl -s --digest -u "afterlens:$PASSWORD" --max-time 3 -o "$LOG_DIR/mjpeg.bin" "$HTTP/mjpeg" || true
+parts=$(grep -ac -- "--afterlensframe" "$LOG_DIR/mjpeg.bin" || true)
+[ "${parts:-0}" -ge 2 ] || { echo "FAIL  MJPEG: $parts parts in 3 s"; exit 1; }
+echo "PASS  MJPEG: $parts parts in 3 s"
+summary "MJPEG: $parts parts in 3 s"
 
 echo "== mDNS announcement (F-12) =="
 # NsdManager answers asynchronously; the app logs each registered service.

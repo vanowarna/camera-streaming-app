@@ -48,6 +48,23 @@ object Endpoints {
         return "rtsp://$host:$port/$path"
     }
 
+    /**
+     * The HTTP URL of [file] (`snapshot.jpg`, `mjpeg`; F-10, F-11) on the same host as an
+     * `rtsp://host:port/path` URL from [rtspUrl], or null if that is not an RTSP URL.
+     */
+    fun httpUrlFor(rtspUrl: String, port: Int, file: String): String? {
+        val scheme = "rtsp://"
+        if (!rtspUrl.startsWith(scheme)) return null
+        val authority = rtspUrl.removePrefix(scheme).substringBefore('/').substringAfterLast('@')
+        val host = if (authority.startsWith('[')) {
+            authority.substringBefore(']') + "]"
+        } else {
+            authority.substringBefore(':')
+        }
+        if (host.isEmpty()) return null
+        return "http://$host:$port/$file"
+    }
+
     /** Reads IPv4 addresses from the device's network interfaces. */
     fun systemIpv4Addresses(): List<LocalAddress> = runCatching {
         NetworkInterface.getNetworkInterfaces().toList()

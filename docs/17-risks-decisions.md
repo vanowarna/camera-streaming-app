@@ -66,7 +66,7 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | [0002](adr/0002-rtsp-server-choice.md) | RTSP server on Android: RTSP-Server as is for P2–P4, fork with Digest/binding/limits in P5 | Accepted (decision 3 superseded by ADR-0004) |
 | [0003](adr/0003-build-tooling.md) | Build tooling for an agent-built, CI-verified project | Accepted |
 | [0004](adr/0004-rtsp-server-fork.md) | Fork the RTSP server into `:core:server` with Digest auth, connection filter and limits | Accepted |
-| 0005 | HTTP server for snapshot/MJPEG | Planned (P8) |
+| [0005](adr/0005-http-server.md) | HTTP server for snapshot/MJPEG: our own small server in `:core:http`, Digest shared with RTSP | Accepted |
 | 0006 | Screenshot testing tool | Planned (P9) |
 | 0007 | Changelog / release tooling | Planned (P10) |
 

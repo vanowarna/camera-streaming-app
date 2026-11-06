@@ -14,6 +14,8 @@ import com.pedro.encoder.input.sources.video.VideoSource
 import com.pedro.encoder.input.video.CameraCallbacks
 import com.pedro.encoder.input.video.CameraHelper
 import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.http.HttpClientInfo
+import io.github.vanowarna.afterlens.core.http.HttpServer
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.MdnsNames
@@ -71,6 +73,7 @@ class RtspStreamEngine(
     private var stream: AfterlensRtspStream? = null
     private var camera: Camera2Source? = null
     private var preview: PreviewTarget? = null
+    private var httpServer: HttpServer? = null
 
     /** The on-screen text of the running stream (F-13); null when not streaming. */
     private var osd: OsdOverlay? = null
@@ -126,8 +129,10 @@ class RtspStreamEngine(
 
         val login = credentials(source)
         if (login == null) Logger.w(TAG, "Streaming WITHOUT a password ($source)")
+        // One login and one throttle for RTSP and HTTP: guesses on either port count together.
+        val authenticator = login?.let { DigestAuthenticator(it) }
         val security = ServerSecurity(
-            authenticator = login?.let { DigestAuthenticator(it) },
+            authenticator = authenticator,
             path = config.server.path,
             throttle = throttle,
             maxClients = config.server.maxClients,
@@ -201,6 +206,7 @@ class RtspStreamEngine(
             osd = overlay
             preview?.let { showPreview(newStream, it) }
         }
+        startHttp(config.server.httpPort, authenticator, throttle)
         if (config.stabilization) applyStabilization()
         announce(config)
         if (config.osd.enabled) applyOsd(config.osd)
@@ -234,8 +240,38 @@ class RtspStreamEngine(
         return failed(StreamErrorCode.ENC_UNSUPPORTED_CONFIG, "No AAC encoder for 48 kHz mono")
     }
 
+    /**
+     * Starts the snapshot/MJPEG server (F-10, F-11) next to RTSP. A busy port is logged and
+     * skipped: RTSP keeps running without it.
+     */
+    private fun startHttp(port: Int, authenticator: DigestAuthenticator?, throttle: AuthThrottle) {
+        val server = HttpServer(
+            port = port,
+            source = GlJpegSource { synchronized(lock) { stream } },
+            authenticator = authenticator,
+            throttle = throttle,
+            acceptConnection = ::acceptsConnection
+        )
+        try {
+            server.start()
+        } catch (e: IOException) {
+            Logger.w(TAG, "${StreamErrorCode.NET_PORT_IN_USE}: HTTP port $port is in use", e)
+            return
+        }
+        synchronized(lock) { httpServer = server }
+    }
+
+    /** Viewers of the snapshot/MJPEG server (for the clients list, F-15). */
+    val httpClients: List<HttpClientInfo>
+        get() = synchronized(lock) { httpServer }?.clients.orEmpty()
+
+    /** Closes HTTP viewer [id]. False if it is not connected. */
+    fun disconnectHttpClient(id: Long): Boolean =
+        synchronized(lock) { httpServer }?.disconnect(id) ?: false
+
     override fun stop() {
         mdns.stop()
+        synchronized(lock) { httpServer.also { httpServer = null } }?.stop()
         val current = synchronized(lock) {
             val current = stream ?: return
             stream = null
@@ -254,7 +290,8 @@ class RtspStreamEngine(
 
     /**
      * Announces RTSP and the HTTP server (snapshot/MJPEG, started with the stream on
-     * [HTTP_PORT]) over mDNS under one name (F-12). The TXT `path` tells clients the stream path.
+     * `config.server.httpPort`) over mDNS under one name (F-12). The TXT `path` tells clients
+     * the stream path.
      */
     private fun announce(config: StreamConfig) {
         announcedAddresses = shareableAddresses()
@@ -265,7 +302,10 @@ class RtspStreamEngine(
                     port = config.server.rtspPort,
                     txt = mapOf("path" to MdnsNames.rtspTxtPath(config.server.path))
                 ),
-                MdnsAdvertiser.Service(type = MdnsNames.HTTP_SERVICE_TYPE, port = HTTP_PORT)
+                MdnsAdvertiser.Service(
+                    type = MdnsNames.HTTP_SERVICE_TYPE,
+                    port = config.server.httpPort
+                )
             )
         )
     }
@@ -285,7 +325,7 @@ class RtspStreamEngine(
     private fun shareableAddresses(): Set<String> =
         Endpoints.shareable(Endpoints.systemIpv4Addresses()).map { it.address }.toSet()
 
-    /** Viewers of every server: RTSP now; the HTTP server's are added in [httpViewers]. */
+    /** Viewers of every server: RTSP and HTTP (snapshot/MJPEG). */
     override fun viewers(): List<ViewerInfo> {
         val current = synchronized(lock) { stream } ?: return emptyList()
         return current.viewers() + httpViewers()
@@ -299,12 +339,20 @@ class RtspStreamEngine(
         }
     }
 
-    /** Hook for the HTTP server's viewers (snapshot/MJPEG, P8); none yet. */
-    private fun httpViewers(): List<ViewerInfo> = emptyList()
+    private fun httpViewers(): List<ViewerInfo> = httpClients.map {
+        ViewerInfo(
+            id = HTTP_ID_PREFIX + it.id,
+            address = it.address,
+            protocol = ViewerInfo.HTTP,
+            connectedAtMillis = it.connectedAtMillis,
+            bytesSent = it.bytesSent
+        )
+    }
 
-    /** Hook for dropping an HTTP viewer; ids that are not `rtsp-…` end up here. */
+    /** Drops an HTTP viewer; ids that are not `rtsp-…` end up here. */
     private fun disconnectHttpViewer(id: String) {
-        Logger.d(TAG, "No viewer $id")
+        val number = id.removePrefix(HTTP_ID_PREFIX).toLongOrNull()
+        if (number == null || !disconnectHttpClient(number)) Logger.d(TAG, "No viewer $id")
     }
 
     /** Turns on video stabilization once the camera runs (RootEncoder needs an open camera). */
@@ -472,8 +520,8 @@ class RtspStreamEngine(
         const val STABILIZATION_TRIES = 20
         const val STABILIZATION_RETRY_MS = 250L
 
-        /** The HTTP server's port (snapshot/MJPEG); announced as `_http._tcp`. */
-        const val HTTP_PORT = 8080
+        /** HTTP viewers are listed as `http-1`, `http-2`… (never `rtsp-`). */
+        const val HTTP_ID_PREFIX = "http-"
 
         /** RtspServer names its viewers `rtsp-1`, `rtsp-2`… */
         const val RTSP_ID_PREFIX = "rtsp-"

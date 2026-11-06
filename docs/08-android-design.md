@@ -33,7 +33,7 @@
 | DI | Hilt | Apache-2.0 |
 | Settings | DataStore | Apache-2.0 |
 | QR generation | `com.google.zxing:core` (no Play services) | Apache-2.0 |
-| HTTP server (v1) | Own minimal server on coroutines sockets (snapshot/MJPEG only), or NanoHTTPD [ADR in Phase 8] | — / BSD-3 |
+| HTTP server (v1) | Own minimal server on blocking sockets in `:core:http` (snapshot/MJPEG only, ADR-0005) | — |
 | mDNS (v1) | Android `NsdManager` | platform |
 | Logging | Own `Logger` facade → Logcat + ring buffer | — |
 | Tests | JUnit 4/5, kotlinx-coroutines-test, Turbine, MockK, Robolectric (selected), AndroidX Test, Compose UI test | Apache-2.0/MIT |

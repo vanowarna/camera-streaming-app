@@ -36,6 +36,8 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
+import io.github.vanowarna.afterlens.core.model.ServerConfig
+import io.github.vanowarna.afterlens.core.stream.Endpoints
 
 /** The RTSP login shown on the Connect sheet. */
 data class LoginInfo(val username: String, val password: String)
@@ -60,7 +62,8 @@ fun ConnectSheet(
     login: LoginInfo,
     canRegenerate: Boolean,
     onRegenerate: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    httpPort: Int = ServerConfig.DEFAULT_HTTP_PORT
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -136,6 +139,37 @@ fun ConnectSheet(
                         color = AfterlensColors.TextPrimary
                     )
                 }
+                // Snapshot and MJPEG (F-10, F-11): same login, typed into the viewer, not the URL.
+                listOf(
+                    R.string.connect_snapshot to "snapshot.jpg",
+                    R.string.connect_mjpeg to "mjpeg"
+                ).forEach { (label, file) ->
+                    val httpUrl = Endpoints.httpUrlFor(url, httpPort, file) ?: return@forEach
+                    Spacer(Modifier.height(AfterlensDimens.Space8))
+                    Label(stringResource(label))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            httpUrl,
+                            style = AfterlensType.ReadoutSmall,
+                            color = AfterlensColors.TextPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { copy(context, httpUrl, sensitive = false) }) {
+                            Text(
+                                stringResource(R.string.connect_copy),
+                                color = AfterlensColors.TextSecondary
+                            )
+                        }
+                    }
+                }
+            }
+            if (endpoints.isNotEmpty()) {
+                Spacer(Modifier.height(AfterlensDimens.Space8))
+                Text(
+                    stringResource(R.string.connect_home_assistant_hint),
+                    style = AfterlensType.Caption,
+                    color = AfterlensColors.TextTertiary
+                )
             }
 
             Spacer(Modifier.height(AfterlensDimens.Space24))
