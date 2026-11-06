@@ -49,17 +49,23 @@ data class VideoConfig(
 data class ServerConfig(
     val rtspPort: Int = DEFAULT_RTSP_PORT,
     val path: String = DEFAULT_PATH,
-    val maxClients: Int = DEFAULT_MAX_CLIENTS
+    val maxClients: Int = DEFAULT_MAX_CLIENTS,
+    /** Snapshot and MJPEG server (F-10, F-11, ADR-0005). */
+    val httpPort: Int = DEFAULT_HTTP_PORT
 ) {
     fun validate(): List<ConfigError> = buildList {
         // Ports below 1024 need root on Android.
         if (rtspPort !in 1024..65535) add(ConfigError.PortOutOfRange(rtspPort))
+        if (httpPort !in 1024..65535 || httpPort == rtspPort) {
+            add(ConfigError.PortOutOfRange(httpPort))
+        }
         if (!PATH_PATTERN.matches(path)) add(ConfigError.InvalidPath(path))
         if (maxClients !in 1..MAX_CLIENTS_LIMIT) add(ConfigError.MaxClientsOutOfRange(maxClients))
     }
 
     companion object {
         const val DEFAULT_RTSP_PORT = 8554
+        const val DEFAULT_HTTP_PORT = 8080
         const val DEFAULT_PATH = "live"
         const val DEFAULT_MAX_CLIENTS = 4
         const val MAX_CLIENTS_LIMIT = 10

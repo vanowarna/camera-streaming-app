@@ -42,8 +42,13 @@ class DigestAuthenticator(
         return "Digest realm=\"$realm\", nonce=\"${newNonce()}\", algorithm=MD5$staleParam"
     }
 
-    /** Checks the `Authorization` header (null if absent) of a request with RTSP [method]. */
-    fun check(method: String, authorization: String?): AuthResult {
+    /**
+     * Checks the `Authorization` header (null if absent) of a request with [method] (RTSP or
+     * HTTP). With [requestUri] set (HTTP), the header's `uri` must name the requested resource,
+     * so a login captured for one URL can't be replayed for another. RTSP leaves it null: its
+     * clients send absolute or relative URIs inconsistently.
+     */
+    fun check(method: String, authorization: String?, requestUri: String? = null): AuthResult {
         if (authorization == null) return AuthResult.MISSING
         val trimmed = authorization.trim()
         if (!trimmed.startsWith("Digest ", ignoreCase = true)) return AuthResult.MISSING
@@ -53,6 +58,7 @@ class DigestAuthenticator(
         val uri = params["uri"] ?: return AuthResult.INVALID
         val response = params["response"] ?: return AuthResult.INVALID
         if (params["realm"] != realm) return AuthResult.INVALID
+        if (requestUri != null && uri != requestUri) return AuthResult.INVALID
         val algorithm = params["algorithm"]
         if (algorithm != null && !algorithm.equals("MD5", ignoreCase = true)) {
             return AuthResult.INVALID

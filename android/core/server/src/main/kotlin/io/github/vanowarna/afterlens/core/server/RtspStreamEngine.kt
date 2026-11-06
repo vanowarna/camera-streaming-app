@@ -12,6 +12,8 @@ import com.pedro.encoder.input.sources.video.VideoSource
 import com.pedro.encoder.input.video.CameraCallbacks
 import com.pedro.encoder.input.video.CameraHelper
 import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.http.HttpClientInfo
+import io.github.vanowarna.afterlens.core.http.HttpServer
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.StreamConfig
@@ -60,6 +62,7 @@ class RtspStreamEngine(
     private var stream: AfterlensRtspStream? = null
     private var camera: Camera2Source? = null
     private var preview: PreviewTarget? = null
+    private var httpServer: HttpServer? = null
 
     /** Edits the running camera's capture request (stabilization, Pro controls) on one thread. */
     private val tuner = CameraTuner(appContext) { synchronized(lock) { camera } }
@@ -106,10 +109,13 @@ class RtspStreamEngine(
 
         val login = credentials(source)
         if (login == null) Logger.w(TAG, "Streaming WITHOUT a password ($source)")
+        // One login and one throttle for RTSP and HTTP: guesses on either port count together.
+        val authenticator = login?.let { DigestAuthenticator(it) }
+        val throttle = AuthThrottle()
         val security = ServerSecurity(
-            authenticator = login?.let { DigestAuthenticator(it) },
+            authenticator = authenticator,
             path = config.server.path,
-            throttle = AuthThrottle(),
+            throttle = throttle,
             maxClients = config.server.maxClients,
             acceptConnection = ::acceptsConnection
         )
@@ -172,6 +178,7 @@ class RtspStreamEngine(
             camera = videoSource as? Camera2Source
             preview?.let { showPreview(newStream, it) }
         }
+        startHttp(config.server.httpPort, authenticator, throttle)
         if (config.stabilization) applyStabilization()
         Logger.i(
             TAG,
@@ -203,7 +210,37 @@ class RtspStreamEngine(
         return failed(StreamErrorCode.ENC_UNSUPPORTED_CONFIG, "No AAC encoder for 48 kHz mono")
     }
 
+    /**
+     * Starts the snapshot/MJPEG server (F-10, F-11) next to RTSP. A busy port is logged and
+     * skipped: RTSP keeps running without it.
+     */
+    private fun startHttp(port: Int, authenticator: DigestAuthenticator?, throttle: AuthThrottle) {
+        val server = HttpServer(
+            port = port,
+            source = GlJpegSource { synchronized(lock) { stream } },
+            authenticator = authenticator,
+            throttle = throttle,
+            acceptConnection = ::acceptsConnection
+        )
+        try {
+            server.start()
+        } catch (e: IOException) {
+            Logger.w(TAG, "${StreamErrorCode.NET_PORT_IN_USE}: HTTP port $port is in use", e)
+            return
+        }
+        synchronized(lock) { httpServer = server }
+    }
+
+    /** Viewers of the snapshot/MJPEG server (for the clients list, F-15). */
+    val httpClients: List<HttpClientInfo>
+        get() = synchronized(lock) { httpServer }?.clients.orEmpty()
+
+    /** Closes HTTP viewer [id]. False if it is not connected. */
+    fun disconnectHttpClient(id: Long): Boolean =
+        synchronized(lock) { httpServer }?.disconnect(id) ?: false
+
     override fun stop() {
+        synchronized(lock) { httpServer.also { httpServer = null } }?.stop()
         val current = synchronized(lock) {
             val current = stream ?: return
             stream = null
