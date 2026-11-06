@@ -22,7 +22,7 @@
 | RTSP with credentials inline | `rtsp://cam:<password>@<ip>:8554/live` | MVP | Digest |
 | Snapshot JPEG | `http://<ip>:8080/snapshot.jpg` | v1 | Digest (Basic if "legacy clients" is on) |
 | MJPEG | `http://<ip>:8080/mjpeg` | v1 | same |
-| mDNS name | `Afterlens-<name>.local` | v1 | — |
+| mDNS service | `Afterlens-<name>` (`_rtsp._tcp`, `_http._tcp`) | v1 | — |
 | RTSPS | `rtsps://<ip>:8555/live` | v2 | Digest + TLS |
 
 Ports: RTSP 8554/TCP (UDP RTP/RTCP uses dynamic even/odd pairs from 50000 upward), HTTP 8080/TCP. Port 554 needs root on Android, which is why we use 8554, the common unprivileged RTSP port.
@@ -33,7 +33,7 @@ Ports: RTSP 8554/TCP (UDP RTP/RTCP uses dynamic even/odd pairs from 50000 upward
 
 1. The Connect sheet lists every local IPv4 address with a QR code.
 2. Set a **DHCP reservation** in your router so the IP never changes (router menu: "LAN → DHCP → Address reservation").
-3. v1: use the mDNS name on macOS/Linux/Windows 10+ (`ping Afterlens-Kitchen.local`).
+3. v1: find the camera by its mDNS service name, `Afterlens-<name>` (`avahi-browse -rt _rtsp._tcp` on Linux, `dns-sd -B _rtsp._tcp` on macOS). Android's `NsdManager` names the service only, not the phone's host name, so `ping Afterlens-Kitchen.local` does not resolve (P8 finding).
 
 ## 3. Client recipes
 
