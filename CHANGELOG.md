@@ -18,3 +18,5 @@ All notable changes to this project are documented here. The format is based on 
   and diagnostics report, soak-test tool, development builds on GitHub Releases.
 - Phase 7: Pro camera controls (zoom, exposure, ISO/shutter, focus, white balance, torch), H.265
   option on phones that support it, optional microphone audio (AAC).
+- Phase 8: HTTP snapshot and MJPEG for browsers and Home Assistant, mDNS discovery, viewers list
+  with Disconnect, wrong-login lockout, date-time and name burned into the video.

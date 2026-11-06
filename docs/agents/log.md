@@ -157,3 +157,16 @@ Entry template:
 - **Out of scope for v1:** Kelvin white balance, tap-to-focus, lens switching, exposure readouts.
 - **Open / next:** Owner tests P7 on the Redmi (steps in the PR). Owner 24 h soak for `v0.1.0`. Then P8 extra outputs.
 - **Merge note:** first CI run failed to compile `feature:live` (a trailing lambda bound to the new `optionsFor` parameter; L-020). Fixed, CI green, squash-merged as vanowarna/camera-streaming-app#10. Owner tested P7 and the orientation fix on the Redmi: "everything works fine" (2026-11-06).
+
+## 2026-11-06 — P8 — Extra outputs
+
+- **Branch / PR:** `phase/p8-extra-outputs` → `develop`
+- **How:** three parallel agents (HTTP snapshot/MJPEG, mDNS + viewers + lockout, OSD), merged into the phase branch by the lead; conflicts in `RtspStreamEngine.kt`, `StreamEngine.kt` and `emulator-smoke.sh` resolved by keeping both sides. The HTTP agent hit a usage limit mid-task and was resumed.
+- **Done:**
+  - **HTTP (F-10, F-11, ADR-0005):** new pure-Kotlin `:core:http` server (own sockets, thread per client). `GET /snapshot.jpg` (JPEG q85, ≤ 720p, 5/s per address) and `GET /mjpeg` (`multipart/x-mixed-replace`, 10 fps, ≤ 4 viewers) on port 8080, HTTP Digest only (the `uri` must match the request), same login, connection filter and throttle as RTSP. Frames come from RootEncoder's GL `takePhoto` only while someone watches. Connect sheet shows both URLs and a Home Assistant hint.
+  - **mDNS (F-12):** `_rtsp._tcp` (TXT `path=/live`) and `_http._tcp` as `Afterlens-<device name>` via `NsdManager`, with a multicast lock; re-announced when the phone's addresses change. Doc 04 corrected: a service name, not a `.local` host name.
+  - **Viewers (F-15):** "Viewers N ›" in the HUD opens a sheet with IP, protocol, duration, data sent and Disconnect, for RTSP and HTTP viewers.
+  - **Lockout (doc 07 §3):** 10 wrong logins from one address within 60 s → 5-minute block, shared by RTSP and HTTP, logged without the password.
+  - **OSD (F-13):** optional date-time and name burned into the stream (GPU filter, any corner, updated every second), settings in the video sheet.
+- **Verified:** Locally: Spotless clean; JVM tests pass (new: 22 HTTP server/parser, 6 mDNS names, 2 data size, 4 throttle, 12 OSD, 2 controller OSD, Digest URI, ports, URLs). HTTP server checked with real curl (Digest snapshot, 401, 20 MJPEG parts in 2 s). Android build and emulator (snapshot, MJPEG, mDNS log, lockout 403, OSD in the corner pixels): see CI on the PR.
+- **Open / next:** owner tests P8 (Home Assistant, browser MJPEG, `dns-sd`/`avahi-browse`, viewers, OSD in portrait and landscape). [VERIFY] MJPEG at 10–15 fps does not cost encoder frames at 1080p30. Then P9 (final UI).
