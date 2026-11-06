@@ -156,3 +156,4 @@ Entry template:
 - **Verified:** Locally: Spotless clean; JVM tests pass (new: `AudioPolicyTest`, codec choices, 14 `CameraControlsTest`, 7 new `StreamControllerTest`). Android build and emulator: see CI on the PR.
 - **Out of scope for v1:** Kelvin white balance, tap-to-focus, lens switching, exposure readouts.
 - **Open / next:** Owner tests P7 on the Redmi (steps in the PR). Owner 24 h soak for `v0.1.0`. Then P8 extra outputs.
+- **Merge note:** first CI run failed to compile `feature:live` (a trailing lambda bound to the new `optionsFor` parameter; L-020). Fixed, CI green, squash-merged as vanowarna/camera-streaming-app#10. Owner tested P7 and the orientation fix on the Redmi: "everything works fine" (2026-11-06).
