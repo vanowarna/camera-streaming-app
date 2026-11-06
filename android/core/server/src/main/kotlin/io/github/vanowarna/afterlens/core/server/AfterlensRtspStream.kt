@@ -8,6 +8,7 @@ import com.pedro.common.VideoCodec
 import com.pedro.encoder.input.sources.audio.AudioSource
 import com.pedro.encoder.input.sources.video.VideoSource
 import com.pedro.library.base.StreamBase
+import io.github.vanowarna.afterlens.core.model.ViewerInfo
 import io.github.vanowarna.afterlens.core.server.rtsp.RtspServer
 import io.github.vanowarna.afterlens.core.server.rtsp.RtspServerStreamClient
 import io.github.vanowarna.afterlens.core.server.rtsp.ServerSecurity
@@ -33,6 +34,11 @@ internal class AfterlensRtspStream(
     }
 
     fun startStream() = super.startStream("")
+
+    /** Viewers past PLAY, for the clients list (F-15). */
+    fun viewers(): List<ViewerInfo> = rtspServer.viewers()
+
+    fun disconnectViewer(id: String) = rtspServer.disconnect(id)
 
     override fun onAudioInfoImp(sampleRate: Int, isStereo: Boolean) {
         rtspServer.setAudioInfo(sampleRate, isStereo)

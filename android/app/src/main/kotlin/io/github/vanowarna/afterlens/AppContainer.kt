@@ -2,6 +2,7 @@ package io.github.vanowarna.afterlens
 
 import android.content.Context
 import io.github.vanowarna.afterlens.core.model.DeviceCapabilities
+import io.github.vanowarna.afterlens.core.security.AuthThrottle
 import io.github.vanowarna.afterlens.core.server.CapabilityProbe
 import io.github.vanowarna.afterlens.core.server.RtspStreamEngine
 import io.github.vanowarna.afterlens.core.stream.StreamController
@@ -20,8 +21,14 @@ class AppContainer(context: Context) {
 
     val credentialStore = CredentialStore(appContext)
 
+    /**
+     * Wrong-login lockout (doc 07 §3), shared by every server (RTSP and HTTP) so a block from one
+     * applies to all.
+     */
+    val authThrottle = AuthThrottle()
+
     /** The engine is also the preview target for the Live screen. Every stream needs the login. */
-    val engine = RtspStreamEngine(appContext) { credentialStore.credentials.value }
+    val engine = RtspStreamEngine(appContext, authThrottle) { credentialStore.credentials.value }
 
     val streamController = StreamController(
         engine = engine,
@@ -31,7 +38,7 @@ class AppContainer(context: Context) {
     )
 
     init {
-        NetworkWatcher(appContext, streamController)
+        NetworkWatcher(appContext, streamController, onChange = engine::onNetworkChanged)
         ThermalMonitor(appContext, streamController).start()
     }
 

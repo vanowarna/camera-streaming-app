@@ -14,8 +14,10 @@ import com.pedro.encoder.input.video.CameraHelper
 import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
+import io.github.vanowarna.afterlens.core.model.MdnsNames
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.VideoCodec
+import io.github.vanowarna.afterlens.core.model.ViewerInfo
 import io.github.vanowarna.afterlens.core.security.AuthThrottle
 import io.github.vanowarna.afterlens.core.security.Credentials
 import io.github.vanowarna.afterlens.core.security.DigestAuthenticator
@@ -45,13 +47,18 @@ import java.net.ServerSocket
  * app checks the RECORD_AUDIO permission before it asks for audio.
  *
  * Viewers must log in with [credentials] (Digest, doc 07 §3); null means no password, which the
- * app allows only for the debug test pattern.
+ * app allows only for the debug test pattern. Wrong logins count in [throttle], which the app
+ * shares with every server so a block applies to all of them (doc 07 §3 lockout).
+ *
+ * While live, the stream is announced over mDNS as `Afterlens-<device name>` (F-12, [mdns]), and
+ * [viewers] lists who is watching (F-15).
  *
  * Threading: [start], [stop] and [switchCamera] run on the stream controller's worker. The preview
  * calls come from the main thread; [lock] guards the hand-over between the two.
  */
 class RtspStreamEngine(
     context: Context,
+    private val throttle: AuthThrottle = AuthThrottle(),
     private val credentials: (VideoSourceKind) -> Credentials?
 ) : StreamEngine {
 
@@ -66,6 +73,12 @@ class RtspStreamEngine(
 
     @Volatile
     private var events: ((EngineEvent) -> Unit)? = null
+
+    private val mdns = MdnsAdvertiser(appContext)
+
+    /** The addresses the mDNS announcement was made for; a change means announcing again. */
+    @Volatile
+    private var announcedAddresses: Set<String> = emptySet()
 
     override fun start(
         config: StreamConfig,
@@ -109,7 +122,7 @@ class RtspStreamEngine(
         val security = ServerSecurity(
             authenticator = login?.let { DigestAuthenticator(it) },
             path = config.server.path,
-            throttle = AuthThrottle(),
+            throttle = throttle,
             maxClients = config.server.maxClients,
             acceptConnection = ::acceptsConnection
         )
@@ -173,6 +186,7 @@ class RtspStreamEngine(
             preview?.let { showPreview(newStream, it) }
         }
         if (config.stabilization) applyStabilization()
+        announce(config)
         Logger.i(
             TAG,
             "Streaming $source ${video.width}x${video.height}@${video.fps} ${video.codec} " +
@@ -204,6 +218,7 @@ class RtspStreamEngine(
     }
 
     override fun stop() {
+        mdns.stop()
         val current = synchronized(lock) {
             val current = stream ?: return
             stream = null
@@ -216,6 +231,61 @@ class RtspStreamEngine(
             current.release()
         }.onFailure { Logger.w(TAG, "Error while stopping", it) }
         Logger.i(TAG, "Stopped")
+    }
+
+    /**
+     * Announces RTSP and the HTTP server (snapshot/MJPEG, started with the stream on
+     * [HTTP_PORT]) over mDNS under one name (F-12). The TXT `path` tells clients the stream path.
+     */
+    private fun announce(config: StreamConfig) {
+        announcedAddresses = shareableAddresses()
+        mdns.start(
+            listOf(
+                MdnsAdvertiser.Service(
+                    type = MdnsNames.RTSP_SERVICE_TYPE,
+                    port = config.server.rtspPort,
+                    txt = mapOf("path" to MdnsNames.rtspTxtPath(config.server.path))
+                ),
+                MdnsAdvertiser.Service(type = MdnsNames.HTTP_SERVICE_TYPE, port = HTTP_PORT)
+            )
+        )
+    }
+
+    /**
+     * Call when networks change (any thread). Announces the stream again if the phone's
+     * addresses changed, so viewers on a new Wi-Fi find it; ignored when not streaming.
+     */
+    fun onNetworkChanged() {
+        if (synchronized(lock) { stream } == null) return
+        val addresses = shareableAddresses()
+        if (addresses == announcedAddresses) return
+        announcedAddresses = addresses
+        mdns.refresh()
+    }
+
+    private fun shareableAddresses(): Set<String> =
+        Endpoints.shareable(Endpoints.systemIpv4Addresses()).map { it.address }.toSet()
+
+    /** Viewers of every server: RTSP now; the HTTP server's are added in [httpViewers]. */
+    override fun viewers(): List<ViewerInfo> {
+        val current = synchronized(lock) { stream } ?: return emptyList()
+        return current.viewers() + httpViewers()
+    }
+
+    override fun disconnectViewer(id: String) {
+        val current = synchronized(lock) { stream } ?: return
+        when {
+            id.startsWith(RTSP_ID_PREFIX) -> current.disconnectViewer(id)
+            else -> disconnectHttpViewer(id)
+        }
+    }
+
+    /** Hook for the HTTP server's viewers (snapshot/MJPEG, P8); none yet. */
+    private fun httpViewers(): List<ViewerInfo> = emptyList()
+
+    /** Hook for dropping an HTTP viewer; ids that are not `rtsp-…` end up here. */
+    private fun disconnectHttpViewer(id: String) {
+        Logger.d(TAG, "No viewer $id")
     }
 
     /** Turns on video stabilization once the camera runs (RootEncoder needs an open camera). */
@@ -363,6 +433,12 @@ class RtspStreamEngine(
         const val AUDIO_BITRATE = 64_000
         const val STABILIZATION_TRIES = 20
         const val STABILIZATION_RETRY_MS = 250L
+
+        /** The HTTP server's port (snapshot/MJPEG); announced as `_http._tcp`. */
+        const val HTTP_PORT = 8080
+
+        /** RtspServer names its viewers `rtsp-1`, `rtsp-2`… */
+        const val RTSP_ID_PREFIX = "rtsp-"
 
         /** RootEncoder's microphone classes (MicrophoneManager and friends). */
         const val MICROPHONE_PACKAGE = "com.pedro.encoder.input.audio."

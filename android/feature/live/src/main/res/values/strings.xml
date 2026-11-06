@@ -65,4 +65,11 @@
     <string name="video_stabilization_hint">Steadier picture when the phone moves or is handheld. Slightly crops the image. Not every camera supports it.</string>
     <string name="video_apply">Use these settings</string>
     <string name="connect_latency_tip">Delay tip: VLC buffers 1 second by default. For about 0.3 s, open VLC → Media → Open Network Stream → tick "Show more options" → set Caching to 300 ms.</string>
+    <string name="live_hud_viewers_open">%1$d ›</string>
+    <string name="viewers_title">Viewers</string>
+    <string name="viewers_close">Close</string>
+    <string name="viewers_body">Devices watching the stream right now. Disconnect drops one at once; an NVR or a player set to reconnect will come back unless you also change the password (Connect → New password).</string>
+    <string name="viewers_none">No one is watching right now.</string>
+    <string name="viewers_details">%1$s · %2$s · %3$s sent</string>
+    <string name="viewers_disconnect">Disconnect</string>
 </resources>
