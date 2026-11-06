@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensTheme
+import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.Resolution
 import io.github.vanowarna.afterlens.core.model.StreamConfig
@@ -45,6 +46,7 @@ class MainActivity : ComponentActivity() {
      * `--es debug_codec h265` makes either start use H.265 (default h264). If no H.265 encoder
      * takes the size, it logs "No H.265 encoder" and does not start; the test pattern first
      * tries 720p, then [SMALL_H265_PATTERN] (the emulator's software encoder may be limited).
+     * `--ez debug_osd true` adds the on-screen text ([DEBUG_OSD], top left) to either start.
      */
     private fun handleDebugIntent(intent: Intent?) {
         if (!BuildConfig.DEBUG || intent == null) return
@@ -54,6 +56,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         val codec = debugCodec(intent.getStringExtra(EXTRA_CODEC)) ?: return
+        val osd = if (intent.getBooleanExtra(EXTRA_OSD, false)) DEBUG_OSD else OsdSettings()
         when {
             intent.getBooleanExtra(EXTRA_START_TEST_PATTERN, false) -> {
                 val low = QualityPreset.LOW.videoFor(codec)
@@ -68,7 +71,10 @@ class MainActivity : ComponentActivity() {
                     Logger.w(TAG, "No H.265 encoder for the test pattern; not starting")
                     return
                 }
-                controller.start(TestPatternConfig.copy(video = video), VideoSourceKind.SYNTHETIC)
+                controller.start(
+                    TestPatternConfig.copy(video = video, osd = osd),
+                    VideoSourceKind.SYNTHETIC
+                )
             }
 
             intent.getBooleanExtra(EXTRA_START_CAMERA, false) -> {
@@ -82,7 +88,8 @@ class MainActivity : ComponentActivity() {
                 controller.start(
                     StreamConfig(
                         video = video,
-                        rotationDegrees = displayRotationDegrees(this)
+                        rotationDegrees = displayRotationDegrees(this),
+                        osd = osd
                     ),
                     VideoSourceKind.CAMERA
                 )
@@ -108,9 +115,13 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_PASSWORD = "debug_password"
         const val EXTRA_INJECT_FAILURE = "debug_inject_failure"
         const val EXTRA_CODEC = "debug_codec"
+        const val EXTRA_OSD = "debug_osd"
         const val TAG = "MainActivity"
 
         /** 16:9, within the 512×512 limit some software HEVC encoders have [VERIFY]. */
         val SMALL_H265_PATTERN = Resolution(512, 288)
+
+        /** CI checks the top-left corner of the test pattern (a plain grey bar without it). */
+        val DEBUG_OSD = OsdSettings(enabled = true, name = "Afterlens CI")
     }
 }

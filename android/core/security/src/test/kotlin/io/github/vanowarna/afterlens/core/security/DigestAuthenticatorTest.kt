@@ -106,6 +106,17 @@ class DigestAuthenticatorTest {
     }
 
     @Test
+    fun httpRequestUriMustMatchTheDigestUri() {
+        val nonce = nonceFrom(auth.challenge())
+        // The test header's digest uri is the RTSP URL; an HTTP server passes its request target.
+        assertEquals(AuthResult.OK, auth.check("DESCRIBE", header(nonce), requestUri = uri))
+        assertEquals(
+            AuthResult.INVALID,
+            auth.check("DESCRIBE", header(nonce), requestUri = "/snapshot.jpg")
+        )
+    }
+
+    @Test
     fun missingOrBasicHeaderAsksForDigest() {
         assertEquals(AuthResult.MISSING, auth.check("DESCRIBE", null))
         assertEquals(

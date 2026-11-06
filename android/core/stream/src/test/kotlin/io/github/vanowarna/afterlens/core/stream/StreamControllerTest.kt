@@ -2,6 +2,8 @@ package io.github.vanowarna.afterlens.core.stream
 
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
+import io.github.vanowarna.afterlens.core.model.OsdPosition
+import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.ServerConfig
 import io.github.vanowarna.afterlens.core.model.StreamConfig
@@ -58,6 +60,12 @@ class StreamControllerTest {
 
         override fun applyControls(settings: CameraControlSettings) {
             appliedControls += settings
+        }
+
+        val appliedOsd = mutableListOf<OsdSettings>()
+
+        override fun applyOsd(settings: OsdSettings) {
+            appliedOsd += settings
         }
     }
 
@@ -563,6 +571,43 @@ class StreamControllerTest {
         runCurrent()
 
         assertEquals(listOf(pro, CameraControlSettings.RESET), engine.appliedControls)
+    }
+
+    @Test
+    fun osdChangeWhileLiveReachesTheEngineAndSurvivesARestart() = runTest {
+        val engine = FakeEngine()
+        val controller = timedController(engine)
+        val osd = OsdSettings(enabled = true, name = "Kitchen", position = OsdPosition.BOTTOM_LEFT)
+        controller.start(config, VideoSourceKind.SYNTHETIC)
+        runCurrent()
+
+        controller.applyOsd(osd)
+        runCurrent()
+        // The same value again is not sent twice.
+        controller.applyOsd(osd)
+        runCurrent()
+
+        assertEquals(listOf(osd), engine.appliedOsd)
+        assertEquals(osd, (controller.state.value as StreamState.Live).config.osd)
+        // A watchdog restart starts from the live config, so the text stays.
+        engine.onEvent?.invoke(
+            EngineEvent.Failed(StreamError(StreamErrorCode.SERVER_FAILED, "boom"))
+        )
+        runCurrent()
+        advanceTimeBy(1_001)
+        runCurrent()
+        assertEquals(osd, (controller.state.value as StreamState.Live).config.osd)
+    }
+
+    @Test
+    fun osdChangeWhenIdleIsIgnored() = runTest {
+        val engine = FakeEngine()
+        val controller = controller(engine)
+        controller.applyOsd(OsdSettings(enabled = true))
+        runCurrent()
+
+        assertTrue(engine.appliedOsd.isEmpty())
+        assertEquals(StreamState.Idle, controller.state.value)
     }
 
     private companion object {

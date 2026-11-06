@@ -29,5 +29,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(libs.rootencoder.library)
     implementation(project(":core:security"))
+    // Snapshot/MJPEG server (ADR-0005); api so the app sees HttpClientInfo.
+    api(project(":core:http"))
     implementation(libs.kotlinx.coroutines.android)
 }

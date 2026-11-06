@@ -1,6 +1,8 @@
 package io.github.vanowarna.afterlens.core.server
 
 import android.content.Context
+import android.os.Build
+import android.provider.Settings
 import android.view.Surface
 import com.pedro.common.ConnectChecker
 import com.pedro.common.VideoCodec as PedroVideoCodec
@@ -12,10 +14,16 @@ import com.pedro.encoder.input.sources.video.VideoSource
 import com.pedro.encoder.input.video.CameraCallbacks
 import com.pedro.encoder.input.video.CameraHelper
 import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.http.HttpClientInfo
+import io.github.vanowarna.afterlens.core.http.HttpServer
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
+import io.github.vanowarna.afterlens.core.model.MdnsNames
+import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.StreamConfig
+import io.github.vanowarna.afterlens.core.model.StreamRotation
 import io.github.vanowarna.afterlens.core.model.VideoCodec
+import io.github.vanowarna.afterlens.core.model.ViewerInfo
 import io.github.vanowarna.afterlens.core.security.AuthThrottle
 import io.github.vanowarna.afterlens.core.security.Credentials
 import io.github.vanowarna.afterlens.core.security.DigestAuthenticator
@@ -45,13 +53,18 @@ import java.net.ServerSocket
  * app checks the RECORD_AUDIO permission before it asks for audio.
  *
  * Viewers must log in with [credentials] (Digest, doc 07 §3); null means no password, which the
- * app allows only for the debug test pattern.
+ * app allows only for the debug test pattern. Wrong logins count in [throttle], which the app
+ * shares with every server so a block applies to all of them (doc 07 §3 lockout).
+ *
+ * While live, the stream is announced over mDNS as `Afterlens-<device name>` (F-12, [mdns]), and
+ * [viewers] lists who is watching (F-15).
  *
  * Threading: [start], [stop] and [switchCamera] run on the stream controller's worker. The preview
  * calls come from the main thread; [lock] guards the hand-over between the two.
  */
 class RtspStreamEngine(
     context: Context,
+    private val throttle: AuthThrottle = AuthThrottle(),
     private val credentials: (VideoSourceKind) -> Credentials?
 ) : StreamEngine {
 
@@ -60,12 +73,22 @@ class RtspStreamEngine(
     private var stream: AfterlensRtspStream? = null
     private var camera: Camera2Source? = null
     private var preview: PreviewTarget? = null
+    private var httpServer: HttpServer? = null
+
+    /** The on-screen text of the running stream (F-13); null when not streaming. */
+    private var osd: OsdOverlay? = null
 
     /** Edits the running camera's capture request (stabilization, Pro controls) on one thread. */
     private val tuner = CameraTuner(appContext) { synchronized(lock) { camera } }
 
     @Volatile
     private var events: ((EngineEvent) -> Unit)? = null
+
+    private val mdns = MdnsAdvertiser(appContext)
+
+    /** The addresses the mDNS announcement was made for; a change means announcing again. */
+    @Volatile
+    private var announcedAddresses: Set<String> = emptySet()
 
     override fun start(
         config: StreamConfig,
@@ -106,10 +129,12 @@ class RtspStreamEngine(
 
         val login = credentials(source)
         if (login == null) Logger.w(TAG, "Streaming WITHOUT a password ($source)")
+        // One login and one throttle for RTSP and HTTP: guesses on either port count together.
+        val authenticator = login?.let { DigestAuthenticator(it) }
         val security = ServerSecurity(
-            authenticator = login?.let { DigestAuthenticator(it) },
+            authenticator = authenticator,
             path = config.server.path,
-            throttle = AuthThrottle(),
+            throttle = throttle,
             maxClients = config.server.maxClients,
             acceptConnection = ::acceptsConnection
         )
@@ -167,12 +192,24 @@ class RtspStreamEngine(
             }
             return failed(code, e.message.orEmpty())
         }
+        // The GL filters work in stream pixels: the encoder size after rotation.
+        val portrait = StreamRotation.isPortrait(rotation)
+        val overlay = OsdOverlay(
+            gl = newStream.getGlInterface(),
+            frameWidth = if (portrait) video.height else video.width,
+            frameHeight = if (portrait) video.width else video.height,
+            defaultName = deviceName()
+        )
         synchronized(lock) {
             stream = newStream
             camera = videoSource as? Camera2Source
+            osd = overlay
             preview?.let { showPreview(newStream, it) }
         }
+        startHttp(config.server.httpPort, authenticator, throttle)
         if (config.stabilization) applyStabilization()
+        announce(config)
+        if (config.osd.enabled) applyOsd(config.osd)
         Logger.i(
             TAG,
             "Streaming $source ${video.width}x${video.height}@${video.fps} ${video.codec} " +
@@ -203,11 +240,44 @@ class RtspStreamEngine(
         return failed(StreamErrorCode.ENC_UNSUPPORTED_CONFIG, "No AAC encoder for 48 kHz mono")
     }
 
+    /**
+     * Starts the snapshot/MJPEG server (F-10, F-11) next to RTSP. A busy port is logged and
+     * skipped: RTSP keeps running without it.
+     */
+    private fun startHttp(port: Int, authenticator: DigestAuthenticator?, throttle: AuthThrottle) {
+        val server = HttpServer(
+            port = port,
+            source = GlJpegSource { synchronized(lock) { stream } },
+            authenticator = authenticator,
+            throttle = throttle,
+            acceptConnection = ::acceptsConnection
+        )
+        try {
+            server.start()
+        } catch (e: IOException) {
+            Logger.w(TAG, "${StreamErrorCode.NET_PORT_IN_USE}: HTTP port $port is in use", e)
+            return
+        }
+        synchronized(lock) { httpServer = server }
+    }
+
+    /** Viewers of the snapshot/MJPEG server (for the clients list, F-15). */
+    val httpClients: List<HttpClientInfo>
+        get() = synchronized(lock) { httpServer }?.clients.orEmpty()
+
+    /** Closes HTTP viewer [id]. False if it is not connected. */
+    fun disconnectHttpClient(id: Long): Boolean =
+        synchronized(lock) { httpServer }?.disconnect(id) ?: false
+
     override fun stop() {
+        mdns.stop()
+        synchronized(lock) { httpServer.also { httpServer = null } }?.stop()
         val current = synchronized(lock) {
             val current = stream ?: return
             stream = null
             camera = null
+            osd?.release()
+            osd = null
             runCatching { if (current.isOnPreview) current.stopPreview() }
             current
         }
@@ -216,6 +286,73 @@ class RtspStreamEngine(
             current.release()
         }.onFailure { Logger.w(TAG, "Error while stopping", it) }
         Logger.i(TAG, "Stopped")
+    }
+
+    /**
+     * Announces RTSP and the HTTP server (snapshot/MJPEG, started with the stream on
+     * `config.server.httpPort`) over mDNS under one name (F-12). The TXT `path` tells clients
+     * the stream path.
+     */
+    private fun announce(config: StreamConfig) {
+        announcedAddresses = shareableAddresses()
+        mdns.start(
+            listOf(
+                MdnsAdvertiser.Service(
+                    type = MdnsNames.RTSP_SERVICE_TYPE,
+                    port = config.server.rtspPort,
+                    txt = mapOf("path" to MdnsNames.rtspTxtPath(config.server.path))
+                ),
+                MdnsAdvertiser.Service(
+                    type = MdnsNames.HTTP_SERVICE_TYPE,
+                    port = config.server.httpPort
+                )
+            )
+        )
+    }
+
+    /**
+     * Call when networks change (any thread). Announces the stream again if the phone's
+     * addresses changed, so viewers on a new Wi-Fi find it; ignored when not streaming.
+     */
+    fun onNetworkChanged() {
+        if (synchronized(lock) { stream } == null) return
+        val addresses = shareableAddresses()
+        if (addresses == announcedAddresses) return
+        announcedAddresses = addresses
+        mdns.refresh()
+    }
+
+    private fun shareableAddresses(): Set<String> =
+        Endpoints.shareable(Endpoints.systemIpv4Addresses()).map { it.address }.toSet()
+
+    /** Viewers of every server: RTSP and HTTP (snapshot/MJPEG). */
+    override fun viewers(): List<ViewerInfo> {
+        val current = synchronized(lock) { stream } ?: return emptyList()
+        return current.viewers() + httpViewers()
+    }
+
+    override fun disconnectViewer(id: String) {
+        val current = synchronized(lock) { stream } ?: return
+        when {
+            id.startsWith(RTSP_ID_PREFIX) -> current.disconnectViewer(id)
+            else -> disconnectHttpViewer(id)
+        }
+    }
+
+    private fun httpViewers(): List<ViewerInfo> = httpClients.map {
+        ViewerInfo(
+            id = HTTP_ID_PREFIX + it.id,
+            address = it.address,
+            protocol = ViewerInfo.HTTP,
+            connectedAtMillis = it.connectedAtMillis,
+            bytesSent = it.bytesSent
+        )
+    }
+
+    /** Drops an HTTP viewer; ids that are not `rtsp-…` end up here. */
+    private fun disconnectHttpViewer(id: String) {
+        val number = id.removePrefix(HTTP_ID_PREFIX).toLongOrNull()
+        if (number == null || !disconnectHttpClient(number)) Logger.d(TAG, "No viewer $id")
     }
 
     /** Turns on video stabilization once the camera runs (RootEncoder needs an open camera). */
@@ -240,6 +377,25 @@ class RtspStreamEngine(
 
     /** Pro camera values (F-08): applied on the tuning thread once the camera is ready. */
     override fun applyControls(settings: CameraControlSettings) = tuner.apply(settings)
+
+    /** Date-time / name text (F-13): shown, changed or hidden on the running stream. */
+    override fun applyOsd(settings: OsdSettings) {
+        val overlay = synchronized(lock) { osd } ?: return
+        overlay.apply(settings)
+        Logger.i(
+            TAG,
+            if (settings.enabled) {
+                "OSD on ${settings.position} time ${settings.showTime} name ${settings.showName}"
+            } else {
+                "OSD off"
+            }
+        )
+    }
+
+    /** The phone's name as set by the user (Settings > About), else the model. */
+    private fun deviceName(): String = runCatching {
+        Settings.Global.getString(appContext.contentResolver, Settings.Global.DEVICE_NAME)
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
     /**
      * Debug builds and tests only: reports a server failure as if the camera or socket had died,
@@ -363,6 +519,12 @@ class RtspStreamEngine(
         const val AUDIO_BITRATE = 64_000
         const val STABILIZATION_TRIES = 20
         const val STABILIZATION_RETRY_MS = 250L
+
+        /** HTTP viewers are listed as `http-1`, `http-2`… (never `rtsp-`). */
+        const val HTTP_ID_PREFIX = "http-"
+
+        /** RtspServer names its viewers `rtsp-1`, `rtsp-2`… */
+        const val RTSP_ID_PREFIX = "rtsp-"
 
         /** RootEncoder's microphone classes (MicrophoneManager and friends). */
         const val MICROPHONE_PACKAGE = "com.pedro.encoder.input.audio."

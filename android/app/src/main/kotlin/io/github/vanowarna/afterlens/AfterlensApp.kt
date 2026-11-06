@@ -47,6 +47,7 @@ import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.StreamRotation
 import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.model.VideoConfig
+import io.github.vanowarna.afterlens.core.model.ViewerInfo
 import io.github.vanowarna.afterlens.core.stream.AudioAtStart
 import io.github.vanowarna.afterlens.core.stream.AudioPolicy
 import io.github.vanowarna.afterlens.core.stream.StreamState
@@ -193,7 +194,12 @@ private fun LiveRoute(
         facing = facing,
         canFlip = canFlip,
         settings = video?.let {
-            VideoSettings(it, stabilization = selection.stabilization, audio = selection.audio)
+            VideoSettings(
+                it,
+                stabilization = selection.stabilization,
+                audio = selection.audio,
+                osd = selection.osd
+            )
         },
         options = options,
         // Shown clamped to the camera in use; the engine clamps the same way when applying.
@@ -258,9 +264,12 @@ private fun LiveRoute(
                     it.copy(
                         video = settings.video,
                         stabilization = settings.stabilization,
-                        audio = settings.audio
+                        audio = settings.audio,
+                        osd = settings.osd
                     )
                 }
+                // A live stream shows the new text at once (F-13); otherwise the next START does.
+                container.streamController.applyOsd(settings.osd)
                 if (turnedAudioOn && !microphoneGranted(context)) {
                     if (canAskForMicrophone(context, container.cameraSettings)) {
                         microphoneLauncher.launch(Manifest.permission.RECORD_AUDIO)
@@ -279,6 +288,10 @@ private fun LiveRoute(
             override fun regenerateLogin() {
                 container.credentialStore.regenerate()
             }
+
+            override fun viewers(): List<ViewerInfo> = container.engine.viewers()
+
+            override fun disconnectViewer(id: String) = container.engine.disconnectViewer(id)
         }
     }
 
@@ -395,7 +408,8 @@ private fun startCameraStream(context: Context, container: AppContainer, audio: 
             camera = current.facing,
             rotationDegrees = displayRotationDegrees(context),
             stabilization = current.stabilization,
-            audioEnabled = audio
+            audioEnabled = audio,
+            osd = current.osd
         ),
         VideoSourceKind.CAMERA
     )

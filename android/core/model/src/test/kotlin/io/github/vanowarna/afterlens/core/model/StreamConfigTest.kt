@@ -55,6 +55,19 @@ class StreamConfigTest {
     }
 
     @Test
+    fun httpPortDefaultsTo8080AndMustDifferFromRtsp() {
+        assertEquals(8080, ServerConfig().httpPort)
+        assertEquals(
+            listOf(ConfigError.PortOutOfRange(8554)),
+            ServerConfig(httpPort = 8554).validate()
+        )
+        assertEquals(
+            listOf(ConfigError.PortOutOfRange(80)),
+            ServerConfig(httpPort = 80).validate()
+        )
+    }
+
+    @Test
     fun rejectsPathTraversalAndEmptyPath() {
         assertEquals(
             listOf(ConfigError.InvalidPath("../live")),

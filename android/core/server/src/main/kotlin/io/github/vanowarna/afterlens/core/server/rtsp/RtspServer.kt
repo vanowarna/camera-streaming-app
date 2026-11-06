@@ -28,10 +28,12 @@ import com.pedro.common.onMainThread
 import com.pedro.common.onMainThreadHandler
 import com.pedro.common.socket.base.StreamSocket
 import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.model.ViewerInfo
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -41,7 +43,8 @@ import kotlinx.coroutines.launch
 /**
  * The RTSP server. Changes from the original: [ServerSecurity] decides who is served (Digest
  * login, viewer limit, no mobile data or VPN), each connection's own local address is used in
- * its URLs, and only java.net sockets are used.
+ * its URLs, only java.net sockets are used, and [viewers]/[disconnect] back the clients list
+ * (F-15).
  */
 class RtspServer(
     private val connectChecker: ConnectChecker,
@@ -61,6 +64,7 @@ class RtspServer(
     private val serverCommandManager = ServerCommandManager(security)
     private var clientListener: ClientListener? = null
     private var socketTimeout: Long = StreamSocket.DEFAULT_TIMEOUT
+    private val nextClientId = AtomicInteger(1)
 
     val droppedAudioFrames: Long get() = sumOf { it.droppedAudioFrames }
     val droppedVideoFrames: Long get() = sumOf { it.droppedVideoFrames }
@@ -141,6 +145,7 @@ class RtspServer(
         }
         val serverIp = clientSocket.localAddress.hostAddress?.substringBefore('%') ?: "0.0.0.0"
         val client = ServerClient(
+            "rtsp-${nextClientId.getAndIncrement()}",
             clientSocket,
             serverIp,
             port,
@@ -155,6 +160,24 @@ class RtspServer(
     }
 
     fun getNumClients(): Int = synchronized(clients) { clients.size }
+
+    /** Viewers that are watching (past PLAY), for the clients list (F-15). */
+    fun viewers(): List<ViewerInfo> = synchronized(clients) {
+        clients.filter { it.canSend }.map {
+            ViewerInfo(
+                id = it.id,
+                address = it.getAddress(),
+                protocol = if (it.usesUdp) ViewerInfo.RTSP_UDP else ViewerInfo.RTSP_TCP,
+                connectedAtMillis = it.connectedAtMillis,
+                bytesSent = it.bytesSend
+            )
+        }
+    }
+
+    /** Drops the viewer with this [ServerClient.id] (F-15); unknown ids are ignored. */
+    fun disconnect(id: String) {
+        synchronized(clients) { clients.firstOrNull { it.id == id } }?.disconnect()
+    }
 
     fun stopServer() {
         synchronized(clients) {

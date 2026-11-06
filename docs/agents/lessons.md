@@ -139,3 +139,10 @@ Template:
 - **Fix:** Added the call; CI now asserts `isForeground=true` for `StreamingService` instead of just printing `dumpsys`.
 - **Prevent:** Always use an asserting replace helper (`assert old in s`) for scripted edits, and make CI checks assert the property they claim to test, not just log it.
 - **Also:** deleting a range "from marker A to marker B" removed an unrelated function in between (`acceptsConnection`, caught by CI). After a range deletion, check `git diff` for removed declarations.
+
+## L-020 Parallel agents cannot compile Android code; the merge is the first build (2026-10-17, P7)
+
+- **Symptom:** P7's first CI run failed in `feature:live`: "No value passed for parameter 'fpsFor'".
+- **Cause:** One agent added an optional last parameter (`optionsFor`) to `VideoOptions`; an existing call `VideoOptions(a, b) { ... }` then bound its trailing lambda to the new parameter. Nobody compiled the Android modules before CI (the sandbox cannot, L-006).
+- **Fix:** Pass the lambda by name (`fpsFor = { ... }`).
+- **Prevent:** When adding a parameter after a function-typed one, grep every call with a trailing lambda. Brief agents about this, and expect the first CI run of a merged multi-agent phase to be the real compile: read its errors first.

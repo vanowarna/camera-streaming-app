@@ -2,7 +2,9 @@ package io.github.vanowarna.afterlens.core.stream
 
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
+import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.StreamConfig
+import io.github.vanowarna.afterlens.core.model.ViewerInfo
 
 /** Things the engine reports after it has started. */
 sealed interface EngineEvent {
@@ -49,6 +51,21 @@ interface StreamEngine {
      * can. Engines without a camera ignore it.
      */
     fun applyControls(settings: CameraControlSettings) = Unit
+
+    /**
+     * The viewers watching right now (F-15 clients list). Unlike the other calls, this and
+     * [disconnectViewer] may come from any thread (the Live screen polls it) and never block.
+     */
+    fun viewers(): List<ViewerInfo> = emptyList()
+
+    /** Drops the viewer with this [ViewerInfo.id]; its socket closes within a second. */
+    fun disconnectViewer(id: String) = Unit
+
+    /**
+     * Shows, changes or hides the text burned into the running stream (F-13) without a restart.
+     * Must not block. Engines without a video pipeline ignore it.
+     */
+    fun applyOsd(settings: OsdSettings) = Unit
 
     /** The stream URLs for the current network addresses (they change when Wi-Fi changes). */
     fun currentEndpoints(config: StreamConfig): List<String>

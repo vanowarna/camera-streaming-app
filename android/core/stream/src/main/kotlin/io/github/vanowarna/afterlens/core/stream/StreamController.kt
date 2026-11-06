@@ -2,6 +2,7 @@ package io.github.vanowarna.afterlens.core.stream
 
 import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
+import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.VideoConfig
 import kotlinx.coroutines.CoroutineDispatcher
@@ -102,6 +103,14 @@ class StreamController(
         inbox.trySend(Message.ApplyControls(settings))
     }
 
+    /**
+     * Changes the on-screen text (F-13) of a live stream at once; it is kept for watchdog
+     * restarts. Ignored unless live: the next START reads the saved settings.
+     */
+    fun applyOsd(settings: OsdSettings) {
+        inbox.trySend(Message.ApplyOsd(settings))
+    }
+
     private fun handle(message: Message) {
         when (message) {
             is Message.Start -> onStart(message.config, message.source)
@@ -114,6 +123,7 @@ class StreamController(
             is Message.WatchdogCheck -> if (message.session == session) onWatchdogCheck()
             is Message.ApplyControls -> onApplyControls(message.settings)
             Message.ControlsWindowEnd -> onControlsWindowEnd()
+            is Message.ApplyOsd -> onApplyOsd(message.settings)
         }
     }
 
@@ -337,6 +347,17 @@ class StreamController(
         }
     }
 
+    private fun onApplyOsd(settings: OsdSettings) {
+        val live = _state.value as? StreamState.Live ?: return
+        if (live.config.osd == settings) return
+        transition(live.copy(config = live.config.copy(osd = settings)))
+        try {
+            engine.applyOsd(settings)
+        } catch (e: RuntimeException) {
+            Logger.w(TAG, "Applying the on-screen text failed", e)
+        }
+    }
+
     private fun onSwitchCamera() {
         val live = _state.value as? StreamState.Live ?: return
         if (live.source != VideoSourceKind.CAMERA) return
@@ -394,6 +415,7 @@ class StreamController(
         data class WatchdogCheck(val session: Int) : Message
         data class ApplyControls(val settings: CameraControlSettings) : Message
         data object ControlsWindowEnd : Message
+        data class ApplyOsd(val settings: OsdSettings) : Message
     }
 
     companion object {

@@ -60,4 +60,17 @@ class EndpointsTest {
         assertFalse(Endpoints.acceptsConnection("ccmni1", isLoopback = false))
         assertFalse(Endpoints.acceptsConnection("tun0", isLoopback = false))
     }
+
+    @Test
+    fun httpUrlsUseTheRtspHost() {
+        assertEquals(
+            "http://192.168.1.50:8080/snapshot.jpg",
+            Endpoints.httpUrlFor("rtsp://192.168.1.50:8554/live", 8080, "snapshot.jpg")
+        )
+        assertEquals(
+            "http://[fd00::1]:8080/mjpeg",
+            Endpoints.httpUrlFor("rtsp://[fd00::1]:8554/live", 8080, "mjpeg")
+        )
+        assertEquals(null, Endpoints.httpUrlFor("http://x/y", 8080, "mjpeg"))
+    }
 }

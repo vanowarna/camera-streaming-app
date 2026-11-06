@@ -266,6 +266,8 @@ Owner feedback after P5 (2026-10-17), added to P6:
 
 **P7 as built (2026-10-17):** Pro panel with zoom, EV, AE lock, ISO/shutter, focus auto/manual, WB presets and lock, torch, reset; H.265 option; microphone audio (AAC, off by default, legal note). Deferred to later phases: Kelvin WB, tap-to-focus, lens switching, 50/60 fps beyond what the wheels already offer, exposure readouts.
 
+**P8 as built (2026-11-06):** HTTP server (ADR-0005) with snapshot and MJPEG on port 8080, Digest only; mDNS service `Afterlens-<name>` (no `.local` host name: `NsdManager` cannot set it); viewers sheet for RTSP and HTTP with Disconnect; lockout 10 failures / 60 s → 5 min; OSD with time and name. Deferred: "legacy clients" Basic auth, changing the OSD while live from the UI, MJPEG fps setting in the UI.
+
 ## Recurring tasks
 
 | ID | Cadence | Task |
