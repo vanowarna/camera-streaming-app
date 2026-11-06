@@ -24,6 +24,7 @@ import com.pedro.common.ConnectChecker
 import com.pedro.common.StreamingStatsReport
 import com.pedro.common.frame.MediaFrame
 import com.pedro.common.socket.base.SocketType
+import com.pedro.rtsp.rtsp.Protocol
 import com.pedro.rtsp.rtsp.RtspSender
 import com.pedro.rtsp.rtsp.commands.Method
 import io.github.vanowarna.afterlens.core.common.Logger
@@ -40,9 +41,12 @@ import kotlinx.coroutines.launch
 /**
  * One connected viewer. Changes from the original: requests are read with size limits, the
  * handshake must finish within [HANDSHAKE_TIMEOUT_MS], each viewer gets its own session ID and the
- * login check comes from [ServerSecurity].
+ * login check comes from [ServerSecurity]. For the clients list (F-15) it knows its [id], transport
+ * and start time, and can be dropped with [disconnect].
  */
 class ServerClient internal constructor(
+    /** Unique per server run, for the clients list (F-15). */
+    val id: String,
     private val clientSocket: ClientSocket,
     private val serverIp: String,
     private val serverPort: Int,
@@ -93,6 +97,11 @@ class ServerClient internal constructor(
     var canSend = false
         private set
 
+    /** Wall-clock time of PLAY; 0 until then. */
+    @Volatile
+    var connectedAtMillis = 0L
+        private set
+
     // A few players need the stream to start at timestamp 0.
     private var startTs = 0L
 
@@ -100,7 +109,12 @@ class ServerClient internal constructor(
     val droppedAudioFrames: Long get() = rtspSender.getDroppedAudioFrames()
     val sentVideoFrames: Long get() = rtspSender.getSentVideoFrames()
     val sentAudioFrames: Long get() = rtspSender.getSentAudioFrames()
+
+    /** RTP + RTCP bytes sent (RootEncoder counts them in its send loop, for TCP and UDP). */
     val bytesSend: Long get() = rtspSender.getBytesSend()
+
+    /** True when RTP goes over UDP; false for RTP interleaved in the RTSP TCP connection. */
+    val usesUdp: Boolean get() = commandManager.protocol == Protocol.UDP
     val queueBytesOut: Long get() = rtspSender.getQueueBytesOut()
     val cacheSize: Int get() = rtspSender.getCacheSize()
 
@@ -179,6 +193,7 @@ class ServerClient internal constructor(
         )
         rtspSender.setSocket(socket)
         rtspSender.start()
+        connectedAtMillis = System.currentTimeMillis()
         listener.onClientConnected(this@ServerClient)
         canSend = true
     }
@@ -191,6 +206,19 @@ class ServerClient internal constructor(
             job?.cancelAndJoin()
             job = null
             socket.close()
+        }
+    }
+
+    /**
+     * Drops this viewer (F-15 Disconnect). Closing the socket ends the blocking read at once, so
+     * the connection is gone well within a second; the read loop then reports the disconnect.
+     */
+    fun disconnect() {
+        Logger.i(TAG, "Disconnecting viewer $host")
+        canSend = false
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching { clientSocket.raw.close() }
+            listener.onClientDisconnected(this@ServerClient)
         }
     }
 

@@ -9,16 +9,26 @@ import io.github.vanowarna.afterlens.core.stream.StreamController
 
 /**
  * Tells the stream controller when networks come, go or change address (P5-T03), so the Live
- * screen and notification always show the address that works now.
+ * screen and notification always show the address that works now. [onChange] also runs (on a
+ * system thread), for example to announce the stream over mDNS again (F-12).
  */
-class NetworkWatcher(context: Context, private val controller: StreamController) {
+class NetworkWatcher(
+    context: Context,
+    private val controller: StreamController,
+    private val onChange: () -> Unit = {}
+) {
     private val callback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) = controller.refreshEndpoints()
+        override fun onAvailable(network: Network) = changed()
 
-        override fun onLost(network: Network) = controller.refreshEndpoints()
+        override fun onLost(network: Network) = changed()
 
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) =
-            controller.refreshEndpoints()
+            changed()
+    }
+
+    private fun changed() {
+        controller.refreshEndpoints()
+        onChange()
     }
 
     init {

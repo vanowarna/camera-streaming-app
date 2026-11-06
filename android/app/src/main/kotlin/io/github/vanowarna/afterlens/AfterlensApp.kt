@@ -47,6 +47,7 @@ import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.StreamRotation
 import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.model.VideoConfig
+import io.github.vanowarna.afterlens.core.model.ViewerInfo
 import io.github.vanowarna.afterlens.core.stream.AudioAtStart
 import io.github.vanowarna.afterlens.core.stream.AudioPolicy
 import io.github.vanowarna.afterlens.core.stream.StreamState
@@ -279,6 +280,10 @@ private fun LiveRoute(
             override fun regenerateLogin() {
                 container.credentialStore.regenerate()
             }
+
+            override fun viewers(): List<ViewerInfo> = container.engine.viewers()
+
+            override fun disconnectViewer(id: String) = container.engine.disconnectViewer(id)
         }
     }
 

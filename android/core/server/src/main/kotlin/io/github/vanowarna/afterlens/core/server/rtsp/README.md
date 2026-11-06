@@ -9,7 +9,10 @@ Changes from the original:
 - **Digest authentication** (RFC 2617/7616, MD5) before anything but `OPTIONS` is served,
   through `:core:security`'s `DigestAuthenticator`; the login then holds for that TCP connection. The original only supported Basic auth (password in
   clear text) and checked it only on `DESCRIBE`, so `SETUP`/`PLAY` were open.
-- **Login throttle**: 5 wrong passwords in a minute block that address for a minute (403).
+- **Login throttle**: 10 wrong passwords from one address within 60 s block it for 5 minutes
+  (403, doc 07 §3). The `AuthThrottle` is shared with the HTTP server.
+- **Clients list** (F-15): each viewer has an id (`rtsp-1`, …), its transport and PLAY time;
+  `RtspServer.viewers()` lists them and `disconnect(id)` closes that viewer's socket at once.
 - **Connection filter**: viewers that reach the phone over mobile data or a VPN are refused
   (`Endpoints.acceptsConnection`). The original listened on every interface.
 - **Viewer limit**: more than `maxClients` viewers get `503 Service Unavailable`.

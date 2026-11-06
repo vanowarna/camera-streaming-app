@@ -3,6 +3,7 @@ package io.github.vanowarna.afterlens.feature.live
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,7 @@ import io.github.vanowarna.afterlens.core.model.CameraControlCapabilities
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.QualityPreset
+import io.github.vanowarna.afterlens.core.model.ViewerInfo
 import io.github.vanowarna.afterlens.core.stream.AudioPolicy
 import io.github.vanowarna.afterlens.core.stream.StreamErrorCode
 import io.github.vanowarna.afterlens.core.stream.StreamState
@@ -75,6 +77,10 @@ object LiveScreenTags {
     const val WHEEL_KEYFRAME = "wheel_keyframe"
     const val CONNECT = "live_connect"
     const val CONNECT_SHEET = "live_connect_sheet"
+    const val VIEWERS = "live_viewers"
+    const val VIEWERS_SHEET = "live_viewers_sheet"
+    const val VIEWER_ROW = "live_viewer_row"
+    const val VIEWER_DISCONNECT = "live_viewer_disconnect"
 }
 
 /** Whether the app may use the camera. */
@@ -116,6 +122,12 @@ interface LiveActions {
     fun requestCameraAccess()
     fun openAppSettings()
     fun regenerateLogin()
+
+    /** Who is watching now (F-15); polled while the Viewers sheet is open. */
+    fun viewers(): List<ViewerInfo> = emptyList()
+
+    /** Drops one viewer (F-15 Disconnect). */
+    fun disconnectViewer(id: String) = Unit
 }
 
 /**
@@ -141,6 +153,14 @@ fun LiveScreen(
     var showConnect by rememberSaveable { mutableStateOf(false) }
     var showVideo by rememberSaveable { mutableStateOf(false) }
     var showPro by rememberSaveable { mutableStateOf(false) }
+    var showViewers by rememberSaveable { mutableStateOf(false) }
+    if (showViewers && live != null) {
+        ViewersSheet(
+            loadViewers = actions::viewers,
+            onDisconnect = actions::disconnectViewer,
+            onDismiss = { showViewers = false }
+        )
+    }
     if (showVideo && state.settings != null) {
         VideoSettingsSheet(
             current = state.settings,
@@ -196,7 +216,7 @@ fun LiveScreen(
     val details: @Composable () -> Unit = {
         if (live != null) {
             Spacer(Modifier.height(AfterlensDimens.Space12))
-            Hud(live)
+            Hud(live, onOpenViewers = { showViewers = true })
             Spacer(Modifier.height(AfterlensDimens.Space8))
             Endpoints(live.endpoints, state.login?.username)
         }
@@ -367,7 +387,7 @@ private fun StandbyHint(stream: StreamState) {
 }
 
 @Composable
-private fun Hud(live: StreamState.Live) {
+private fun Hud(live: StreamState.Live, onOpenViewers: () -> Unit) {
     val now by produceState(System.currentTimeMillis(), live.startedAtMillis) {
         while (true) {
             value = System.currentTimeMillis()
@@ -381,7 +401,14 @@ private fun Hud(live: StreamState.Live) {
     ) {
         Readout(R.string.live_hud_uptime, formatUptime(now - live.startedAtMillis))
         Readout(R.string.live_hud_fps, "${live.fps}/${video.fps}")
-        Readout(R.string.live_hud_clients, live.clients.size.toString())
+        // Tap to see who is watching and disconnect them (F-15).
+        Readout(
+            R.string.live_hud_clients,
+            stringResource(R.string.live_hud_viewers_open, live.clients.size),
+            Modifier
+                .clickable(onClick = onOpenViewers)
+                .testTag(LiveScreenTags.VIEWERS)
+        )
         Readout(
             R.string.live_hud_bitrate,
             String.format(Locale.US, "%.1f Mb/s", video.bitrateBps / 1_000_000.0)
@@ -398,8 +425,8 @@ private fun Hud(live: StreamState.Live) {
 }
 
 @Composable
-private fun Readout(label: Int, value: String) {
-    Column {
+private fun Readout(label: Int, value: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
         Text(
             stringResource(label),
             style = AfterlensType.Caption,

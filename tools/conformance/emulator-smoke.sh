@@ -3,7 +3,8 @@
 # Installs the debug APK and, through debug-only intents, streams (1) the synthetic test pattern,
 # (2) the test pattern in H.265 (skipped if the emulator has no HEVC encoder) and (3) the emulated
 # back camera, first on screen and then with the app in the background; forwards the RTSP port
-# and runs check-stream.sh on each.
+# and runs check-stream.sh on each. Also checks the login, the wrong-login lockout and the mDNS
+# announcement.
 #
 #   tools/conformance/emulator-smoke.sh [path/to/app-debug.apk]
 set -euo pipefail
@@ -67,6 +68,34 @@ expect_refused() {
 expect_refused "$NO_LOGIN_URL" "no password" 401
 expect_refused "rtsp://afterlens:wrong-password@127.0.0.1:$PORT/live" "a wrong password" 401
 expect_refused "rtsp://afterlens:$PASSWORD@127.0.0.1:$PORT/other" "an unknown path" 404
+
+echo "== mDNS announcement (F-12) =="
+# NsdManager answers asynchronously; the app logs each registered service.
+mdns_line=""
+for _ in $(seq 1 10); do
+  mdns_line=$(adb logcat -d | grep -oE "Afterlens/Mdns: Registered Afterlens[^ ]* _rtsp\._tcp" \
+    | tail -1 || true)
+  [ -n "$mdns_line" ] && break
+  sleep 1
+done
+[ -n "$mdns_line" ] || { adb logcat -d | grep "Afterlens/Mdns" | tail -5; echo "FAIL  no mDNS registration"; exit 1; }
+echo "PASS  $mdns_line"
+[ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "- ✅ mDNS: ${mdns_line#*: }" >> "$GITHUB_STEP_SUMMARY"
+
+echo "== Lockout after 10 wrong logins (doc 07 §3) =="
+# Every connection through `adb forward` comes from the same address inside the emulator, so the
+# block would also refuse the later steps. It lives in the app's memory: the force-stop below ends
+# it, and every later step starts a new app process. Keep this check right before that force-stop.
+for _ in $(seq 1 10); do
+  timeout 15 ffprobe -v error -rtsp_transport tcp \
+    "rtsp://afterlens:wrong-password@127.0.0.1:$PORT/live" > /dev/null 2>&1 || true
+done
+expect_refused "$URL" "the right password after 10 wrong ones" 403
+# Saved first: `grep -q` stopping early would break the pipe under pipefail.
+adb logcat -d > "$LOG_DIR/lockout.txt" 2>/dev/null || true
+grep -qE "Afterlens/AuthThrottle: Blocked .+ for 5 min after 10 wrong logins" "$LOG_DIR/lockout.txt" \
+  || { echo "FAIL  no 'Blocked ... for 5 min' log line"; exit 1; }
+echo "PASS  the block is logged (without the password)"
 adb shell am force-stop "$PKG"
 sleep 2
 
