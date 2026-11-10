@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P9 "Monitor" Live screen (doc 15 v2 boards 03–06 and 14). -->
+<resources>
+    <string name="live_default_name">Afterlens</string>
+    <string name="live_settings">Settings</string>
+    <string name="live_connect">Connect</string>
+    <string name="live_flip">Flip</string>
+    <string name="live_flip_description">Flip camera</string>
+    <string name="live_dim">Dim</string>
+    <string name="live_dim_description">Dim the screen</string>
+    <string name="live_connect_description">Connect: QR code and links</string>
+    <string name="live_qr_description">QR code and all links</string>
+    <string name="live_stopping">Stopping the stream</string>
+
+    <string name="live_hint_standby">Tap the red button to go live. The link shows up here.</string>
+    <string name="live_hint_camera">Allow the camera, then tap the red button to go live.</string>
+    <string name="live_hint_starting">Starting the camera…</string>
+    <string name="live_hint_stopping">Stopping…</string>
+    <string name="live_hint_live">You can lock the phone. Streaming continues.</string>
+    <string name="live_hint_recovering">Viewers reconnect on their own when the camera is back.</string>
+
+    <string name="live_preview_standby">The picture shows here when you go live.</string>
+    <string name="live_preview_test_pattern">Streaming the test pattern</string>
+    <plurals name="live_watching">
+        <item quantity="one">%d watching</item>
+        <item quantity="other">%d watching</item>
+    </plurals>
+    <string name="live_sound_on">Sound on</string>
+    <string name="live_wifi">Wi-Fi</string>
+    <string name="live_no_wifi">No Wi-Fi</string>
+    <string name="live_quality_description">Video quality %1$s. Opens the video settings.</string>
+    <string name="live_cap_fps">FPS</string>
+    <string name="live_cap_rate">MB/S</string>
+    <string name="live_cap_size">SIZE</string>
+    <string name="live_cap_temp">TEMP</string>
+    <string name="live_temperature">%1$d°</string>
+    <string name="live_value_unknown" translatable="false">—</string>
+    <string name="live_link_tag" translatable="false">RTSP</string>
+    <string name="live_no_link">No link yet: join a Wi-Fi network.</string>
+    <string name="live_clip_label">Afterlens stream link</string>
+
+    <string name="live_recovering_title">Restarting the camera</string>
+    <string name="live_recovering_next">next try in %1$d s · same link</string>
+    <string name="live_recovering_now">trying now · same link</string>
+
+    <!-- Dimmed screen: "LIVE · 2 watching · 30 fps". -->
+    <string name="live_dim_status">LIVE · %1$s · %2$d fps</string>
+    <string name="live_dim_wake">Tap anywhere to wake</string>
+    <string name="live_dim_wake_description">Wake the screen</string>
+    <string name="live_dim_burn_in">The text moves a little every minute to protect the screen.</string>
+
+    <!-- Problem cards: one cause, one fix. -->
+    <string name="live_problem_no_camera_title">No camera</string>
+    <string name="live_problem_no_camera_body">This phone has no camera that Afterlens can use.</string>
+    <string name="live_problem_camera_title">Camera access needed</string>
+    <string name="live_problem_camera_body">Afterlens needs the camera to stream. Nothing is recorded or uploaded.</string>
+    <string name="live_problem_camera_action">Allow camera</string>
+    <string name="live_problem_camera_blocked_body">Camera access is off for Afterlens. Open the app settings, then Permissions → Camera → Allow.</string>
+    <string name="live_problem_camera_blocked_action">Open app settings</string>
+    <string name="live_problem_killed_title">Android stopped the stream</string>
+    <string name="live_problem_killed_body">It was closed (%1$s). Remove the battery limit so it keeps running.</string>
+    <string name="live_problem_killed_action">Fix battery setting</string>
+    <string name="live_problem_busy_title">Camera is busy</string>
+    <string name="live_problem_busy_body">Another app has it. Close that app, then try again.</string>
+    <string name="live_problem_try_again">Try again</string>
+    <string name="live_problem_wifi_title">No Wi-Fi</string>
+    <string name="live_problem_wifi_body">Viewers must be on the same Wi-Fi. Mobile data is never shared.</string>
+    <string name="live_problem_wifi_action">Wi-Fi settings</string>
+    <string name="live_problem_port_title">Port in use</string>
+    <string name="live_problem_port_body">Another app is using the stream port. Pick another port in Settings, then try again.</string>
+    <string name="live_problem_port_action">Open settings</string>
+    <string name="live_problem_quality_title">This quality does not work</string>
+    <string name="live_problem_quality_body">This phone can\'t encode that size or frame rate. Pick a lower quality.</string>
+    <string name="live_problem_quality_action">Change quality</string>
+    <string name="live_problem_mic_title">Microphone is busy</string>
+    <string name="live_problem_mic_body">Another app may be using it (a call?). Turn sound off or try again.</string>
+    <string name="live_problem_failed_title">Streaming stopped</string>
+    <string name="live_problem_failed_body">Something went wrong. Try again. If it keeps happening, Settings → Diagnostics has details.</string>
+    <string name="live_problem_warm_title">Phone is warm</string>
+    <string name="live_problem_warm_body">Still streaming. Take it out of its case or the sun.</string>
+    <string name="live_problem_hot_body">Lowered to %1$d fps to keep streaming. Take it out of its case or the sun.</string>
+</resources>

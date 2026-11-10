@@ -1,107 +1,91 @@
 package io.github.vanowarna.afterlens.core.designsystem
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 
-// Doc 15 asks for Inter and JetBrains Mono; they are bundled in Phase 9. Until then the
-// platform fallbacks (Roboto / Roboto Mono) from doc 15 §3 are used.
-private val SansFamily = FontFamily.Default
-private val MonoFamily = FontFamily.Monospace
-
+// Material roles mapped to Monitor tokens so stock Material components already look right:
+// primary is WHITE (actions are white), red is not a Material role at all except `error`
+// paired with the readable red text colour. Elevation is tone, so every tonal surface
+// container maps to one of Base / Layer1 / Layer2.
 private val AfterlensColorScheme = darkColorScheme(
     primary = AfterlensColors.TextPrimary,
-    onPrimary = AfterlensColors.BgBase,
+    onPrimary = AfterlensColors.OnPrimary,
+    primaryContainer = AfterlensColors.Layer2,
+    onPrimaryContainer = AfterlensColors.TextPrimary,
+    inversePrimary = AfterlensColors.Base,
     secondary = AfterlensColors.TextSecondary,
-    onSecondary = AfterlensColors.BgBase,
-    tertiary = AfterlensColors.AccentRed,
-    onTertiary = AfterlensColors.TextPrimary,
-    background = AfterlensColors.BgBase,
+    onSecondary = AfterlensColors.Base,
+    secondaryContainer = AfterlensColors.Layer2,
+    onSecondaryContainer = AfterlensColors.TextPrimary,
+    tertiary = AfterlensColors.TextSecondary,
+    onTertiary = AfterlensColors.Base,
+    tertiaryContainer = AfterlensColors.Layer2,
+    onTertiaryContainer = AfterlensColors.TextPrimary,
+    background = AfterlensColors.Base,
     onBackground = AfterlensColors.TextPrimary,
-    surface = AfterlensColors.BgSurface,
+    surface = AfterlensColors.Base,
     onSurface = AfterlensColors.TextPrimary,
-    surfaceVariant = AfterlensColors.BgSurfaceRaised,
+    surfaceVariant = AfterlensColors.Layer2,
     onSurfaceVariant = AfterlensColors.TextSecondary,
-    outline = AfterlensColors.LineHairline,
-    outlineVariant = AfterlensColors.LineStrong,
-    error = AfterlensColors.AccentRed,
-    onError = AfterlensColors.TextPrimary
+    surfaceTint = AfterlensColors.Base,
+    inverseSurface = AfterlensColors.TextPrimary,
+    inverseOnSurface = AfterlensColors.Base,
+    error = AfterlensColors.SignalRedText,
+    onError = AfterlensColors.Base,
+    errorContainer = AfterlensColors.SignalRedDim,
+    onErrorContainer = AfterlensColors.TextPrimary,
+    outline = AfterlensColors.LineStrong,
+    outlineVariant = AfterlensColors.Hairline,
+    scrim = AfterlensColors.VideoBlack,
+    surfaceBright = AfterlensColors.Layer2,
+    surfaceContainer = AfterlensColors.Layer1,
+    surfaceContainerHigh = AfterlensColors.Layer2,
+    surfaceContainerHighest = AfterlensColors.Layer2,
+    surfaceContainerLow = AfterlensColors.Layer1,
+    surfaceContainerLowest = AfterlensColors.Base,
+    surfaceDim = AfterlensColors.Base
 )
-
-/** Type scale from doc 15 §3. Readouts use tabular (monospaced) digits. */
-object AfterlensType {
-    val Display =
-        TextStyle(
-            fontFamily = SansFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 28.sp,
-            lineHeight = 34.sp
-        )
-    val Title =
-        TextStyle(
-            fontFamily = SansFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 20.sp,
-            lineHeight = 26.sp
-        )
-    val Body =
-        TextStyle(
-            fontFamily = SansFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = 15.sp,
-            lineHeight = 22.sp
-        )
-    val Label = TextStyle(
-        fontFamily = SansFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.04.em
-    )
-    val ReadoutLarge = TextStyle(
-        fontFamily = MonoFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 20.sp,
-        lineHeight = 24.sp,
-        fontFeatureSettings = "tnum"
-    )
-    val ReadoutSmall = TextStyle(
-        fontFamily = MonoFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        fontFeatureSettings = "tnum"
-    )
-    val Caption =
-        TextStyle(
-            fontFamily = SansFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = 11.sp,
-            lineHeight = 14.sp
-        )
-}
 
 private val AfterlensTypography = Typography(
+    displayLarge = AfterlensType.Display,
+    displayMedium = AfterlensType.Display,
     displaySmall = AfterlensType.Display,
+    headlineLarge = AfterlensType.Title,
+    headlineMedium = AfterlensType.Title,
+    headlineSmall = AfterlensType.Headline,
     titleLarge = AfterlensType.Title,
+    titleMedium = AfterlensType.Headline,
+    titleSmall = AfterlensType.Body,
     bodyLarge = AfterlensType.Body,
-    bodyMedium = AfterlensType.Body,
-    labelMedium = AfterlensType.Label,
-    labelSmall = AfterlensType.Caption
+    bodyMedium = AfterlensType.Callout,
+    bodySmall = AfterlensType.Caption,
+    labelLarge = AfterlensType.Callout,
+    labelMedium = AfterlensType.Caption,
+    labelSmall = AfterlensType.Label
 )
 
-/** Afterlens is dark-only (doc 15 decisions). */
+private val AfterlensMaterialShapes = Shapes(
+    extraSmall = RoundedCornerShape(AfterlensDimens.RadiusChip),
+    small = RoundedCornerShape(AfterlensDimens.RadiusSmallButton),
+    medium = RoundedCornerShape(AfterlensDimens.RadiusButton),
+    large = RoundedCornerShape(AfterlensDimens.RadiusGroup),
+    extraLarge = RoundedCornerShape(AfterlensDimens.RadiusSheet)
+)
+
+/**
+ * The Afterlens theme. Dark only (the app is a monitor: true black around the picture).
+ * Wrap every screen and every @Preview in it.
+ */
 @Composable
 fun AfterlensTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = AfterlensColorScheme,
         typography = AfterlensTypography,
+        shapes = AfterlensMaterialShapes,
         content = content
     )
 }

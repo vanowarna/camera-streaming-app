@@ -2,16 +2,16 @@
 
 > Update this file in **every** task PR. Keep it current, not historical (history goes in `log.md`).
 
-**Last updated:** 2026-11-06
+**Last updated:** 2026-11-10
 
 ## Where we are
 
 | Item | Value |
 |---|---|
-| Current phase | **P8 Extra outputs** (in review); P7 merged and tested by the owner on the Redmi |
+| Current phase | **P9 Final UI** (in review); P8 merged |
 | Roadmap | Approved by the owner on 2026-10-13; P0 → P2 authorized then, P3 onward on 2026-10-16 (stop where owner input is needed) |
-| Active task | P8 on `phase/p8-extra-outputs`: HTTP snapshot/MJPEG, mDNS, viewers list, lockout, OSD (three parallel agents) |
-| Next task | Merge the P8 slices → green CI → merge P8 → owner tests P8; then P9 (final UI). Still open: owner 24 h soak → tag `v0.1.0` |
+| Active task | P9 on `phase/p9-final-ui`: "Monitor" design (owner-approved canvas <https://claude.ai/artifact/VnJ1BEiHyi9KvHamUXwzBT>), design system + non-UI features first, then screens |
+| Next task | Build the P9 screens on the new design system → green CI → owner tests P9 → P10 (release v1.0). Still open: owner tests P8, owner 24 h soak → tag `v0.1.0` |
 | Last phase tag | — |
 | Latest pre-release | `dev-latest` (Development build, updated on every `develop` merge) |
 
@@ -28,8 +28,9 @@
 | P5 Connect & security | ✅ Merged (vanowarna/camera-streaming-app#7); owner: works on the Redmi | — |
 | P6 MVP hardening (v0.1.0) | ✅ Merged (vanowarna/camera-streaming-app#8, orientation fix vanowarna/camera-streaming-app#9); owner 24 h soak pending | — |
 | P7 Pro controls + H.265 + audio | ✅ Merged (vanowarna/camera-streaming-app#10); owner: everything works (2026-11-06) | — |
-| P8 Extra outputs | 🟡 In review (`phase/p8-extra-outputs`) | — |
-| P9–P10 v1.0 | ⬜ | — |
+| P8 Extra outputs | ✅ Merged (vanowarna/camera-streaming-app#11) | — |
+| P9 Final UI | 🟡 In review (vanowarna/camera-streaming-app#12) | — |
+| P10 Release v1.0 | ⬜ | — |
 | P11–P14 iOS | ⬜ | — |
 
 ## Open PRs

@@ -6,18 +6,24 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PersistableBundle
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.stream.AudioPolicy
 import io.github.vanowarna.afterlens.core.stream.KeepAliveTracker
+import io.github.vanowarna.afterlens.core.stream.LiveSummary
+import io.github.vanowarna.afterlens.core.stream.NotificationThrottle
 import io.github.vanowarna.afterlens.core.stream.StreamState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +61,12 @@ class StreamingService : Service() {
             Logger.i(TAG, "Stop from the notification")
             container.streamController.stop()
             // The watcher ends the service once the controller reaches Idle.
+            if (watcher == null) stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_COPY_LINK) {
+            copyLink()
+            // A tap on an old notification after the process restarted: nothing to keep running.
             if (watcher == null) stopSelf()
             return START_NOT_STICKY
         }
@@ -97,6 +109,8 @@ class StreamingService : Service() {
         locks.acquire()
         container.sessionRecord.markRunning()
         val tracker = KeepAliveTracker(startedAtMillis = System.currentTimeMillis())
+        // The live state changes every second (frame rate); re-post at most every 5 s.
+        val throttle = NotificationThrottle(TICK_MILLIS)
         val ticks = flow {
             while (true) {
                 emit(Unit)
@@ -106,8 +120,16 @@ class StreamingService : Service() {
         watcher = scope.launch {
             combine(container.streamController.state, ticks) { state, _ -> state }
                 .collect { state ->
-                    if (tracker.shouldKeepRunning(state, System.currentTimeMillis())) {
-                        notificationManager().notify(NOTIFICATION_ID, buildNotification(state))
+                    val now = System.currentTimeMillis()
+                    if (tracker.shouldKeepRunning(state, now)) {
+                        val content = notificationContent(state)
+                        val key = state::class to (state as? StreamState.Live)?.endpoints
+                        if (throttle.shouldPost(key, content.toString(), now)) {
+                            notificationManager().notify(
+                                NOTIFICATION_ID,
+                                buildNotification(state, content)
+                            )
+                        }
                     } else {
                         finish(state)
                     }
@@ -159,33 +181,44 @@ class StreamingService : Service() {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
 
-    private fun buildNotification(state: StreamState): Notification {
+    /** Title "Live · Kitchen" and text "01:24:07 · 2 watching · 1080p30" while live (P9). */
+    private fun notificationContent(state: StreamState): Pair<String, String> {
+        val name = container.appSettings.cameraName.value
+        return when (state) {
+            is StreamState.Live -> {
+                val watching = resources.getQuantityString(
+                    R.plurals.notification_watching,
+                    state.clients.size,
+                    state.clients.size
+                )
+                getString(R.string.notification_live_title_named, name) to getString(
+                    R.string.notification_live_text,
+                    LiveSummary.timer(System.currentTimeMillis() - state.startedAtMillis),
+                    watching,
+                    LiveSummary.videoLabel(state.config.video)
+                )
+            }
+
+            is StreamState.Recovering -> name to getString(R.string.notification_recovering)
+
+            else -> name to getString(R.string.notification_starting)
+        }
+    }
+
+    private fun buildNotification(state: StreamState): Notification =
+        buildNotification(state, notificationContent(state))
+
+    private fun buildNotification(state: StreamState, content: Pair<String, String>): Notification {
         val stopIntent = PendingIntent.getService(
             this,
             1,
             Intent(this, StreamingService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val text = when (state) {
-            is StreamState.Live -> {
-                val video = state.config.video
-                val viewers = resources.getQuantityString(
-                    R.plurals.notification_viewers,
-                    state.clients.size,
-                    state.clients.size
-                )
-                val url = state.endpoints.firstOrNull().orEmpty()
-                "$viewers · ${video.height}p${video.fps} · $url"
-            }
-
-            is StreamState.Recovering -> getString(R.string.notification_recovering)
-
-            else -> getString(R.string.notification_starting)
-        }
-        return NotificationCompat.Builder(this, CHANNEL_STREAMING)
+        val builder = NotificationCompat.Builder(this, CHANNEL_STREAMING)
             .setSmallIcon(R.drawable.ic_stat_live)
-            .setContentTitle(getString(R.string.notification_live_title))
-            .setContentText(text)
+            .setContentTitle(content.first)
+            .setContentText(content.second)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -193,7 +226,37 @@ class StreamingService : Service() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openAppIntent())
             .addAction(0, getString(R.string.notification_stop), stopIntent)
-            .build()
+        if (state is StreamState.Live && state.endpoints.isNotEmpty()) {
+            val copyIntent = PendingIntent.getService(
+                this,
+                2,
+                Intent(this, StreamingService::class.java).setAction(ACTION_COPY_LINK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            builder.addAction(0, getString(R.string.notification_copy_link), copyIntent)
+        }
+        return builder.build()
+    }
+
+    /**
+     * Notification "Copy link" (P9): puts the first shareable RTSP URL on the clipboard, marked
+     * sensitive so Android 13+ hides it in the clipboard preview. Android 13+ confirms the copy
+     * itself, so the toast is shown only on older versions (Android's guidance: no duplicate
+     * confirmation).
+     */
+    private fun copyLink() {
+        val live = container.streamController.state.value as? StreamState.Live ?: return
+        val url = live.endpoints.firstOrNull() ?: return
+        val clipboard = getSystemService(ClipboardManager::class.java) ?: return
+        val clip = ClipData.newPlainText(getString(R.string.clip_label_stream_link), url)
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean(EXTRA_IS_SENSITIVE, true)
+        }
+        clipboard.setPrimaryClip(clip)
+        Logger.i(TAG, "Stream link copied from the notification")
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, R.string.link_copied, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun buildErrorNotification(state: StreamState.Error): Notification =
@@ -208,6 +271,13 @@ class StreamingService : Service() {
     companion object {
         private const val TAG = "StreamingService"
         private const val ACTION_STOP = "io.github.vanowarna.afterlens.action.STOP"
+        private const val ACTION_COPY_LINK = "io.github.vanowarna.afterlens.action.COPY_LINK"
+
+        /**
+         * ClipDescription.EXTRA_IS_SENSITIVE (API 33); the literal works on every version, as
+         * Android's clipboard guide recommends for older ones.
+         */
+        private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
         private const val EXTRA_AUDIO = "io.github.vanowarna.afterlens.extra.AUDIO"
         private const val CHANNEL_STREAMING = "streaming"
         private const val CHANNEL_ALERTS = "alerts"

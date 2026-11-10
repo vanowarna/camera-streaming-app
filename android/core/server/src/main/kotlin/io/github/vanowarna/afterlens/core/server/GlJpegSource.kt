@@ -3,14 +3,9 @@ package io.github.vanowarna.afterlens.core.server
 import android.graphics.Bitmap
 import android.os.SystemClock
 import com.pedro.library.base.StreamBase
-import com.pedro.library.view.TakePhotoCallback
 import io.github.vanowarna.afterlens.core.common.Logger
 import io.github.vanowarna.afterlens.core.http.JpegSource
 import java.io.ByteArrayOutputStream
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
 
 /**
@@ -48,7 +43,7 @@ internal class GlJpegSource(private val stream: () -> StreamBase?) : JpegSource 
             }
         }
         val target = stream()?.takeIf { it.isStreaming } ?: return null
-        val bitmap = capture(target) ?: return null
+        val bitmap = GlFrameCapture.capture(target, CAPTURE_TIMEOUT_MS) ?: return null
         val jpeg = try {
             encode(bitmap, maxWidth, maxHeight)
         } finally {
@@ -61,40 +56,6 @@ internal class GlJpegSource(private val stream: () -> StreamBase?) : JpegSource 
     override fun onDemandChanged(active: Boolean) {
         Logger.i(TAG, if (active) "MJPEG viewer connected" else "No MJPEG viewers")
         if (!active) synchronized(lock) { cached = null }
-    }
-
-    /** One frame from the GL thread, or null if none arrives within [CAPTURE_TIMEOUT_MS]. */
-    private fun capture(target: StreamBase): Bitmap? {
-        val done = CountDownLatch(1)
-        val result = AtomicReference<Bitmap?>()
-        val abandoned = AtomicBoolean(false)
-        val glInterface = target.getGlInterface()
-        glInterface.takePhoto(
-            TakePhotoCallback { bitmap ->
-                // GL thread: only hand the frame over.
-                if (abandoned.get()) {
-                    bitmap.recycle()
-                } else {
-                    result.set(bitmap)
-                    done.countDown()
-                }
-            }
-        )
-        val arrived = try {
-            done.await(CAPTURE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
-        } catch (_: InterruptedException) {
-            Thread.currentThread().interrupt()
-            false
-        }
-        if (!arrived) {
-            abandoned.set(true)
-            glInterface.takePhoto(null)
-            // The frame may have arrived just after the timeout.
-            result.getAndSet(null)?.recycle()
-            Logger.w(TAG, "No frame from the GL pipeline within $CAPTURE_TIMEOUT_MS ms")
-            return null
-        }
-        return result.get()
     }
 
     private fun encode(bitmap: Bitmap, maxWidth: Int, maxHeight: Int): ByteArray {

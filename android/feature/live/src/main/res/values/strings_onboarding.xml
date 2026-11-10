@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P9 first run: Welcome and Permissions (doc 15 v2 boards 01 and 02). -->
+<resources>
+    <string name="onboarding_welcome_title">Any phone.\nA real network camera.</string>
+    <string name="onboarding_welcome_body">Stream to VLC, OBS, Home Assistant, a recorder or a browser on your Wi-Fi. No account, no cloud.</string>
+    <string name="onboarding_rtsp">VLC, OBS, NVR and CCTV apps</string>
+    <string name="onboarding_mjpeg">Any web browser</string>
+    <string name="onboarding_jpeg">Home Assistant still image</string>
+    <string name="onboarding_get_started">Get started</string>
+    <string name="onboarding_license">Free and open source · Apache 2.0</string>
+
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_step">%1$d / %2$d</string>
+    <string name="onboarding_permissions_title">What Afterlens needs</string>
+    <string name="onboarding_permissions_body">Only what streaming uses. Nothing is collected or sent anywhere but your own network.</string>
+    <string name="onboarding_camera">Camera</string>
+    <string name="onboarding_camera_body">The picture you stream.</string>
+    <string name="onboarding_notifications">Notifications</string>
+    <string name="onboarding_notifications_body">Keeps streaming with the screen off, with a Stop button.</string>
+    <string name="onboarding_battery">No battery limits</string>
+    <string name="onboarding_battery_body">Some phones stop background apps. Allow unrestricted battery use.</string>
+    <string name="onboarding_battery_body_xiaomi">Xiaomi phones stop background apps. Set Battery saver to \"No restrictions\".</string>
+    <string name="onboarding_microphone">Microphone</string>
+    <string name="onboarding_microphone_body">Asked only if you turn on sound.</string>
+    <string name="onboarding_allowed">Allowed</string>
+    <string name="onboarding_allow">Allow</string>
+    <string name="onboarding_open">Open</string>
+    <string name="onboarding_later">Later</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_skip">Skip for now</string>
+</resources>

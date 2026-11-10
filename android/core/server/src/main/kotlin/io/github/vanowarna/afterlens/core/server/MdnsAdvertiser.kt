@@ -26,7 +26,11 @@ import io.github.vanowarna.afterlens.core.model.MdnsNames
  *
  * Thread-safe: [start], [refresh] and [stop] may come from any thread.
  */
-class MdnsAdvertiser(context: Context) {
+class MdnsAdvertiser(
+    context: Context,
+    /** The camera name chosen in Settings (P9); null = the phone's name, as before. */
+    private val cameraName: () -> String? = { null }
+) {
 
     /** One service to announce, for example `_rtsp._tcp` on 8554 with `path=/live`. */
     data class Service(val type: String, val port: Int, val txt: Map<String, String> = emptyMap())
@@ -79,8 +83,8 @@ class MdnsAdvertiser(context: Context) {
             Logger.w(TAG, "No NsdManager; not announcing")
             return
         }
-        // Read each time: the user may have renamed the phone since the last stream.
-        val name = MdnsNames.serviceName(deviceName(), Build.MODEL)
+        // Read each time: the user may have renamed the camera or the phone since the last stream.
+        val name = MdnsNames.serviceName(cameraName() ?: deviceName(), Build.MODEL)
         services.forEach { service ->
             val registration = Registration(service.type)
             try {

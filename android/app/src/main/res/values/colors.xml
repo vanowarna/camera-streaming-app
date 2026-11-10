@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Mirrors AfterlensColors (core/designsystem) for XML-only places: window, launcher icon. -->
-    <color name="bg_base">#FF0B0B0C</color>
-    <color name="text_primary">#FFF2F2F2</color>
-    <color name="accent_red">#FFE10600</color>
+    <color name="bg_base">#FF0A0A0B</color>
+    <!-- App icon (doc 15 §8). -->
+    <color name="icon_background">#FF000000</color>
+    <color name="icon_ring">#FFFAFAFA</color>
+    <color name="icon_centre">#FF1D1D20</color>
+    <color name="icon_tally">#FFFF3B30</color>
 </resources>

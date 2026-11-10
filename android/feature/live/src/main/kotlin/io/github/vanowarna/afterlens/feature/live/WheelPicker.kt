@@ -7,12 +7,14 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,23 +26,58 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
+import io.github.vanowarna.afterlens.core.designsystem.AfterlensShapes
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
-private val ItemHeight = 40.dp
+private val ItemHeight = 28.dp
 private const val VISIBLE_ITEMS = 5
 
 /**
- * A scroll wheel like the iOS/Android time pickers (owner feedback, P6): flick or tap an item;
- * the one in the middle band is selected. [items] must not be empty.
+ * The wheel box of the Video sheet (P9 Video board): columns side by side on Base, radius 12,
+ * with hairlines between them. Put one [WheelPicker] per column, each with `Modifier.weight`;
+ * give every wheel after the first [wheelDividerStart].
+ */
+@Composable
+fun WheelGroup(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(AfterlensShapes.Group)
+            .background(AfterlensColors.Base),
+        content = content
+    )
+}
+
+/** Draws the 1 dp line at the start of a wheel that follows another in a [WheelGroup]. */
+fun Modifier.wheelDividerStart(): Modifier = drawWithContent {
+    drawContent()
+    drawRect(
+        AfterlensColors.Hairline,
+        Offset.Zero,
+        Size(AfterlensDimens.Hairline.toPx(), size.height)
+    )
+}
+
+/**
+ * A scroll wheel like the system time pickers (owner feedback, P6; restyled in P9): an
+ * upper-case title, then mono values; flick or tap an item, the one in the Layer2 band is
+ * selected. [items] must not be empty. TalkBack reads "title, value".
  */
 @Composable
 fun <T> WheelPicker(
@@ -53,16 +90,23 @@ fun <T> WheelPicker(
     testTag: String = ""
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, style = AfterlensType.Caption, color = AfterlensColors.TextTertiary)
+        Text(
+            title.uppercase(),
+            style = AfterlensType.Label,
+            color = AfterlensColors.TextSecondary,
+            maxLines = 1,
+            modifier = Modifier.padding(top = AfterlensDimens.Space12, bottom = 4.dp)
+        )
         // A new list (for example fewer frame rates at 4K) starts a fresh wheel.
         key(items) {
-            Wheel(items, selected, label, onSelected, testTag)
+            Wheel(title, items, selected, label, onSelected, testTag)
         }
     }
 }
 
 @Composable
 private fun <T> Wheel(
+    title: String,
     items: List<T>,
     selected: T,
     label: (T) -> String,
@@ -86,24 +130,28 @@ private fun <T> Wheel(
             items.getOrNull(centerIndex)?.let(onSelected)
         }
     }
+    val spoken = "$title, ${label(selected)}"
     Box(
         modifier = Modifier
             .height(ItemHeight * VISIBLE_ITEMS)
             .fillMaxWidth()
-            .semantics { contentDescription = label(selected) }
-            .testTag(testTag),
+            .semantics { contentDescription = spoken }
+            .testTag(testTag)
+            // The selection band, with strong hairlines above and below it.
+            .drawBehind {
+                val band = ItemHeight.toPx()
+                val top = (size.height - band) / 2f
+                val line = AfterlensDimens.Hairline.toPx()
+                drawRect(AfterlensColors.Layer2, Offset(0f, top), Size(size.width, band))
+                drawRect(AfterlensColors.LineStrong, Offset(0f, top), Size(size.width, line))
+                drawRect(
+                    AfterlensColors.LineStrong,
+                    Offset(0f, top + band - line),
+                    Size(size.width, line)
+                )
+            },
         contentAlignment = Alignment.Center
     ) {
-        // The selection band.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(ItemHeight)
-                .background(
-                    AfterlensColors.BgSurfaceRaised,
-                    RoundedCornerShape(AfterlensDimens.RadiusSmall)
-                )
-        )
         LazyColumn(
             state = state,
             flingBehavior = fling,
@@ -122,17 +170,30 @@ private fun <T> Wheel(
                 ) {
                     Text(
                         text = label(item),
-                        style = if (distance == 0) AfterlensType.Label else AfterlensType.Body,
+                        style = when (distance) {
+                            0 -> AfterlensType.Data.copy(
+                                fontSize = 17.sp,
+                                lineHeight = 22.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+
+                            1 -> AfterlensType.Data
+
+                            else -> AfterlensType.Data.copy(fontSize = 12.sp)
+                        },
                         color = if (distance == 0) {
                             AfterlensColors.TextPrimary
                         } else {
-                            AfterlensColors.TextSecondary
+                            AfterlensColors.TextTertiary
                         },
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.alpha(if (distance > 1) 0.45f else 1f)
+                        maxLines = 1,
+                        modifier = Modifier.alpha(if (distance > 1) FAR_ALPHA else 1f)
                     )
                 }
             }
         }
     }
 }
+
+private const val FAR_ALPHA = 0.6f

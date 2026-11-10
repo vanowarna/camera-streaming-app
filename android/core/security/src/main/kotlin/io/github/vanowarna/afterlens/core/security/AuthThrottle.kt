@@ -1,6 +1,7 @@
 package io.github.vanowarna.afterlens.core.security
 
 import io.github.vanowarna.afterlens.core.common.Logger
+import io.github.vanowarna.afterlens.core.model.BlockedAddress
 
 /**
  * Slows down password guessing (doc 07 §3, F-04): after [maxFailures] wrong logins from one
@@ -55,6 +56,19 @@ class AuthThrottle(
     @Synchronized
     fun onSuccess(address: String) {
         entries.remove(address)
+    }
+
+    /**
+     * The addresses refused right now, with the time each block ends (soonest first), for the
+     * Viewers sheet. Read-only: a copy, so it never changes the throttle's state.
+     */
+    @Synchronized
+    fun blockedAddresses(): List<BlockedAddress> {
+        val now = clock()
+        return entries
+            .filter { (_, entry) -> now < entry.blockedUntil }
+            .map { (address, entry) -> BlockedAddress(address, entry.blockedUntil) }
+            .sortedBy { it.blockedUntilMillis }
     }
 
     private companion object {

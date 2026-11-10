@@ -15,6 +15,8 @@ kotlin {
 }
 
 dependencies {
+    // BlockedAddress (the read-only lockout list) is a model type the app and screens share.
+    api(project(":core:model"))
     implementation(project(":core:common"))
     testImplementation(libs.junit4)
 }
