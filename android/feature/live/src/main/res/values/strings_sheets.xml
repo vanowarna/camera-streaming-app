@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P9 "Monitor" sheets: Connect, Video, Pro, Viewers. Own file so parallel work merges cleanly. -->
+<resources>
+    <!-- Connect -->
+    <string name="sheet_connect_title">Connect</string>
+    <string name="sheet_connect_scan_title">Scan from the viewing device</string>
+    <string name="sheet_connect_scan_with_login">Opens the stream with the login filled in.</string>
+    <string name="sheet_connect_scan_without_login">The viewer asks for the user and password.</string>
+    <string name="sheet_connect_include_password">Include password</string>
+    <string name="sheet_connect_qr_with_login">QR code for the stream link with login</string>
+    <string name="sheet_connect_qr_without_login">QR code for the stream link</string>
+    <string name="sheet_connect_links">Links</string>
+    <string name="sheet_connect_links_wifi">Wi-Fi · %1$s</string>
+    <string name="sheet_connect_address">Address</string>
+    <string name="sheet_connect_rtsp">VLC, OBS, recorders</string>
+    <string name="sheet_connect_mjpeg">Web browser</string>
+    <string name="sheet_connect_snapshot">Home Assistant still image</string>
+    <string name="sheet_connect_not_live_title">Start streaming to get the links</string>
+    <string name="sheet_connect_not_live_body">The QR code and links appear once you are live. The login below already works.</string>
+    <string name="sheet_connect_login">Login · Digest</string>
+    <string name="sheet_connect_user">User</string>
+    <string name="sheet_connect_password">Password</string>
+    <string name="sheet_connect_password_hidden">Password hidden</string>
+    <string name="sheet_connect_show">Show</string>
+    <string name="sheet_connect_hide">Hide</string>
+    <string name="sheet_connect_copy">Copy</string>
+    <string name="sheet_connect_copy_password">Copy password</string>
+    <string name="sheet_connect_copied">Copied</string>
+    <string name="sheet_connect_discoverable">Discoverable as %1$s</string>
+    <string name="sheet_connect_discoverable_later">Discoverable as %1$s while live</string>
+    <string name="sheet_connect_new_password">New password</string>
+    <string name="sheet_connect_new_password_confirm">Viewers using the old password are locked out.</string>
+    <string name="sheet_connect_new_password_change">Change</string>
+    <string name="sheet_connect_cancel">Cancel</string>
+    <string name="sheet_connect_stop_first">Stop the stream to change the password.</string>
+
+    <!-- Video -->
+    <string name="sheet_video_title">Video</string>
+    <string name="sheet_video_next_start">Used from the next start</string>
+    <string name="sheet_video_preset_saver">Saver</string>
+    <string name="sheet_video_preset_balanced">Balanced</string>
+    <string name="sheet_video_preset_sharp">Sharp</string>
+    <string name="sheet_video_preset_custom">Custom</string>
+    <!-- %1$s is "2.7 GB" or "450 MB". -->
+    <string name="sheet_video_data_use">about %1$s an hour</string>
+    <string name="sheet_video_size">Size</string>
+    <string name="sheet_video_fps">Frames/s</string>
+    <string name="sheet_video_bitrate">Mb/s</string>
+    <string name="sheet_video_codec">Codec</string>
+    <string name="sheet_video_codec_hint">H.265: half the data, newer viewers</string>
+    <string name="sheet_video_keyframe">Keyframe every</string>
+    <string name="sheet_video_keyframe_hint">Shorter: viewers join faster</string>
+    <string name="sheet_video_steady">Steady picture</string>
+    <string name="sheet_video_steady_hint">Smooths shake; crops the edges slightly</string>
+    <string name="sheet_video_sound">Sound</string>
+    <string name="sheet_video_sound_hint">Recording people may need their consent</string>
+    <string name="sheet_video_osd">Date and name on video</string>
+    <string name="sheet_video_osd_off">Every viewer and recording sees it</string>
+    <string name="sheet_video_osd_time">Date and time</string>
+    <string name="sheet_video_osd_name">Camera name</string>
+    <string name="sheet_video_osd_name_field">Name on the video</string>
+    <string name="sheet_video_osd_selected">%1$s, selected</string>
+    <string name="sheet_video_done">Done</string>
+
+    <!-- Pro -->
+    <string name="sheet_pro_button">PRO</string>
+    <string name="sheet_pro_open">Pro camera controls</string>
+    <string name="sheet_pro_close">Close Pro controls</string>
+    <string name="sheet_pro_tab_zoom">Zoom</string>
+    <string name="sheet_pro_tab_ev">EV</string>
+    <string name="sheet_pro_tab_iso">ISO</string>
+    <string name="sheet_pro_tab_shutter">Shut</string>
+    <string name="sheet_pro_tab_focus">Focus</string>
+    <string name="sheet_pro_tab_wb">WB</string>
+    <string name="sheet_pro_auto_short">A</string>
+    <string name="sheet_pro_af_short">AF</string>
+    <string name="sheet_pro_zoom">Zoom</string>
+    <string name="sheet_pro_exposure">Exposure</string>
+    <string name="sheet_pro_iso">ISO</string>
+    <string name="sheet_pro_iso_auto">ISO · automatic</string>
+    <string name="sheet_pro_shutter">Shutter</string>
+    <string name="sheet_pro_shutter_auto">Shutter · automatic</string>
+    <string name="sheet_pro_focus">Focus</string>
+    <string name="sheet_pro_focus_auto">Focus · automatic</string>
+    <string name="sheet_pro_white_balance">White balance</string>
+    <string name="sheet_pro_awb_lock">Lock white balance</string>
+    <string name="sheet_pro_ae_lock">AE lock</string>
+    <string name="sheet_pro_torch">Torch</string>
+    <string name="sheet_pro_all_auto">All auto</string>
+    <string name="sheet_pro_manual_hint">Turn the dial to set it by hand; double-tap the value for automatic.</string>
+    <string name="sheet_pro_caption">Changes go straight into the stream and are kept for the next start. Controls this camera lacks are hidden.</string>
+    <string name="sheet_pro_histogram_dark">Histogram, most tones are dark</string>
+    <string name="sheet_pro_histogram_mid">Histogram, most tones in the midrange</string>
+    <string name="sheet_pro_histogram_bright">Histogram, most tones are bright</string>
+    <string name="sheet_pro_wb_auto">Auto</string>
+    <string name="sheet_pro_wb_daylight">Day</string>
+    <string name="sheet_pro_wb_cloudy">Cloudy</string>
+    <string name="sheet_pro_wb_incandescent">Tungsten</string>
+    <string name="sheet_pro_wb_fluorescent">Fluor.</string>
+
+    <!-- Viewers -->
+    <string name="sheet_viewers_title">Watching now</string>
+    <!-- %1$s is "18.4 Mb/s". -->
+    <string name="sheet_viewers_total">↑ %1$s total</string>
+    <string name="sheet_viewers_none">No one is watching right now.</string>
+    <string name="sheet_viewers_disconnect">Disconnect</string>
+    <string name="sheet_viewers_disconnect_label">Disconnect %1$s</string>
+    <string name="sheet_viewers_blocked">Blocked</string>
+    <!-- %1$d wrong passwords (the lockout limit), %2$s a time such as 14:12. -->
+    <plurals name="sheet_viewers_blocked_detail">
+        <item quantity="one">%1$d wrong password · free again at %2$s</item>
+        <item quantity="other">%1$d wrong passwords · free again at %2$s</item>
+    </plurals>
+    <string name="sheet_viewers_tip">Don\'t recognise someone? Disconnect them, then set a new password in Connect.</string>
+</resources>

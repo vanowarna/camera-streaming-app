@@ -183,6 +183,7 @@ fun LiveScreen(
         ViewersSheet(
             loadViewers = actions::viewers,
             onDisconnect = actions::disconnectViewer,
+            loadBlocked = actions::blockedAddresses,
             onDismiss = { showViewers = false }
         )
     }
@@ -190,6 +191,7 @@ fun LiveScreen(
         VideoSettingsSheet(
             current = state.settings,
             options = state.options,
+            cameraName = state.cameraName,
             onApply = {
                 actions.applyVideoSettings(it)
                 showVideo = false
@@ -203,7 +205,8 @@ fun LiveScreen(
             login = state.login,
             canRegenerate = stream is StreamState.Idle || stream is StreamState.Error,
             onRegenerate = actions::regenerateLogin,
-            onDismiss = { showConnect = false }
+            onDismiss = { showConnect = false },
+            cameraName = state.cameraName
         )
     }
     val viewport: @Composable (Modifier) -> Unit = { viewportModifier ->
@@ -226,6 +229,7 @@ fun LiveScreen(
                         fps = liveCamera.config.video.fps,
                         open = showPro,
                         onOpen = { showPro = it },
+                        onPanelShown = actions::setProPanelOpen,
                         onChange = actions::applyProControls
                     )
                 }

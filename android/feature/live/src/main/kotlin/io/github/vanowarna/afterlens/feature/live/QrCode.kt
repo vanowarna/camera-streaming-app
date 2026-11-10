@@ -19,7 +19,7 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
 /** A QR code for [text], black on white (scanners need the contrast, even in the dark theme). */
 @Composable
-fun QrCode(text: String, modifier: Modifier = Modifier, size: Dp = 200.dp) {
+fun QrCode(text: String, modifier: Modifier = Modifier, size: Dp = 200.dp, padding: Dp = 12.dp) {
     val matrix = remember(text) {
         QRCodeWriter().encode(
             text,
@@ -35,7 +35,7 @@ fun QrCode(text: String, modifier: Modifier = Modifier, size: Dp = 200.dp) {
     Canvas(
         modifier
             .background(Color.White)
-            .padding(12.dp)
+            .padding(padding)
             .size(size)
     ) {
         val cell = this.size.width / matrix.width
