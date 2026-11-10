@@ -170,3 +170,11 @@ Entry template:
   - **OSD (F-13):** optional date-time and name burned into the stream (GPU filter, any corner, updated every second), settings in the video sheet.
 - **Verified:** Locally: Spotless clean; JVM tests pass (new: 22 HTTP server/parser, 6 mDNS names, 2 data size, 4 throttle, 12 OSD, 2 controller OSD, Digest URI, ports, URLs). HTTP server checked with real curl (Digest snapshot, 401, 20 MJPEG parts in 2 s). Android build and emulator (snapshot, MJPEG, mDNS log, lockout 403, OSD in the corner pixels): see CI on the PR.
 - **Open / next:** owner tests P8 (Home Assistant, browser MJPEG, `dns-sd`/`avahi-browse`, viewers, OSD in portrait and landscape). [VERIFY] MJPEG at 10–15 fps does not cost encoder frames at 1080p30. Then P9 (final UI).
+- **Merge note:** CI green on the first run (every new emulator check passed: snapshot 0.34 s, MJPEG 22 parts in 3 s, mDNS, lockout 403, OSD); squash-merged as vanowarna/camera-streaming-app#11.
+
+## 2026-11-10 — P9 — Design approved
+
+- **Owner:** asked for a completely new design plan, then for a more modern, "solid" redesign that does not look like a typical generated app. Approved v2 ("Monitor") with "great, make this one".
+- **Design:** canvas https://claude.ai/artifact/VnJ1BEiHyi9KvHamUXwzBT (17 boards: foundations, components, flow, 14 screens). True-black monitor layout, Geist + Geist Mono, white primary actions, signal red only for LIVE, rectangular controls, problems as cards with one fix.
+- **New items the design adds:** dim mode while live, Quick Settings tile, camera name, go live on open, editable ports and viewer limit, histogram in Pro, health checks in Diagnostics, data-use estimate, link on the live screen, Copy link in the notification, blocked addresses in Viewers.
+- **Plan:** wave 1 in parallel: design system (tokens, fonts, components, icon, doc 15 v2) and non-UI features; wave 2: screens.
