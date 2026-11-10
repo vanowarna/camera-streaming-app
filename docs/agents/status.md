@@ -10,7 +10,7 @@
 |---|---|
 | Current phase | **P9 Final UI** (in progress); P8 merged |
 | Roadmap | Approved by the owner on 2026-10-13; P0 → P2 authorized then, P3 onward on 2026-10-16 (stop where owner input is needed) |
-| Active task | P9 on `phase/p9-final-ui`: "Monitor" design (owner-approved canvas https://claude.ai/artifact/VnJ1BEiHyi9KvHamUXwzBT), design system + non-UI features first, then screens |
+| Active task | P9 on `phase/p9-final-ui`: "Monitor" design (owner-approved canvas <https://claude.ai/artifact/VnJ1BEiHyi9KvHamUXwzBT>), design system + non-UI features first, then screens |
 | Next task | Build the P9 screens on the new design system → green CI → owner tests P9 → P10 (release v1.0). Still open: owner tests P8, owner 24 h soak → tag `v0.1.0` |
 | Last phase tag | — |
 | Latest pre-release | `dev-latest` (Development build, updated on every `develop` merge) |

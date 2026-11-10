@@ -175,6 +175,6 @@ Entry template:
 ## 2026-11-10 — P9 — Design approved
 
 - **Owner:** asked for a completely new design plan, then for a more modern, "solid" redesign that does not look like a typical generated app. Approved v2 ("Monitor") with "great, make this one".
-- **Design:** canvas https://claude.ai/artifact/VnJ1BEiHyi9KvHamUXwzBT (17 boards: foundations, components, flow, 14 screens). True-black monitor layout, Geist + Geist Mono, white primary actions, signal red only for LIVE, rectangular controls, problems as cards with one fix.
+- **Design:** canvas <https://claude.ai/artifact/VnJ1BEiHyi9KvHamUXwzBT> (17 boards: foundations, components, flow, 14 screens). True-black monitor layout, Geist + Geist Mono, white primary actions, signal red only for LIVE, rectangular controls, problems as cards with one fix.
 - **New items the design adds:** dim mode while live, Quick Settings tile, camera name, go live on open, editable ports and viewer limit, histogram in Pro, health checks in Diagnostics, data-use estimate, link on the live screen, Copy link in the notification, blocked addresses in Viewers.
 - **Plan:** wave 1 in parallel: design system (tokens, fonts, components, icon, doc 15 v2) and non-UI features; wave 2: screens.
