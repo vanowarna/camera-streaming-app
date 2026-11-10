@@ -178,3 +178,14 @@ Entry template:
 - **Design:** canvas <https://claude.ai/artifact/VnJ1BEiHyi9KvHamUXwzBT> (17 boards: foundations, components, flow, 14 screens). True-black monitor layout, Geist + Geist Mono, white primary actions, signal red only for LIVE, rectangular controls, problems as cards with one fix.
 - **New items the design adds:** dim mode while live, Quick Settings tile, camera name, go live on open, editable ports and viewer limit, histogram in Pro, health checks in Diagnostics, data-use estimate, link on the live screen, Copy link in the notification, blocked addresses in Viewers.
 - **Plan:** wave 1 in parallel: design system (tokens, fonts, components, icon, doc 15 v2) and non-UI features; wave 2: screens.
+
+## 2026-11-10 — P9 — Final UI ("Monitor")
+
+- **Branch / PR:** `phase/p9-final-ui` → `develop` (vanowarna/camera-streaming-app#12)
+- **How:** wave 1 in parallel (design system; non-UI features), then wave 2 in parallel (Live screen + onboarding; sheets; Settings/About/Diagnostics/background help). Agents hit the usage limit twice and were resumed from their saved worktrees. Merges were clean; the PR was opened early so CI compiled each wave.
+- **Done:**
+  - **Design system:** Monitor tokens, Geist + Geist Mono (OFL, bundled), components (RecordButton, Tally, TallyLine, buttons, segmented controls, switch, lists, LinkField, Notice, sheets, SignalStrip, ChromeChip, DeckButton, Dial, Histogram, ReadoutTab), icon set, new adaptive and notification icons; doc 15 rewritten as the v2 brief.
+  - **Features:** camera name (mDNS, OSD, title, notification), go live when the app opens, dim after 30 s while live (window brightness, burn-in shift), editable ports and viewer limit, notification "Live · name" with Copy link, Quick Settings tile (opens the app to start: Android 14+ forbids starting a camera service from a tile), health checks, data-use estimate, Pro histogram (1 Hz while open), blocked addresses.
+  - **Screens:** Welcome and Permissions (first run only), Live standby/streaming/landscape/dimmed with problem cards, Connect, Video, Pro (dials), Viewers, Settings, About, Diagnostics, background help.
+- **Verified:** Locally: Spotless clean; JVM tests pass (new: settings model, idle dimmer, health rules, blocked addresses, data use, send rate, network edit, sheet logic). CI: wave 1 green on the first run; the Settings slice needed the Compose preview dependency in `:app`.
+- **Open / next:** owner tests P9 on the Redmi; then P10 (release v1.0).

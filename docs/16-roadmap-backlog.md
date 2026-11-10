@@ -268,6 +268,8 @@ Owner feedback after P5 (2026-10-17), added to P6:
 
 **P8 as built (2026-11-06):** HTTP server (ADR-0005) with snapshot and MJPEG on port 8080, Digest only; mDNS service `Afterlens-<name>` (no `.local` host name: `NsdManager` cannot set it); viewers sheet for RTSP and HTTP with Disconnect; lockout 10 failures / 60 s → 5 min; OSD with time and name. Deferred: "legacy clients" Basic auth, changing the OSD while live from the UI, MJPEG fps setting in the UI.
 
+**P9 as built (2026-11-10):** "Monitor" design (canvas <https://claude.ai/artifact/VnJ1BEiHyi9KvHamUXwzBT>, doc 15 v2) on every screen, plus the items the design added: dim mode, Quick Settings tile, camera name, go live on open, editable ports and viewer limit, Pro histogram, health checks, data-use estimate, Copy link in the notification. Deferred: preview overlays (zebras, peaking, level), live preview before START, in-app licence texts beyond the About summary, TalkBack walkthrough on a device.
+
 ## Recurring tasks
 
 | ID | Cadence | Task |

@@ -20,3 +20,7 @@ All notable changes to this project are documented here. The format is based on 
   option on phones that support it, optional microphone audio (AAC).
 - Phase 8: HTTP snapshot and MJPEG for browsers and Home Assistant, mDNS discovery, viewers list
   with Disconnect, wrong-login lockout, date-time and name burned into the video.
+- Phase 9: new "Monitor" design (Geist fonts, new icon, live screen with the link on screen,
+  dial-based Pro controls, problem cards with one fix), first-run welcome, Settings (camera name,
+  ports, viewer limit, go live on open, dim while live), About, health checks, Quick Settings tile,
+  Copy link in the notification.
