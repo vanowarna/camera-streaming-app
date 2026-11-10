@@ -2,6 +2,8 @@ package io.github.vanowarna.afterlens
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
@@ -24,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,6 +39,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.vanowarna.afterlens.core.common.RingBufferSink
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
@@ -43,6 +47,8 @@ import io.github.vanowarna.afterlens.core.model.BlockedAddress
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.DeviceCapabilities
+import io.github.vanowarna.afterlens.core.model.HealthCheck
+import io.github.vanowarna.afterlens.core.model.NetworkSettings
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.StreamConfig
 import io.github.vanowarna.afterlens.core.model.StreamRotation
@@ -54,6 +60,7 @@ import io.github.vanowarna.afterlens.core.stream.AudioPolicy
 import io.github.vanowarna.afterlens.core.stream.StreamState
 import io.github.vanowarna.afterlens.core.stream.VideoSourceKind
 import io.github.vanowarna.afterlens.core.stream.isActive
+import io.github.vanowarna.afterlens.feature.diagnostics.DiagnosticsLogLine
 import io.github.vanowarna.afterlens.feature.diagnostics.DiagnosticsScreen
 import io.github.vanowarna.afterlens.feature.live.CameraAccess
 import io.github.vanowarna.afterlens.feature.live.LiveActions
@@ -63,7 +70,7 @@ import io.github.vanowarna.afterlens.feature.live.LoginInfo
 import io.github.vanowarna.afterlens.feature.live.VideoOptions
 import io.github.vanowarna.afterlens.feature.live.VideoSettings
 
-private enum class Screen { LIVE, DIAGNOSTICS, BACKGROUND_HELP }
+private enum class Screen { LIVE, SETTINGS, DIAGNOSTICS, BACKGROUND_HELP, ABOUT }
 
 /** Test-pattern settings: 720p15 works on every phone and in the emulator. */
 val TestPatternConfig = StreamConfig(video = QualityPreset.LOW.video)
@@ -75,6 +82,13 @@ private const val DEFAULT_PRO_FPS = 30
 @Composable
 fun AfterlensApp(container: AppContainer) {
     var screen by rememberSaveable { mutableStateOf(Screen.LIVE) }
+    // Where Back goes from Diagnostics, Background help and About: Settings when opened from
+    // there, else Live. Settings itself always goes back to Live.
+    var returnTo by rememberSaveable { mutableStateOf(Screen.LIVE) }
+    val navigate = { target: Screen ->
+        returnTo = if (screen == Screen.SETTINGS) Screen.SETTINGS else Screen.LIVE
+        screen = target
+    }
     val controller = container.streamController
     val state by controller.state.collectAsStateWithLifecycle()
     // The screen follows the phone's rotation until START, then stays put while streaming so the
@@ -103,12 +117,27 @@ fun AfterlensApp(container: AppContainer) {
         Screen.LIVE -> LiveRoute(
             container = container,
             stream = state,
-            onOpenDiagnostics = { screen = Screen.DIAGNOSTICS },
-            onOpenBackgroundHelp = { screen = Screen.BACKGROUND_HELP }
+            onOpenDiagnostics = { navigate(Screen.DIAGNOSTICS) },
+            onOpenBackgroundHelp = { navigate(Screen.BACKGROUND_HELP) },
+            onOpenSettings = { screen = Screen.SETTINGS }
         )
 
-        Screen.BACKGROUND_HELP -> {
+        Screen.SETTINGS -> {
             BackHandler { screen = Screen.LIVE }
+            SettingsRoute(
+                container = container,
+                onBack = { screen = Screen.LIVE },
+                onOpen = { target -> navigate(target) }
+            )
+        }
+
+        Screen.ABOUT -> {
+            BackHandler { screen = returnTo }
+            AboutScreen(versionName = BuildConfig.VERSION_NAME, onBack = { screen = returnTo })
+        }
+
+        Screen.BACKGROUND_HELP -> {
+            BackHandler { screen = returnTo }
             val context = LocalContext.current
             val notificationLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission()
@@ -121,24 +150,100 @@ fun AfterlensApp(container: AppContainer) {
                         openAppDetails(context)
                     }
                 },
-                onBack = { screen = Screen.LIVE }
+                onBack = { screen = returnTo }
             )
         }
 
         Screen.DIAGNOSTICS -> {
-            BackHandler { screen = Screen.LIVE }
-            val context = LocalContext.current
-            DiagnosticsScreen(
-                state = state,
-                testPatternAvailable = BuildConfig.DEBUG,
-                onStartTestPattern = {
-                    controller.start(TestPatternConfig, VideoSourceKind.SYNTHETIC)
-                },
-                onStop = controller::stop,
-                onBack = { screen = Screen.LIVE },
-                onShareReport = { DiagnosticsReport.share(context) }
-            )
+            BackHandler { screen = returnTo }
+            DiagnosticsRoute(container, state, onBack = { screen = returnTo })
         }
+    }
+}
+
+@Composable
+private fun SettingsRoute(container: AppContainer, onBack: () -> Unit, onOpen: (Screen) -> Unit) {
+    val context = LocalContext.current
+    val settings = container.appSettings
+    val cameraName by settings.cameraName.collectAsStateWithLifecycle()
+    val savedName by settings.savedCameraName.collectAsStateWithLifecycle()
+    val goLiveOnOpen by settings.goLiveOnOpen.collectAsStateWithLifecycle()
+    val dimWhenLive by settings.dimWhenLive.collectAsStateWithLifecycle()
+    val network by settings.network.collectAsStateWithLifecycle()
+    // Re-read the battery setting when the user comes back from Background help or Android.
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    val batteryRestricted = remember(refresh) { !isIgnoringBatteryOptimizations(context) }
+    val stepsLeft = remember(refresh) { backgroundStepsLeft(context) }
+    val state = SettingsUiState(
+        cameraName = cameraName,
+        savedCameraName = savedName,
+        defaultCameraName = settings.defaultCameraName,
+        goLiveOnOpen = goLiveOnOpen,
+        dimWhenLive = dimWhenLive,
+        network = network,
+        batteryRestricted = batteryRestricted,
+        backgroundStepsLeft = stepsLeft,
+        xiaomiFamily = isXiaomiFamily(),
+        versionName = BuildConfig.VERSION_NAME
+    )
+    val actions = remember(settings) {
+        object : SettingsActions {
+            override fun back() = onBack()
+            override fun setCameraName(name: String) = settings.setCameraName(name)
+            override fun setGoLiveOnOpen(on: Boolean) = settings.setGoLiveOnOpen(on)
+            override fun setDimWhenLive(on: Boolean) = settings.setDimWhenLive(on)
+            override fun updateNetwork(next: NetworkSettings) = settings.updateNetwork(next)
+
+            override fun openBackgroundHelp() = onOpen(Screen.BACKGROUND_HELP)
+            override fun openDiagnostics() = onOpen(Screen.DIAGNOSTICS)
+            override fun openAbout() = onOpen(Screen.ABOUT)
+        }
+    }
+    SettingsScreen(state = state, actions = actions)
+}
+
+@Composable
+private fun DiagnosticsRoute(container: AppContainer, state: StreamState, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val controller = container.streamController
+    var checks by remember { mutableStateOf<List<HealthCheck>?>(null) }
+    var log by remember { mutableStateOf(emptyList<DiagnosticsLogLine>()) }
+    // The checks and the log are read again every time the screen comes back (P9).
+    var refresh by remember { mutableIntStateOf(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
+    LaunchedEffect(refresh) {
+        log = container.recentLogLines().map {
+            DiagnosticsLogLine(it, warning = RingBufferSink.isWarning(it))
+        }
+        checks = container.healthChecker.run()
+    }
+    DiagnosticsScreen(
+        checks = checks,
+        log = log,
+        logLimit = AppContainer.DIAGNOSTICS_LOG_LINES,
+        state = state,
+        testPatternAvailable = BuildConfig.DEBUG,
+        onStartTestPattern = {
+            controller.start(TestPatternConfig, VideoSourceKind.SYNTHETIC)
+        },
+        onStop = controller::stop,
+        onBack = onBack,
+        onShareReport = { DiagnosticsReport.share(context) },
+        onCopyLog = { copyLog(context, log) }
+    )
+}
+
+/** Copies the shown log lines (already redacted) to the clipboard. */
+private fun copyLog(context: Context, log: List<DiagnosticsLogLine>) {
+    val clip = ClipData.newPlainText(
+        context.getString(R.string.clip_label_log),
+        log.joinToString("\n") { it.text }
+    )
+    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+    // Android 13+ confirms a copy by itself.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+        Toast.makeText(context, R.string.log_copied, Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -147,7 +252,8 @@ private fun LiveRoute(
     container: AppContainer,
     stream: StreamState,
     onOpenDiagnostics: () -> Unit,
-    onOpenBackgroundHelp: () -> Unit
+    onOpenBackgroundHelp: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
     val settings = container.cameraSettings
@@ -317,6 +423,8 @@ private fun LiveRoute(
                 container.histogramMonitor.setPanelOpen(open)
 
             override fun wake() = container.idleDimmer.onUserActivity()
+
+            override fun openSettings() = onOpenSettings()
         }
     }
 

@@ -35,4 +35,16 @@ class RingBufferSink(
     /** The newest [count] lines (fewer if the buffer holds fewer), oldest first. */
     @Synchronized
     fun last(count: Int): List<String> = lines.toList().takeLast(count.coerceAtLeast(0))
+
+    companion object {
+        /** The level letters of [LogLevel.WARN] and [LogLevel.ERROR] in a buffered line. */
+        private val WARNING_LEVELS = setOf("W", "E")
+
+        /**
+         * True for a buffered line ("11-10 14:08:20.123 W AuthThrottle: ...") logged at WARN or
+         * ERROR, so the Diagnostics log can show it in amber. Other text is never a warning.
+         */
+        fun isWarning(line: String): Boolean =
+            line.split(' ', limit = 4).getOrNull(2) in WARNING_LEVELS
+    }
 }

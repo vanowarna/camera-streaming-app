@@ -153,6 +153,9 @@ interface LiveActions {
      * the activity; call this from the dimmed layout's own click handler to be explicit.
      */
     fun wake() = Unit
+
+    /** Opens the Settings screen (P9: the gear at the top right of the Live screen). */
+    fun openSettings() = Unit
 }
 
 /**

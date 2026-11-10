@@ -2,21 +2,40 @@
 <resources>
     <string name="diag_title">Diagnostics</string>
     <string name="diag_back">Back</string>
-    <string name="diag_test_pattern_title">Test pattern stream</string>
+
+    <!-- P9 "Checks" group: one row per check, with a status dot and a short detail. -->
+    <string name="diag_checks">Checks</string>
+    <string name="diag_checking">Checking…</string>
+    <string name="diag_check_camera">Camera</string>
+    <string name="diag_check_encoder">Encoder</string>
+    <string name="diag_check_network">Network</string>
+    <string name="diag_check_ports">Ports</string>
+    <string name="diag_check_battery">Battery</string>
+    <string name="diag_check_temperature">Temperature</string>
+    <string name="diag_status_ok">OK</string>
+    <string name="diag_status_warn">Needs attention</string>
+    <string name="diag_status_fail">Not working</string>
+    <!-- Read by TalkBack for one check row, for example "Battery, Needs attention, restricted". -->
+    <string name="diag_check_spoken">%1$s, %2$s, %3$s</string>
+
+    <!-- P9 "Recent log" box. -->
+    <string name="diag_log">Recent log</string>
+    <string name="diag_log_count">last %d lines</string>
+    <string name="diag_log_empty">No log lines yet.</string>
+    <string name="diag_report_share">Share report</string>
+    <string name="diag_copy_log">Copy log</string>
+    <string name="diag_report_note">Reports never include your password or the picture.</string>
+
+    <!-- Debug builds only: the synthetic test-pattern stream (P2-T06). -->
+    <string name="diag_test_pattern_title">Test pattern</string>
     <string name="diag_test_pattern_body">Streams moving colour bars over RTSP without using the camera. Open the address below in VLC on a computer on the same Wi-Fi. It uses the same login as the camera: open Connect on the Live screen for the password.</string>
     <string name="diag_start">Start test pattern</string>
     <string name="diag_stop">Stop</string>
-    <string name="diag_state">State</string>
-    <string name="diag_clients">Clients</string>
-    <string name="diag_addresses">Stream addresses</string>
-    <string name="diag_debug_only">The test pattern is available in debug builds only.</string>
+    <string name="diag_clients">%d connected</string>
     <string name="diag_state_idle">Standby</string>
     <string name="diag_state_starting">Starting</string>
     <string name="diag_state_live">Live</string>
     <string name="diag_state_stopping">Stopping</string>
     <string name="diag_state_error">Error</string>
     <string name="diag_state_recovering">Recovering</string>
-    <string name="diag_report_title">Report a problem</string>
-    <string name="diag_report_body">Shares a text report: phone model, camera details, stream state, the last crash and recent logs. Passwords are removed. You choose where it goes (email, WhatsApp, a GitHub issue).</string>
-    <string name="diag_report_share">Share report</string>
 </resources>

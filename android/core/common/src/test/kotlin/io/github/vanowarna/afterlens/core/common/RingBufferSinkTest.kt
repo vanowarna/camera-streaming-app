@@ -30,6 +30,21 @@ class RingBufferSinkTest {
     }
 
     @Test
+    fun marksWarningAndErrorLines() {
+        val sink = RingBufferSink(capacity = 10, clock = { 0L })
+        sink.write(LogLevel.INFO, "T", "fine", null)
+        sink.write(LogLevel.WARN, "T", "careful", null)
+        sink.write(LogLevel.ERROR, "T", "broken", null)
+        sink.write(LogLevel.DEBUG, "T", "W E", null)
+        assertEquals(
+            listOf(false, true, true, false),
+            sink.snapshot().map(RingBufferSink::isWarning)
+        )
+        assertFalse(RingBufferSink.isWarning(""))
+        assertFalse(RingBufferSink.isWarning("W something"))
+    }
+
+    @Test
     fun redactsExceptionText() {
         val sink = RingBufferSink(capacity = 3, clock = { 0L })
         sink.write(
