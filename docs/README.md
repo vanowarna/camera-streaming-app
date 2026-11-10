@@ -19,7 +19,7 @@ Design and engineering documents for Afterlens, a free and open-source app that 
 | 12 | [CI/CD spec](12-ci-cd-spec.md) | Workflows, signing, secrets |
 | 13 | [Release & store guide](13-release-store-guide.md) | GitHub, F-Droid, Play, App Store |
 | 14 | [Open-source governance](14-open-source-governance.md) | Licence, community files, funding |
-| 15 | [Design system & UI brief](15-design-system-ui-brief.md) | Paste into Claude Design |
+| 15 | [Design system & UI brief](15-design-system-ui-brief.md) | "Monitor" v2: tokens, type, components, screens |
 | 16 | [Roadmap & task backlog](16-roadmap-backlog.md) | **The phased execution plan** |
 | 17 | [Risks & decisions](17-risks-decisions.md) | Risk register, decision log, ADR index |
 | 18 | [Glossary & primer](18-glossary-primer.md) | Terms and beginner how-tos |

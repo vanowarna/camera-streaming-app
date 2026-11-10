@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Default labels of :core:designsystem components. Screens may pass their own text. -->
+    <string name="ds_tally_standby">Standby</string>
+    <string name="ds_tally_starting">Starting</string>
+    <string name="ds_tally_live">Live</string>
+    <string name="ds_tally_reconnecting">Reconnecting</string>
+    <string name="ds_tally_stopped">Stopped</string>
+    <!-- Spoken by TalkBack: "Reconnecting, attempt 2 of 5". -->
+    <string name="ds_tally_attempt">attempt %1$d of %2$d</string>
+    <string name="ds_record_start">Start streaming</string>
+    <string name="ds_record_stop">Stop streaming</string>
+    <string name="ds_record_starting">Starting the stream</string>
+    <string name="ds_record_unavailable">Start streaming, unavailable</string>
+    <string name="ds_copy">Copy</string>
+    <string name="ds_copied">Copied</string>
+    <string name="ds_close">Close</string>
+    <string name="ds_dial_auto">Back to automatic</string>
+</resources>
