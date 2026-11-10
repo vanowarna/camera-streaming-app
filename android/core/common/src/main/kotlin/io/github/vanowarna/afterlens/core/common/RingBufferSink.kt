@@ -31,4 +31,8 @@ class RingBufferSink(
     /** Oldest first. */
     @Synchronized
     fun snapshot(): List<String> = lines.toList()
+
+    /** The newest [count] lines (fewer if the buffer holds fewer), oldest first. */
+    @Synchronized
+    fun last(count: Int): List<String> = lines.toList().takeLast(count.coerceAtLeast(0))
 }

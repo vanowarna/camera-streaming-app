@@ -24,6 +24,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Only on a real launch: not after a rotation or a process restart (saved state), and not
+        // when Android replays the launch intent from Recents.
+        val freshLaunch = savedInstanceState == null &&
+            ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0
+        if (freshLaunch) {
+            handleStartIntent(intent, appOpened = true)
+        }
         handleDebugIntent(intent)
         setContent {
             AfterlensTheme {
@@ -34,7 +41,44 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        handleStartIntent(intent, appOpened = false)
         handleDebugIntent(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        container.histogramMonitor.setVisible(true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Coming back to the app always shows the screen at full brightness first.
+        container.idleDimmer.onUserActivity()
+    }
+
+    override fun onStop() {
+        container.histogramMonitor.setVisible(false)
+        super.onStop()
+    }
+
+    /** Every touch or key anywhere in the app wakes the dimmed Live screen (P9). */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        container.idleDimmer.onUserActivity()
+    }
+
+    /**
+     * P9: [EXTRA_START_STREAM] (the Quick Settings tile) or, on a fresh launch, the "Go live when
+     * the app opens" setting asks the Live screen to press START once it is on screen (it checks
+     * the camera permission and that nothing is streaming yet).
+     */
+    private fun handleStartIntent(intent: Intent?, appOpened: Boolean) {
+        val fromTile = intent?.getBooleanExtra(EXTRA_START_STREAM, false) == true
+        if (fromTile) intent.removeExtra(EXTRA_START_STREAM)
+        if (fromTile || (appOpened && container.appSettings.goLiveOnOpen.value)) {
+            Logger.i(TAG, if (fromTile) "Start requested by the tile" else "Going live on open")
+            container.startRequests.request()
+        }
     }
 
     /**
@@ -109,19 +153,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private companion object {
-        const val EXTRA_START_TEST_PATTERN = "debug_start_test_pattern"
-        const val EXTRA_START_CAMERA = "debug_start_camera"
-        const val EXTRA_PASSWORD = "debug_password"
-        const val EXTRA_INJECT_FAILURE = "debug_inject_failure"
-        const val EXTRA_CODEC = "debug_codec"
-        const val EXTRA_OSD = "debug_osd"
-        const val TAG = "MainActivity"
+    companion object {
+        /** Release builds too: start the camera stream once the Live screen shows (tile, P9). */
+        const val EXTRA_START_STREAM = "io.github.vanowarna.afterlens.extra.START_STREAM"
+
+        private const val EXTRA_START_TEST_PATTERN = "debug_start_test_pattern"
+        private const val EXTRA_START_CAMERA = "debug_start_camera"
+        private const val EXTRA_PASSWORD = "debug_password"
+        private const val EXTRA_INJECT_FAILURE = "debug_inject_failure"
+        private const val EXTRA_CODEC = "debug_codec"
+        private const val EXTRA_OSD = "debug_osd"
+        private const val TAG = "MainActivity"
 
         /** 16:9, within the 512×512 limit some software HEVC encoders have [VERIFY]. */
-        val SMALL_H265_PATTERN = Resolution(512, 288)
+        private val SMALL_H265_PATTERN = Resolution(512, 288)
 
         /** CI checks the top-left corner of the test pattern (a plain grey bar without it). */
-        val DEBUG_OSD = OsdSettings(enabled = true, name = "Afterlens CI")
+        private val DEBUG_OSD = OsdSettings(enabled = true, name = "Afterlens CI")
     }
 }

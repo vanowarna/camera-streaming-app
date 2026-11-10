@@ -18,6 +18,18 @@ class RingBufferSinkTest {
     }
 
     @Test
+    fun lastReturnsTheNewestLinesOldestFirst() {
+        val sink = RingBufferSink(capacity = 10, clock = { 0L })
+        (1..5).forEach { sink.write(LogLevel.INFO, "T", "line $it", null) }
+        assertEquals(
+            listOf("line 4", "line 5"),
+            sink.last(2).map { it.substringAfter("I T: ") }
+        )
+        assertEquals(5, sink.last(200).size)
+        assertTrue(sink.last(0).isEmpty())
+    }
+
+    @Test
     fun redactsExceptionText() {
         val sink = RingBufferSink(capacity = 3, clock = { 0L })
         sink.write(

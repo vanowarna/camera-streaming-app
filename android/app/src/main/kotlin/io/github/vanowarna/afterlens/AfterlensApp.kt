@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
+import io.github.vanowarna.afterlens.core.model.BlockedAddress
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
 import io.github.vanowarna.afterlens.core.model.DeviceCapabilities
@@ -86,6 +87,17 @@ fun AfterlensApp(container: AppContainer) {
         } else {
             ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
+    }
+    // P9: the dimmed Live screen also lowers this window's brightness (only on the Live screen).
+    val dimmed by container.idleDimmer.dimmed.collectAsStateWithLifecycle()
+    val dimNow = dimmed && screen == Screen.LIVE
+    LaunchedEffect(dimNow) {
+        activity?.window?.let { ScreenBrightness.apply(it, dimNow) }
+    }
+    // P9: a start from the tile or "Go live when the app opens" happens on the Live screen.
+    val startPending by container.startRequests.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(startPending) {
+        if (startPending) screen = Screen.LIVE
     }
     when (screen) {
         Screen.LIVE -> LiveRoute(
@@ -143,6 +155,9 @@ private fun LiveRoute(
     val selection by settings.selection.collectAsStateWithLifecycle()
     val credentials by container.credentialStore.credentials.collectAsStateWithLifecycle()
     val proControls by settings.controls.collectAsStateWithLifecycle()
+    val cameraName by container.appSettings.cameraName.collectAsStateWithLifecycle()
+    val dimmed by container.idleDimmer.dimmed.collectAsStateWithLifecycle()
+    val histogram by container.histogramMonitor.histogram.collectAsStateWithLifecycle()
 
     var cameraAccess by remember { mutableStateOf(cameraAccess(context, settings)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -208,7 +223,10 @@ private fun LiveRoute(
             live?.config?.video?.fps ?: video?.fps ?: DEFAULT_PRO_FPS
         ),
         proCapabilities = capabilities.controls(facing),
-        login = LoginInfo(credentials.username, credentials.password)
+        login = LoginInfo(credentials.username, credentials.password),
+        cameraName = cameraName,
+        dimmed = dimmed,
+        histogram = histogram
     )
 
     val actions = remember(
@@ -292,7 +310,25 @@ private fun LiveRoute(
             override fun viewers(): List<ViewerInfo> = container.engine.viewers()
 
             override fun disconnectViewer(id: String) = container.engine.disconnectViewer(id)
+
+            override fun blockedAddresses(): List<BlockedAddress> = container.blockedAddresses()
+
+            override fun setProPanelOpen(open: Boolean) =
+                container.histogramMonitor.setPanelOpen(open)
+
+            override fun wake() = container.idleDimmer.onUserActivity()
         }
+    }
+
+    // P9: the Quick Settings tile or "Go live when the app opens" presses START once this screen
+    // is resumed (Android lets only a visible app start the camera service). ON_RESUME also
+    // follows every onNewIntent, so a tile tap while the app is open works too.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (!container.startRequests.consume()) return@LifecycleEventEffect
+        val idle = container.streamController.state.value.let {
+            it is StreamState.Idle || it is StreamState.Error
+        }
+        if (idle && cameraAccess(context, settings) == CameraAccess.GRANTED) actions.start()
     }
 
     LiveScreen(
@@ -409,7 +445,9 @@ private fun startCameraStream(context: Context, container: AppContainer, audio: 
             rotationDegrees = displayRotationDegrees(context),
             stabilization = current.stabilization,
             audioEnabled = audio,
-            osd = current.osd
+            osd = current.osd,
+            // P9: the ports and viewer limit from Settings, read at every START.
+            server = container.appSettings.network.value.toServerConfig()
         ),
         VideoSourceKind.CAMERA
     )

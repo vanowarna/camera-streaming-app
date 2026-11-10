@@ -6,15 +6,10 @@
 
     <string name="channel_streaming">Streaming</string>
     <string name="channel_alerts">Alerts</string>
-    <string name="notification_live_title">Afterlens is live</string>
     <string name="notification_starting">Starting the camera…</string>
     <string name="notification_stop">Stop</string>
     <string name="notification_recovering">Reconnecting the camera…</string>
     <string name="notification_error_title">Streaming stopped because of an error</string>
-    <plurals name="notification_viewers">
-        <item quantity="one">%d viewer</item>
-        <item quantity="other">%d viewers</item>
-    </plurals>
 
     <string name="unexpected_stop_title">Your last stream was stopped by the phone</string>
     <string name="unexpected_stop_body">Reason: %1$s. Phones like Xiaomi/Redmi close apps to save battery. Open Background tips to stop this from happening.</string>
@@ -44,4 +39,42 @@
     <string name="thermal_hot_body">To cool down, Afterlens now streams at 15 fps and half the bitrate. Viewers reconnect automatically. Press STOP and START to go back to your settings.</string>
     <string name="thermal_critical_title">Stopped: the phone is too hot</string>
     <string name="thermal_critical_body">Afterlens stopped streaming to protect the phone. Let it cool down, then start again with a lower quality.</string>
+
+    <!-- P9 notification: title "Live · Kitchen", text "01:24:07 · 2 watching · 1080p30". -->
+    <string name="notification_live_title_named">Live · %1$s</string>
+    <string name="notification_live_text">%1$s · %2$s · %3$s</string>
+    <plurals name="notification_watching">
+        <item quantity="one">%d watching</item>
+        <item quantity="other">%d watching</item>
+    </plurals>
+    <string name="notification_copy_link">Copy link</string>
+    <string name="clip_label_stream_link">Afterlens stream link</string>
+    <string name="link_copied">Link copied</string>
+
+    <!-- P9 Quick Settings tile: "Afterlens" with "Live · 2" or "Off" under it. -->
+    <string name="tile_live">Live · %1$d</string>
+    <string name="tile_starting">Starting</string>
+    <string name="tile_off">Off</string>
+
+    <!-- P9 Diagnostics checks: the words inside the details ("back · up to 4K30"). -->
+    <string name="health_back">back</string>
+    <string name="health_front">front</string>
+    <string name="health_up_to">up to %s</string>
+    <string name="health_no_camera">no camera</string>
+    <string name="health_no_encoder">no video encoder</string>
+    <string name="health_wifi">Wi-Fi</string>
+    <string name="health_hotspot">hotspot</string>
+    <string name="health_usb">USB</string>
+    <string name="health_ethernet">Ethernet</string>
+    <string name="health_other_network">network</string>
+    <string name="health_no_network">no Wi-Fi</string>
+    <string name="health_ports_free">free</string>
+    <string name="health_ports_in_use">%s in use</string>
+    <string name="health_ports_used_by_stream">used by the stream</string>
+    <string name="health_battery_unrestricted">unrestricted</string>
+    <string name="health_battery_restricted">restricted</string>
+    <string name="health_thermal_normal">normal</string>
+    <string name="health_thermal_warm">warm</string>
+    <string name="health_thermal_hot">hot</string>
+    <string name="health_thermal_critical">too hot</string>
 </resources>

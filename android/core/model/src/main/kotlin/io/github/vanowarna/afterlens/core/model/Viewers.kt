@@ -41,3 +41,9 @@ fun formatDataSize(bytes: Long): String {
 }
 
 private const val KIB = 1024L
+
+/**
+ * An address refused after too many wrong logins (doc 07 §3 lockout), for the Viewers sheet.
+ * [blockedUntilMillis] is wall-clock time; the address may try again from then.
+ */
+data class BlockedAddress(val address: String, val blockedUntilMillis: Long)
