@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status-bar icon for the streaming notification: lens ring with a tally dot (white only). -->
+<!-- Status-bar icon (white only): the lens ring with the tally square, doc 15 §8. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="132"
+    android:viewportHeight="132">
+    <!-- Ring: r 38, stroke 16. -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="2"
-        android:pathData="M12,5 A7,7 0 1,1 11.99,5 Z" />
+        android:strokeWidth="16"
+        android:pathData="M28,66 a38,38 0 1,0 76,0 a38,38 0 1,0 -76,0 Z" />
+    <!-- Tally square: 20 x 20 at (98, 16), radius 4. -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,9 A3,3 0 1,1 11.99,9 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M20,4 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+        android:pathData="M102,16 h12 a4,4 0 0,1 4,4 v12 a4,4 0 0,1 -4,4 h-12 a4,4 0 0,1 -4,-4 v-12 a4,4 0 0,1 4,-4 Z" />
 </vector>

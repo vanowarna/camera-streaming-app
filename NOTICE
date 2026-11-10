@@ -13,5 +13,15 @@ This product depends on third-party software, including:
 - ZXing (https://github.com/zxing/zxing), Apache License 2.0
 - AndroidX and Jetpack Compose (https://developer.android.com/jetpack), Apache License 2.0
 
+This product bundles the following fonts, unmodified, in
+android/core/designsystem/src/main/res/font/ (geist.ttf, geist_mono.ttf):
+
+- Geist and Geist Mono (https://github.com/vercel/geist-font),
+  Copyright 2024 The Geist Project Authors, SIL Open Font License 1.1.
+  The full licence text is in android/core/designsystem/OFL-Geist.txt.
+  Source: the variable "Geist[wght].ttf" and "GeistMono[wght].ttf" files from the
+  Google Fonts repository (ofl/geist, ofl/geistmono), renamed to lower case as Android
+  resource names require.
+
 A complete, generated list of third-party notices is shipped inside the app
 (About -> Licences) from Phase 9 onward.

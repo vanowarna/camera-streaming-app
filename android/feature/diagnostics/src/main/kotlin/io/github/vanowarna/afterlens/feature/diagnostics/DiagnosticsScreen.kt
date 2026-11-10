@@ -29,7 +29,7 @@ import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensTheme
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
-import io.github.vanowarna.afterlens.core.designsystem.TallyPill
+import io.github.vanowarna.afterlens.core.designsystem.Tally
 import io.github.vanowarna.afterlens.core.designsystem.TallyState
 import io.github.vanowarna.afterlens.core.stream.StreamState
 
@@ -103,7 +103,7 @@ fun DiagnosticsScreen(
                 color = AfterlensColors.TextTertiary
             )
             Spacer(Modifier.padding(AfterlensDimens.Space4))
-            TallyPill(
+            Tally(
                 state = state.toTally(),
                 label = stringResource(state.labelRes()),
                 modifier = Modifier.testTag(DiagnosticsTags.STATE)
@@ -202,10 +202,11 @@ fun DiagnosticsScreen(
 }
 
 private fun StreamState.toTally(): TallyState = when (this) {
-    StreamState.Idle, StreamState.Stopping -> TallyState.STANDBY
-    is StreamState.Starting, is StreamState.Recovering -> TallyState.RECONNECTING
-    is StreamState.Live -> TallyState.LIVE
-    is StreamState.Error -> TallyState.ERROR
+    StreamState.Idle, StreamState.Stopping -> TallyState.Standby
+    is StreamState.Starting -> TallyState.Starting
+    is StreamState.Recovering -> TallyState.Reconnecting(attempt = attempt)
+    is StreamState.Live -> TallyState.Live()
+    is StreamState.Error -> TallyState.Stopped
 }
 
 private fun StreamState.labelRes(): Int = when (this) {

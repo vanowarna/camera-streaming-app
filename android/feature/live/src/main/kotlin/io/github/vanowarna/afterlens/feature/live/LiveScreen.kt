@@ -43,7 +43,7 @@ import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensTheme
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
-import io.github.vanowarna.afterlens.core.designsystem.TallyPill
+import io.github.vanowarna.afterlens.core.designsystem.Tally
 import io.github.vanowarna.afterlens.core.designsystem.TallyState
 import io.github.vanowarna.afterlens.core.model.BlockedAddress
 import io.github.vanowarna.afterlens.core.model.CameraControlCapabilities
@@ -306,17 +306,18 @@ private fun Header(stream: StreamState) {
         )
         val (tally, label) = when (stream) {
             StreamState.Idle,
-            StreamState.Stopping -> TallyState.STANDBY to R.string.live_tally_standby
+            StreamState.Stopping -> TallyState.Standby to R.string.live_tally_standby
 
-            is StreamState.Starting -> TallyState.RECONNECTING to R.string.live_tally_starting
+            is StreamState.Starting -> TallyState.Starting to R.string.live_tally_starting
 
-            is StreamState.Recovering -> TallyState.RECONNECTING to R.string.live_tally_recovering
+            is StreamState.Recovering ->
+                TallyState.Reconnecting(attempt = stream.attempt) to R.string.live_tally_recovering
 
-            is StreamState.Live -> TallyState.LIVE to R.string.live_tally_live
+            is StreamState.Live -> TallyState.Live() to R.string.live_tally_live
 
-            is StreamState.Error -> TallyState.ERROR to R.string.live_tally_error
+            is StreamState.Error -> TallyState.Stopped to R.string.live_tally_error
         }
-        TallyPill(
+        Tally(
             state = tally,
             label = stringResource(label),
             modifier = Modifier.testTag(LiveScreenTags.TALLY)
