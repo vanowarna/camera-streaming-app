@@ -7,16 +7,26 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import io.github.vanowarna.afterlens.feature.live.LiveScreenTags
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 
 /** The app launches to the Live screen in STANDBY, with the START/STOP control (P1, P3). */
 @RunWith(AndroidJUnit4::class)
 class LiveScreenTest {
 
-    @get:Rule
+    /** P9: skip the first-run Welcome/Permissions screens; these tests start on Live. */
+    @get:Rule(order = 0)
+    val skipOnboarding = object : ExternalResource() {
+        override fun before() {
+            OnboardingPrefs(InstrumentationRegistry.getInstrumentation().targetContext).markDone()
+        }
+    }
+
+    @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test

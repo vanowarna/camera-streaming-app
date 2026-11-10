@@ -13,36 +13,21 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vanowarna.afterlens.core.common.RingBufferSink
-import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
-import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
-import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
 import io.github.vanowarna.afterlens.core.model.BlockedAddress
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
@@ -70,7 +55,7 @@ import io.github.vanowarna.afterlens.feature.live.LoginInfo
 import io.github.vanowarna.afterlens.feature.live.VideoOptions
 import io.github.vanowarna.afterlens.feature.live.VideoSettings
 
-private enum class Screen { LIVE, SETTINGS, DIAGNOSTICS, BACKGROUND_HELP, ABOUT }
+private enum class Screen { ONBOARDING, LIVE, SETTINGS, DIAGNOSTICS, BACKGROUND_HELP, ABOUT }
 
 /** Test-pattern settings: 720p15 works on every phone and in the emulator. */
 val TestPatternConfig = StreamConfig(video = QualityPreset.LOW.video)
@@ -81,19 +66,29 @@ private const val DEFAULT_PRO_FPS = 30
 /** Root composable with simple state-based navigation (no navigation library yet, ADR-0003). */
 @Composable
 fun AfterlensApp(container: AppContainer) {
-    var screen by rememberSaveable { mutableStateOf(Screen.LIVE) }
+    val context = LocalContext.current
+    // P9: Welcome and Permissions on the first run only (skipped for users who already allowed
+    // the camera); the step survives a trip to Background help and back.
+    val onboarding = remember(context) { OnboardingPrefs(context) }
+    var screen by rememberSaveable {
+        mutableStateOf(if (onboarding.shouldShow(context)) Screen.ONBOARDING else Screen.LIVE)
+    }
+    var onboardingStep by rememberSaveable { mutableStateOf(OnboardingStep.WELCOME) }
     // Where Back goes from Diagnostics, Background help and About: Settings when opened from
     // there, else Live. Settings itself always goes back to Live.
     var returnTo by rememberSaveable { mutableStateOf(Screen.LIVE) }
     val navigate = { target: Screen ->
-        returnTo = if (screen == Screen.SETTINGS) Screen.SETTINGS else Screen.LIVE
+        returnTo = when (screen) {
+            Screen.SETTINGS, Screen.ONBOARDING -> screen
+            else -> Screen.LIVE
+        }
         screen = target
     }
     val controller = container.streamController
     val state by controller.state.collectAsStateWithLifecycle()
     // The screen follows the phone's rotation until START, then stays put while streaming so the
     // stream and the screen keep the same orientation (owner feedback, P6).
-    val activity = LocalContext.current.findActivity()
+    val activity = context.findActivity()
     val streaming = state.isActive
     LaunchedEffect(streaming) {
         activity?.requestedOrientation = if (streaming) {
@@ -114,10 +109,20 @@ fun AfterlensApp(container: AppContainer) {
         if (startPending) screen = Screen.LIVE
     }
     when (screen) {
+        Screen.ONBOARDING -> OnboardingRoute(
+            container = container,
+            step = onboardingStep,
+            onStep = { onboardingStep = it },
+            onOpenBackgroundHelp = { navigate(Screen.BACKGROUND_HELP) },
+            onDone = {
+                onboarding.markDone()
+                screen = Screen.LIVE
+            }
+        )
+
         Screen.LIVE -> LiveRoute(
             container = container,
             stream = state,
-            onOpenDiagnostics = { navigate(Screen.DIAGNOSTICS) },
             onOpenBackgroundHelp = { navigate(Screen.BACKGROUND_HELP) },
             onOpenSettings = { screen = Screen.SETTINGS }
         )
@@ -138,7 +143,6 @@ fun AfterlensApp(container: AppContainer) {
 
         Screen.BACKGROUND_HELP -> {
             BackHandler { screen = returnTo }
-            val context = LocalContext.current
             val notificationLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission()
             ) { granted -> if (!granted) openAppDetails(context) }
@@ -251,7 +255,6 @@ private fun copyLog(context: Context, log: List<DiagnosticsLogLine>) {
 private fun LiveRoute(
     container: AppContainer,
     stream: StreamState,
-    onOpenDiagnostics: () -> Unit,
     onOpenBackgroundHelp: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -264,6 +267,7 @@ private fun LiveRoute(
     val cameraName by container.appSettings.cameraName.collectAsStateWithLifecycle()
     val dimmed by container.idleDimmer.dimmed.collectAsStateWithLifecycle()
     val histogram by container.histogramMonitor.histogram.collectAsStateWithLifecycle()
+    val network by container.appSettings.network.collectAsStateWithLifecycle()
 
     var cameraAccess by remember { mutableStateOf(cameraAccess(context, settings)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -294,6 +298,16 @@ private fun LiveRoute(
         }
     }
     var unexpectedStop by remember { mutableStateOf(container.unexpectedStopReason) }
+    // The "Android stopped the stream" card goes away once a stream runs again.
+    LaunchedEffect(stream is StreamState.Live) {
+        if (stream is StreamState.Live) {
+            unexpectedStop = null
+            container.unexpectedStopReason = null
+        }
+    }
+    // P9 problem cards and the signal strip: network, temperature.
+    val onLocalNetwork = rememberLocalNetwork(context)
+    val heat = rememberPhoneHeat(context, active = stream is StreamState.Live)
 
     // While live, the stream decides which camera is in use (it can flip mid-stream).
     val live = stream as? StreamState.Live
@@ -332,8 +346,15 @@ private fun LiveRoute(
         login = LoginInfo(credentials.username, credentials.password),
         cameraName = cameraName,
         dimmed = dimmed,
-        histogram = histogram
+        histogram = histogram,
+        unexpectedStop = unexpectedStop,
+        thermal = heat.level,
+        temperatureCelsius = heat.celsius,
+        onLocalNetwork = onLocalNetwork,
+        httpPort = network.httpPort
     )
+    val openBackgroundHelp by rememberUpdatedState(onOpenBackgroundHelp)
+    val openSettingsScreen by rememberUpdatedState(onOpenSettings)
 
     val actions = remember(
         container,
@@ -424,7 +445,13 @@ private fun LiveRoute(
 
             override fun wake() = container.idleDimmer.onUserActivity()
 
-            override fun openSettings() = onOpenSettings()
+            override fun openSettings() = openSettingsScreen()
+
+            override fun dim() = container.idleDimmer.dimNow()
+
+            override fun openBatteryHelp() = openBackgroundHelp()
+
+            override fun openWifiSettings() = openWifiPanel(context)
         }
     }
 
@@ -442,83 +469,8 @@ private fun LiveRoute(
     LiveScreen(
         state = uiState,
         actions = actions,
-        preview = { modifier -> CameraPreview(container.engine, modifier) },
-        notice = {
-            unexpectedStop?.let { reason ->
-                UnexpectedStopBanner(
-                    reason = reason,
-                    onOpenTips = onOpenBackgroundHelp,
-                    onDismiss = {
-                        unexpectedStop = null
-                        container.unexpectedStopReason = null
-                    }
-                )
-            }
-        },
-        extraContent = {
-            Row {
-                TextButton(
-                    onClick = onOpenBackgroundHelp,
-                    modifier = Modifier.testTag("open_background_help")
-                ) {
-                    Text(
-                        stringResource(R.string.open_background_help),
-                        color = AfterlensColors.TextSecondary
-                    )
-                }
-                TextButton(
-                    onClick = onOpenDiagnostics,
-                    modifier = Modifier.testTag("open_diagnostics")
-                ) {
-                    Text(
-                        stringResource(R.string.open_diagnostics),
-                        color = AfterlensColors.TextSecondary
-                    )
-                }
-            }
-        }
+        preview = { modifier -> CameraPreview(container.engine, modifier) }
     )
-}
-
-@Composable
-private fun UnexpectedStopBanner(reason: String, onOpenTips: () -> Unit, onDismiss: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(
-                AfterlensDimens.Hairline,
-                AfterlensColors.StatusAmber,
-                RoundedCornerShape(AfterlensDimens.RadiusMedium)
-            )
-            .padding(AfterlensDimens.Space12)
-            .testTag("unexpected_stop")
-    ) {
-        Text(
-            stringResource(R.string.unexpected_stop_title),
-            style = AfterlensType.Label,
-            color = AfterlensColors.StatusAmber
-        )
-        Text(
-            stringResource(R.string.unexpected_stop_body, reason),
-            style = AfterlensType.Body,
-            color = AfterlensColors.TextSecondary
-        )
-        Row {
-            TextButton(onClick = onOpenTips) {
-                Text(
-                    stringResource(R.string.open_background_help),
-                    color = AfterlensColors.TextPrimary
-                )
-            }
-            TextButton(onClick = onDismiss) {
-                Text(
-                    stringResource(R.string.unexpected_stop_dismiss),
-                    color = AfterlensColors.TextSecondary
-                )
-            }
-        }
-    }
-    Spacer(Modifier.height(AfterlensDimens.Space12))
 }
 
 /**
@@ -602,7 +554,7 @@ internal fun displayRotationDegrees(context: Context): Int {
     return StreamRotation.forDisplayRotation(rotation)
 }
 
-private fun cameraAccess(context: Context, settings: CameraSettings): CameraAccess {
+internal fun cameraAccess(context: Context, settings: CameraSettings): CameraAccess {
     val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
         PackageManager.PERMISSION_GRANTED
     if (granted) return CameraAccess.GRANTED

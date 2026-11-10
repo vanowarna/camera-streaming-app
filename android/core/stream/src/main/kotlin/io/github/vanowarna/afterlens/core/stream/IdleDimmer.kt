@@ -52,6 +52,19 @@ class IdleDimmer(
         restart()
     }
 
+    /**
+     * The Live screen's Dim button: dims at once while live, even when the 30 s setting is off.
+     * The next touch wakes it as usual.
+     */
+    @Synchronized
+    fun dimNow() {
+        if (!live) return
+        timer?.cancel()
+        timer = null
+        generation++
+        _dimmed.value = true
+    }
+
     private fun restart() {
         timer?.cancel()
         timer = null

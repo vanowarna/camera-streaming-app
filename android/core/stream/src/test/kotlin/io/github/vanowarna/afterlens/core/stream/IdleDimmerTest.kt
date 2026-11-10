@@ -81,4 +81,21 @@ class IdleDimmerTest {
         wait(60_000)
         assertFalse(dimmer.dimmed.value)
     }
+
+    @Test
+    fun theDimButtonDimsAtOnceWhileLiveEvenWithTheSettingOff() = runTest {
+        val dimmer = dimmer()
+        dimmer.dimNow()
+        assertFalse("not live: nothing to dim", dimmer.dimmed.value)
+
+        dimmer.setLive(true)
+        dimmer.dimNow()
+        assertTrue(dimmer.dimmed.value)
+        wait(120_000)
+        assertTrue("stays dimmed until a touch", dimmer.dimmed.value)
+        dimmer.onUserActivity()
+        assertFalse(dimmer.dimmed.value)
+        wait(120_000)
+        assertFalse("the setting is off, so no timer dims it again", dimmer.dimmed.value)
+    }
 }
