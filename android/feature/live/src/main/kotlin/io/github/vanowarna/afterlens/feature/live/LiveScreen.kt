@@ -45,6 +45,7 @@ import io.github.vanowarna.afterlens.core.designsystem.AfterlensTheme
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
 import io.github.vanowarna.afterlens.core.designsystem.TallyPill
 import io.github.vanowarna.afterlens.core.designsystem.TallyState
+import io.github.vanowarna.afterlens.core.model.BlockedAddress
 import io.github.vanowarna.afterlens.core.model.CameraControlCapabilities
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
@@ -107,7 +108,16 @@ data class LiveUiState(
     /** Pro camera values and what the current camera supports (P7, F-08). */
     val proControls: CameraControlSettings = CameraControlSettings.RESET,
     val proCapabilities: CameraControlCapabilities = CameraControlCapabilities.NONE,
-    val login: LoginInfo? = null
+    val login: LoginInfo? = null,
+    /** The camera name from Settings, for example "Kitchen" (the screen title, P9). */
+    val cameraName: String = "",
+    /** True after 30 s without a touch while live, if "Dim after 30 s" is on (P9). */
+    val dimmed: Boolean = false,
+    /**
+     * Pro panel histogram (P9): [io.github.vanowarna.afterlens.core.model.LumaHistogram.BINS]
+     * counts, darkest first; null when not sampling (panel closed, not live, no frame yet).
+     */
+    val histogram: IntArray? = null
 )
 
 /** User actions on the Live screen. */
@@ -128,6 +138,21 @@ interface LiveActions {
 
     /** Drops one viewer (F-15 Disconnect). */
     fun disconnectViewer(id: String) = Unit
+
+    /** Addresses locked out after wrong logins, with their unblock time (Viewers sheet, P9). */
+    fun blockedAddresses(): List<BlockedAddress> = emptyList()
+
+    /**
+     * The Pro panel opened or closed (P9). The histogram is sampled only while it is open: call
+     * it with true when the panel shows and with false when it closes (also in onDispose).
+     */
+    fun setProPanelOpen(open: Boolean) = Unit
+
+    /**
+     * Wakes the dimmed screen (P9 "Tap anywhere to wake"). Any touch already wakes it through
+     * the activity; call this from the dimmed layout's own click handler to be explicit.
+     */
+    fun wake() = Unit
 }
 
 /**

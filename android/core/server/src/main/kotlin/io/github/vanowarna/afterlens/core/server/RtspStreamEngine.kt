@@ -1,6 +1,7 @@
 package io.github.vanowarna.afterlens.core.server
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import android.provider.Settings
 import android.view.Surface
@@ -18,6 +19,7 @@ import io.github.vanowarna.afterlens.core.http.HttpClientInfo
 import io.github.vanowarna.afterlens.core.http.HttpServer
 import io.github.vanowarna.afterlens.core.model.CameraControlSettings
 import io.github.vanowarna.afterlens.core.model.CameraFacing
+import io.github.vanowarna.afterlens.core.model.LumaHistogram
 import io.github.vanowarna.afterlens.core.model.MdnsNames
 import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.StreamConfig
@@ -84,7 +86,11 @@ class RtspStreamEngine(
     @Volatile
     private var events: ((EngineEvent) -> Unit)? = null
 
-    private val mdns = MdnsAdvertiser(appContext)
+    /** The camera name from Settings (P9); null until the app sets it (then the phone's name). */
+    @Volatile
+    private var cameraName: String? = null
+
+    private val mdns = MdnsAdvertiser(appContext, cameraName = { cameraName })
 
     /** The addresses the mDNS announcement was made for; a change means announcing again. */
     @Volatile
@@ -198,7 +204,7 @@ class RtspStreamEngine(
             gl = newStream.getGlInterface(),
             frameWidth = if (portrait) video.height else video.width,
             frameHeight = if (portrait) video.width else video.height,
-            defaultName = deviceName()
+            defaultName = cameraName ?: deviceName()
         )
         synchronized(lock) {
             stream = newStream
@@ -392,6 +398,46 @@ class RtspStreamEngine(
         )
     }
 
+    /**
+     * The camera name from the app's Settings (P9): the mDNS name and the default on-screen-text
+     * name. Any thread. A running stream is announced again under the new name at once; its
+     * on-screen text picks the name up at the next start.
+     */
+    fun setCameraName(name: String?) {
+        val next = name?.takeIf { it.isNotBlank() }
+        if (next == cameraName) return
+        cameraName = next
+        if (synchronized(lock) { stream } != null) mdns.refresh()
+    }
+
+    /**
+     * The brightness histogram of the running stream (Pro panel, P9): one frame from the GL
+     * pipeline, shrunk to [HISTOGRAM_WIDTH] pixels wide, counted in [LumaHistogram.BINS] bands.
+     * Null when not streaming or no frame arrived. Blocks up to a second: call it from a
+     * background thread, about once a second at most (each call reads a full frame back).
+     */
+    fun sampleHistogram(): IntArray? {
+        val target = synchronized(lock) { stream }?.takeIf { it.isStreaming } ?: return null
+        val frame = GlFrameCapture.capture(target) ?: return null
+        var small: Bitmap? = null
+        return try {
+            val height = (frame.height.toLong() * HISTOGRAM_WIDTH / frame.width.coerceAtLeast(1))
+                .toInt().coerceAtLeast(1)
+            // May return the same bitmap when the size already matches.
+            val scaled = Bitmap.createScaledBitmap(frame, HISTOGRAM_WIDTH, height, false)
+            small = scaled
+            val pixels = IntArray(scaled.width * scaled.height)
+            scaled.getPixels(pixels, 0, scaled.width, 0, 0, scaled.width, scaled.height)
+            LumaHistogram.fromArgb(pixels)
+        } catch (e: RuntimeException) {
+            Logger.w(TAG, "Histogram failed", e)
+            null
+        } finally {
+            small?.takeIf { it !== frame }?.recycle()
+            frame.recycle()
+        }
+    }
+
     /** The phone's name as set by the user (Settings > About), else the model. */
     private fun deviceName(): String = runCatching {
         Settings.Global.getString(appContext.contentResolver, Settings.Global.DEVICE_NAME)
@@ -519,6 +565,9 @@ class RtspStreamEngine(
         const val AUDIO_BITRATE = 64_000
         const val STABILIZATION_TRIES = 20
         const val STABILIZATION_RETRY_MS = 250L
+
+        /** Histogram frames are shrunk to this width (64 × 36 for 16:9): plenty for 16 bands. */
+        const val HISTOGRAM_WIDTH = 64
 
         /** HTTP viewers are listed as `http-1`, `http-2`… (never `rtsp-`). */
         const val HTTP_ID_PREFIX = "http-"
