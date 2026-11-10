@@ -1,46 +1,40 @@
 package io.github.vanowarna.afterlens.feature.live
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensColors
-import io.github.vanowarna.afterlens.core.designsystem.AfterlensDimens
 import io.github.vanowarna.afterlens.core.designsystem.AfterlensType
+import io.github.vanowarna.afterlens.core.designsystem.ButtonSize
+import io.github.vanowarna.afterlens.core.designsystem.CompactSegmentedControl
+import io.github.vanowarna.afterlens.core.designsystem.ListGroup
+import io.github.vanowarna.afterlens.core.designsystem.ListRow
+import io.github.vanowarna.afterlens.core.designsystem.PrimaryButton
+import io.github.vanowarna.afterlens.core.designsystem.SegmentedControl
+import io.github.vanowarna.afterlens.core.designsystem.SheetScaffold
+import io.github.vanowarna.afterlens.core.designsystem.SwitchRow
 import io.github.vanowarna.afterlens.core.model.OsdSettings
 import io.github.vanowarna.afterlens.core.model.QualityPreset
 import io.github.vanowarna.afterlens.core.model.Resolution
 import io.github.vanowarna.afterlens.core.model.VideoChoices
 import io.github.vanowarna.afterlens.core.model.VideoCodec
 import io.github.vanowarna.afterlens.core.model.VideoConfig
+import io.github.vanowarna.afterlens.core.stream.DataUse
 import java.util.Locale
+import kotlin.math.abs
 
 /**
  * Everything the user chooses before START (owner feedback, P6). The stream's orientation is not
@@ -72,7 +66,7 @@ class VideoOptions(
         if (codec == this.codec) this else optionsFor?.invoke(codec) ?: this
 }
 
-/** Test tag of a codec chip: this prefix plus "h264" or "h265". */
+/** Test tag prefix of the codec control: this prefix plus "control". */
 const val CODEC_TAG_PREFIX = "video_codec_"
 
 /** Codec names as players and NVRs show them. */
@@ -94,61 +88,204 @@ internal fun formatBitrate(bps: Int): String = if (bps % 1_000_000 == 0) {
 }
 
 /**
- * Full-screen picker: quick presets, then wheels for resolution, frame rate, bitrate and
- * keyframe interval, then stabilization, audio and the on-screen text.
+ * The Video sheet (P9 Video board): preset segments with the data-use estimate, wheels for size,
+ * frame rate and bitrate, codec and keyframe, Steady picture, Sound and the on-screen text.
+ * Changes are a draft until Done; swiping the sheet away keeps the old settings.
+ *
+ * @param cameraName the camera name from Settings, the default name of the on-screen text
  */
 @Composable
 fun VideoSettingsSheet(
     current: VideoSettings,
     options: VideoOptions,
+    cameraName: String = "",
     onApply: (VideoSettings) -> Unit,
     onDismiss: () -> Unit
 ) {
     var draft by remember { mutableStateOf(current) }
     val codecOptions = remember(options, draft.video.codec) { options.forCodec(draft.video.codec) }
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(AfterlensColors.BgBase)
-                .safeDrawingPadding()
-                .padding(AfterlensDimens.ScreenMargin)
-                .verticalScroll(rememberScrollState())
-                .testTag(LiveScreenTags.VIDEO_SHEET)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    LiveSheet(onDismiss = onDismiss) { close ->
+        SheetScaffold(
+            title = stringResource(R.string.sheet_video_title),
+            onClose = null,
+            modifier = Modifier.testTag(LiveScreenTags.VIDEO_SHEET),
+            headerTrailing = {
                 Text(
-                    stringResource(R.string.video_title),
-                    style = AfterlensType.Title,
-                    color = AfterlensColors.TextPrimary,
-                    modifier = Modifier.weight(1f)
+                    stringResource(R.string.sheet_video_next_start),
+                    style = AfterlensType.Caption,
+                    color = AfterlensColors.TextSecondary
                 )
-                TextButton(onClick = onDismiss) {
-                    Text(
-                        stringResource(R.string.connect_close),
-                        color = AfterlensColors.TextSecondary
-                    )
-                }
             }
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                PresetBlock(
+                    draft = draft,
+                    presets = codecOptions.presets,
+                    onPreset = { draft = draft.copy(video = it) }
+                )
+                Wheels(
+                    video = draft.video,
+                    options = codecOptions,
+                    onVideo = { draft = draft.copy(video = it) }
+                )
+                EncodingGroup(
+                    video = draft.video,
+                    options = options,
+                    onVideo = { draft = draft.copy(video = it) }
+                )
+                PictureGroup(
+                    draft = draft,
+                    cameraName = cameraName,
+                    onDraft = { draft = it }
+                )
+            }
+            PrimaryButton(
+                text = stringResource(R.string.sheet_video_done),
+                onClick = {
+                    val chosen = draft
+                    close { onApply(chosen) }
+                },
+                size = ButtonSize.Large,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(LiveScreenTags.VIDEO_APPLY)
+            )
+        }
+    }
+}
 
-            // H.265 is offered only if this phone has an encoder for it (F-03, F-07).
-            if (options.codecs.size > 1) {
-                SectionLabel(stringResource(R.string.video_codec))
-                Row(horizontalArrangement = Arrangement.spacedBy(AfterlensDimens.Space8)) {
-                    options.codecs.forEach { codec ->
-                        Chip(
-                            text = codec.label,
-                            selected = draft.video.codec == codec,
-                            onClick = {
-                                if (draft.video.codec != codec) {
+@Composable
+private fun PresetBlock(
+    draft: VideoSettings,
+    presets: List<QualityPreset>,
+    onPreset: (VideoConfig) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (presets.isNotEmpty()) {
+            val choices = VideoPresetChoice.available(presets)
+            val selected = VideoPresetChoice.matching(draft.video, presets)
+            SegmentedControl(
+                options = choices.map { stringResource(it.labelRes) },
+                selectedIndex = choices.indexOf(selected),
+                onSelect = { index ->
+                    // Custom is only a state: it shows that the wheels match no preset.
+                    choices[index].preset?.let { onPreset(it.videoFor(draft.video.codec)) }
+                }
+            )
+        }
+        val gigabytes = DataUse.estimatedGigabytesPerHour(draft.video, draft.audio)
+        Text(
+            draft.video.summary() + " · " + stringResource(
+                R.string.sheet_video_data_use,
+                DataUse.format(gigabytes, Locale.getDefault())
+            ),
+            style = AfterlensType.Data.copy(fontSize = 12.sp, lineHeight = 16.sp),
+            color = AfterlensColors.TextSecondary
+        )
+    }
+}
+
+@Composable
+private fun Wheels(video: VideoConfig, options: VideoOptions, onVideo: (VideoConfig) -> Unit) {
+    val resolution = Resolution(video.width, video.height)
+    val resolutions = options.resolutions.ifEmpty { listOf(resolution) }
+    val fpsChoices = options.fpsFor(resolution).ifEmpty { listOf(video.fps) }
+    WheelGroup {
+        WheelPicker(
+            title = stringResource(R.string.sheet_video_size),
+            items = resolutions,
+            selected = resolution.takeIf { it in resolutions } ?: resolutions.first(),
+            label = { it.label },
+            onSelected = { size ->
+                val fps = options.fpsFor(size).let { list ->
+                    list.lastOrNull { it <= video.fps } ?: list.firstOrNull()
+                } ?: video.fps
+                onVideo(
+                    video.copy(
+                        width = size.width,
+                        height = size.height,
+                        fps = fps,
+                        bitrateBps = VideoChoices.suggestedBitrate(
+                            size.width,
+                            size.height,
+                            fps,
+                            video.codec
+                        )
+                    )
+                )
+            },
+            modifier = Modifier.weight(1f),
+            testTag = LiveScreenTags.WHEEL_RESOLUTION
+        )
+        WheelPicker(
+            title = stringResource(R.string.sheet_video_fps),
+            items = fpsChoices,
+            selected = video.fps.takeIf { it in fpsChoices } ?: fpsChoices.last(),
+            label = { it.toString() },
+            onSelected = { fps ->
+                onVideo(
+                    video.copy(
+                        fps = fps,
+                        bitrateBps = VideoChoices.suggestedBitrate(
+                            video.width,
+                            video.height,
+                            fps,
+                            video.codec
+                        )
+                    )
+                )
+            },
+            modifier = Modifier.weight(1f).wheelDividerStart(),
+            testTag = LiveScreenTags.WHEEL_FPS
+        )
+        WheelPicker(
+            title = stringResource(R.string.sheet_video_bitrate),
+            items = VideoChoices.bitratesBps,
+            selected = VideoChoices.bitratesBps.minByOrNull { abs(it - video.bitrateBps) }
+                ?: video.bitrateBps,
+            label = ::bitrateWheelLabel,
+            onSelected = { onVideo(video.copy(bitrateBps = it)) },
+            modifier = Modifier.weight(1f).wheelDividerStart(),
+            testTag = LiveScreenTags.WHEEL_BITRATE
+        )
+    }
+}
+
+/** Codec (only when this phone has an H.265 encoder, F-03/F-07) and keyframe interval. */
+@Composable
+private fun EncodingGroup(
+    video: VideoConfig,
+    options: VideoOptions,
+    onVideo: (VideoConfig) -> Unit
+) {
+    val codecTitle = stringResource(R.string.sheet_video_codec)
+    val codecHint = stringResource(R.string.sheet_video_codec_hint)
+    val keyframeTitle = stringResource(R.string.sheet_video_keyframe)
+    val keyframeHint = stringResource(R.string.sheet_video_keyframe_hint)
+    val keyframes = VideoChoices.keyframeSeconds
+    ListGroup(containerColor = AfterlensColors.Layer2) {
+        if (options.codecs.size > 1) {
+            item {
+                ListRow(
+                    title = codecTitle,
+                    subtitle = codecHint,
+                    trailing = {
+                        CompactSegmentedControl(
+                            options = options.codecs.map { it.label },
+                            selectedIndex = options.codecs.indexOf(video.codec),
+                            onSelect = { index ->
+                                val codec = options.codecs[index]
+                                if (codec != video.codec) {
                                     // Re-check size and fps for this encoder; suggest a bitrate.
                                     val next = options.forCodec(codec)
-                                    draft = draft.copy(
-                                        video = VideoChoices.withCodec(
-                                            draft.video,
+                                    onVideo(
+                                        VideoChoices.withCodec(
+                                            video,
                                             codec,
                                             next.resolutions,
                                             next.fpsFor
@@ -156,215 +293,73 @@ fun VideoSettingsSheet(
                                     )
                                 }
                             },
-                            tag = CODEC_TAG_PREFIX + codec.name.lowercase(Locale.US)
+                            modifier = Modifier.testTag(CODEC_TAG_PREFIX + "control")
                         )
                     }
+                )
+            }
+        }
+        item {
+            ListRow(
+                title = keyframeTitle,
+                subtitle = keyframeHint,
+                trailing = {
+                    CompactSegmentedControl(
+                        options = keyframes.map { "$it s" },
+                        selectedIndex = keyframes.indexOf(video.keyframeIntervalSeconds),
+                        onSelect = { index ->
+                            onVideo(video.copy(keyframeIntervalSeconds = keyframes[index]))
+                        },
+                        modifier = Modifier.testTag(LiveScreenTags.WHEEL_KEYFRAME)
+                    )
                 }
-                Spacer(Modifier.height(AfterlensDimens.Space4))
-                Text(
-                    stringResource(R.string.video_codec_hint),
-                    style = AfterlensType.Caption,
-                    color = AfterlensColors.TextTertiary
-                )
-            }
-
-            if (codecOptions.presets.isNotEmpty()) {
-                SectionLabel(stringResource(R.string.video_presets))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(AfterlensDimens.Space8)
-                ) {
-                    codecOptions.presets.forEach { preset ->
-                        val presetVideo = preset.videoFor(draft.video.codec)
-                        Chip(
-                            text = presetVideo.summary(),
-                            selected = draft.video == presetVideo,
-                            onClick = { draft = draft.copy(video = presetVideo) }
-                        )
-                    }
-                }
-            }
-
-            SectionLabel(stringResource(R.string.video_custom))
-            val resolution = Resolution(draft.video.width, draft.video.height)
-            val resolutions = codecOptions.resolutions.ifEmpty { listOf(resolution) }
-            val fpsChoices = codecOptions.fpsFor(resolution).ifEmpty { listOf(draft.video.fps) }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AfterlensDimens.Space4)
-            ) {
-                WheelPicker(
-                    title = stringResource(R.string.video_resolution),
-                    items = resolutions,
-                    selected = resolution.takeIf { it in resolutions } ?: resolutions.first(),
-                    label = { it.label },
-                    onSelected = { size ->
-                        val fps = codecOptions.fpsFor(size).let { list ->
-                            list.lastOrNull { it <= draft.video.fps } ?: list.firstOrNull()
-                        } ?: draft.video.fps
-                        draft = draft.copy(
-                            video = draft.video.copy(
-                                width = size.width,
-                                height = size.height,
-                                fps = fps,
-                                bitrateBps = VideoChoices.suggestedBitrate(
-                                    size.width,
-                                    size.height,
-                                    fps,
-                                    draft.video.codec
-                                )
-                            )
-                        )
-                    },
-                    modifier = Modifier.weight(1.3f),
-                    testTag = LiveScreenTags.WHEEL_RESOLUTION
-                )
-                WheelPicker(
-                    title = stringResource(R.string.video_fps),
-                    items = fpsChoices,
-                    selected = draft.video.fps.takeIf { it in fpsChoices } ?: fpsChoices.last(),
-                    label = { it.toString() },
-                    onSelected = { fps ->
-                        draft = draft.copy(
-                            video = draft.video.copy(
-                                fps = fps,
-                                bitrateBps = VideoChoices.suggestedBitrate(
-                                    draft.video.width,
-                                    draft.video.height,
-                                    fps,
-                                    draft.video.codec
-                                )
-                            )
-                        )
-                    },
-                    modifier = Modifier.weight(0.8f),
-                    testTag = LiveScreenTags.WHEEL_FPS
-                )
-                WheelPicker(
-                    title = stringResource(R.string.video_bitrate),
-                    items = VideoChoices.bitratesBps,
-                    selected = VideoChoices.bitratesBps.minByOrNull {
-                        kotlin.math.abs(it - draft.video.bitrateBps)
-                    } ?: draft.video.bitrateBps,
-                    label = ::formatBitrate,
-                    onSelected = { draft = draft.copy(video = draft.video.copy(bitrateBps = it)) },
-                    modifier = Modifier.weight(1.2f),
-                    testTag = LiveScreenTags.WHEEL_BITRATE
-                )
-                WheelPicker(
-                    title = stringResource(R.string.video_keyframe),
-                    items = VideoChoices.keyframeSeconds,
-                    selected = draft.video.keyframeIntervalSeconds
-                        .takeIf { it in VideoChoices.keyframeSeconds } ?: 2,
-                    label = { "$it s" },
-                    onSelected = {
-                        draft = draft.copy(video = draft.video.copy(keyframeIntervalSeconds = it))
-                    },
-                    modifier = Modifier.weight(0.8f),
-                    testTag = LiveScreenTags.WHEEL_KEYFRAME
-                )
-            }
-            Text(
-                stringResource(R.string.video_wheel_hint),
-                style = AfterlensType.Caption,
-                color = AfterlensColors.TextTertiary
             )
-
-            Spacer(Modifier.height(AfterlensDimens.Space16))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.video_stabilization),
-                        style = AfterlensType.Label,
-                        color = AfterlensColors.TextPrimary
-                    )
-                    Text(
-                        stringResource(R.string.video_stabilization_hint),
-                        style = AfterlensType.Caption,
-                        color = AfterlensColors.TextTertiary
-                    )
-                }
-                Switch(
-                    checked = draft.stabilization,
-                    onCheckedChange = { draft = draft.copy(stabilization = it) }
-                )
-            }
-
-            Spacer(Modifier.height(AfterlensDimens.Space16))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.video_audio),
-                        style = AfterlensType.Label,
-                        color = AfterlensColors.TextPrimary
-                    )
-                    Text(
-                        stringResource(R.string.video_audio_hint),
-                        style = AfterlensType.Caption,
-                        color = AfterlensColors.TextTertiary
-                    )
-                }
-                Switch(
-                    checked = draft.audio,
-                    onCheckedChange = { draft = draft.copy(audio = it) },
-                    modifier = Modifier.testTag(LiveScreenTags.VIDEO_AUDIO)
-                )
-            }
-            if (draft.audio) {
-                Text(
-                    stringResource(R.string.video_audio_legal),
-                    style = AfterlensType.Caption,
-                    color = AfterlensColors.StatusAmber,
-                    modifier = Modifier.testTag(LiveScreenTags.AUDIO_LEGAL)
-                )
-            }
-
-            OsdSection(osd = draft.osd, onChange = { draft = draft.copy(osd = it) })
-
-            Spacer(Modifier.height(AfterlensDimens.Space24))
-            Text(
-                draft.video.summary(),
-                style = AfterlensType.ReadoutSmall,
-                color = AfterlensColors.TextSecondary
-            )
-            Spacer(Modifier.height(AfterlensDimens.Space8))
-            Button(
-                onClick = { onApply(draft) },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AfterlensColors.AccentRed,
-                    contentColor = AfterlensColors.TextPrimary
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(LiveScreenTags.VIDEO_APPLY)
-            ) {
-                Text(stringResource(R.string.video_apply).uppercase(), style = AfterlensType.Label)
-            }
         }
     }
 }
 
+/** Steady picture, Sound (the microphone permission is asked on Done) and on-screen text. */
 @Composable
-private fun SectionLabel(text: String) {
-    Spacer(Modifier.height(AfterlensDimens.Space24))
-    Text(text, style = AfterlensType.Label, color = AfterlensColors.TextTertiary)
-    Spacer(Modifier.height(AfterlensDimens.Space8))
-}
-
-@Composable
-private fun Chip(text: String, selected: Boolean, onClick: () -> Unit, tag: String = "") {
-    OutlinedButton(
-        onClick = onClick,
-        border = BorderStroke(
-            AfterlensDimens.Hairline,
-            if (selected) AfterlensColors.TextPrimary else AfterlensColors.LineStrong
-        ),
-        modifier = Modifier.testTag(tag)
-    ) {
-        Text(
-            text,
-            style = AfterlensType.Label,
-            color = if (selected) AfterlensColors.TextPrimary else AfterlensColors.TextSecondary
+private fun PictureGroup(
+    draft: VideoSettings,
+    cameraName: String,
+    onDraft: (VideoSettings) -> Unit
+) {
+    val steady = stringResource(R.string.sheet_video_steady)
+    val steadyHint = stringResource(R.string.sheet_video_steady_hint)
+    val sound = stringResource(R.string.sheet_video_sound)
+    val soundHint = stringResource(R.string.sheet_video_sound_hint)
+    ListGroup(containerColor = AfterlensColors.Layer2) {
+        item {
+            SwitchRow(
+                title = steady,
+                checked = draft.stabilization,
+                onCheckedChange = { onDraft(draft.copy(stabilization = it)) },
+                subtitle = steadyHint
+            )
+        }
+        item {
+            // The consent caption is always visible, not only after turning sound on.
+            SwitchRow(
+                title = sound,
+                checked = draft.audio,
+                onCheckedChange = { onDraft(draft.copy(audio = it)) },
+                subtitle = soundHint,
+                modifier = Modifier.testTag(LiveScreenTags.VIDEO_AUDIO)
+            )
+        }
+        osdItems(
+            osd = draft.osd,
+            cameraName = cameraName,
+            onChange = { osd -> onDraft(draft.copy(osd = osd)) }
         )
     }
 }
+
+private val VideoPresetChoice.labelRes: Int
+    get() = when (this) {
+        VideoPresetChoice.SAVER -> R.string.sheet_video_preset_saver
+        VideoPresetChoice.BALANCED -> R.string.sheet_video_preset_balanced
+        VideoPresetChoice.SHARP -> R.string.sheet_video_preset_sharp
+        VideoPresetChoice.CUSTOM -> R.string.sheet_video_preset_custom
+    }
