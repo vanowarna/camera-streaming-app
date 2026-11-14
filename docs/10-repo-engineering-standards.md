@@ -14,7 +14,7 @@
 | D-41 | **Branching: `main` (released) ← `develop` (integration) ← `feature/*`, `fix/*`, `docs/*`, `chore/*`, `ci/*`.** Every task gets its own branch from `develop` and a PR back into `develop`. **`main` receives a PR only when development is genuinely finished and tested** (the v1.0.0 release, after the P10 exit test). Until then all work, phase tags and pre-releases (`v0.x`) live on `develop`. After v1.0, each stable release goes `release/x.y.z` → `main` with a tag, then is merged back into `develop`. |
 | D-42 | **Conventional Commits**, enforced in CI on PR titles (squash merge uses the PR title). |
 | D-43 | Squash-merge into `develop`; merge commit (no squash) for `release/*` → `main`. |
-| D-44 | SemVer `MAJOR.MINOR.PATCH`; Android `versionCode = MAJOR*10000 + MINOR*100 + PATCH`. |
+| D-44 | SemVer `MAJOR.MINOR.PATCH` (release candidates `-rc.N`). Android `versionCode = (MAJOR*10000 + MINOR*100 + PATCH) * 100 + S`, where `S` = N for `-rc.N` (1–98) and 99 for the final release (amended in P10 so release candidates install below their final release; 1.0.0 = **1000099**). Values are literals in `android/app/build.gradle.kts`, bumped by a release commit (§11). |
 | D-45 | DCO sign-off (`git commit -s`) is required; checked by a CI job. |
 
 ## 1. Repository layout
@@ -148,3 +148,29 @@ These files are checked in at the repository root (`AGENTS.md` is the source of 
 - Update docs when behaviour changes; mark unknowns `[VERIFY]`.
 - Never commit secrets, keystores or `local.properties`.
 - Write PR descriptions with the template, including "How to test" steps a beginner can follow on a phone.
+
+## 11. Release versions
+
+### Version numbers (D-44)
+
+| versionName | versionCode | Notes |
+|---|---|---|
+| `0.0.0-dev` | 1 | Value on `develop` between releases (debug builds add `-debug`) |
+| `1.0.0-rc.1` | 1000001 | Release candidate: GitHub pre-release |
+| `1.0.0-rc.2` | 1000002 | Each candidate installs over the previous one |
+| `1.0.0` | 1000099 | Final release: installs over every candidate |
+| `1.0.1-rc.1` | 1000101 | The next version is above all of 1.0.0 |
+| `1.2.3` | 1020399 | |
+
+Formula: `(MAJOR*10000 + MINOR*100 + PATCH) * 100 + S`, with `S` = N for `-rc.N` (N = 1–98) and 99 for a final release. MINOR and PATCH go up to 99, MAJOR up to 2099 (Google Play's limit is 2,100,000,000). The debug app has its own application ID (`…afterlens.debug`), so its versionCode never competes with a release.
+
+### The release commit (before every tag)
+
+F-Droid's update checker reads `versionCode` and `versionName` **as literal values** from `android/app/build.gradle.kts` at the tag, so the version lives in that file, not only in CI. Before tagging:
+
+1. On the release branch (`release/x.y.z`; release candidates may be tagged on `develop`), edit `android/app/build.gradle.kts` → `defaultConfig`: set `versionName = "1.0.0-rc.1"` and `versionCode = 1000001` (from the table/formula above). Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and the CHANGELOG section `## [1.0.0-rc.1]`.
+2. Commit: `git commit -s -m "chore(release): 1.0.0-rc.1"`. CI checks the pair: a versionCode that does not match the versionName fails every build (`AfterlensVersion.checkLiteral` in `android/buildSrc`, unit-tested).
+3. Tag that commit: `git tag -s v1.0.0-rc.1` (or `-a`) and push the tag. `release-android.yml` fails early with a clear message when the tag and `versionName` differ; it never overrides them.
+4. After the final release is merged to `main` and back into `develop`, set `develop` back to `0.0.0-dev` / 1 (or leave the last release's values; both are valid).
+
+The workflow, secrets and approval steps are in doc 12 §2 and `docs/release/signing-key.md`.

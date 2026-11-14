@@ -23,7 +23,7 @@ jobs:
   build:
     name: format-lint-test-build
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
@@ -42,13 +42,30 @@ jobs:
         run: ./gradlew spotlessCheck --console=plain --stacktrace
       - name: Unit tests
         timeout-minutes: 15
-        run: ./gradlew test --console=plain --stacktrace
+        # buildSrc (release version + signing helpers) is a separate build with its own tests.
+        run: |
+          ./gradlew test --console=plain --stacktrace
+          ./gradlew -p buildSrc test --console=plain --stacktrace
       - name: Android Lint
         timeout-minutes: 15
         run: ./gradlew :app:lintDebug --console=plain --stacktrace
       - name: Build debug APK and test APK
         timeout-minutes: 15
         run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --console=plain --stacktrace
+      - name: Build release APK (R8, unsigned) and SBOM
+        timeout-minutes: 15
+        # The same build the release workflow signs, without the key: catches R8 (missing classes,
+        # keep rules) and SBOM problems before a tag is pushed (doc 12 §7).
+        run: |
+          if ! ./gradlew :app:assembleRelease :app:cyclonedxDirectBom --console=plain --stacktrace; then
+            rules=app/build/outputs/mapping/release/missing_rules.txt
+            if [ -f "$rules" ]; then
+              echo "::error::R8 found missing classes. Rules AGP suggests (add only after checking why):"
+              cat "$rules"
+            fi
+            exit 1
+          fi
+          ls -l app/build/outputs/apk/release/ app/build/reports/sbom/
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -57,6 +74,7 @@ jobs:
           path: |
             android/**/build/reports/
             android/**/build/test-results/
+            android/app/build/outputs/mapping/release/
           retention-days: 7
           if-no-files-found: ignore
       - name: Upload debug APK

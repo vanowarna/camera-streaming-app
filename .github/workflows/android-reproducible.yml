@@ -1,0 +1,78 @@
+name: android-reproducible
+
+# Reproducible-build check (doc 12 §7): builds the unsigned release APK twice, from two clean
+# checkouts in different folders, without any Gradle build cache, and requires the two APKs to be
+# byte-for-byte identical. F-Droid relies on this to verify our signed APK against its own build.
+on:
+  pull_request:
+    # Build configuration only; code changes are covered by the runs on develop.
+    paths:
+      - "android/**/*.gradle.kts"
+      - "android/gradle/**"
+      - "android/gradle.properties"
+      - "android/buildSrc/**"
+      - "android/app/proguard-rules.pro"
+      - "tools/release/**"
+      - ".github/workflows/android-reproducible.yml"
+  push:
+    branches: [develop]
+    paths: ["android/**", "tools/release/**", ".github/workflows/android-reproducible.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-reproducible-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reproducible:
+    name: release-apk-twice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: first
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: second-build-folder
+          persist-credentials: false
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          # Only downloaded dependencies are reused; both builds pass --no-build-cache.
+          cache-read-only: ${{ github.ref != 'refs/heads/develop' }}
+      - name: First build
+        timeout-minutes: 15
+        working-directory: first/android
+        run: |
+          ./gradlew :app:assembleRelease \
+            --no-build-cache --rerun-tasks --console=plain --stacktrace
+          ./gradlew --stop
+      - name: Second build (other folder)
+        timeout-minutes: 15
+        working-directory: second-build-folder/android
+        run: |
+          ./gradlew :app:assembleRelease \
+            --no-build-cache --rerun-tasks --console=plain --stacktrace
+          ./gradlew --stop
+      - name: Compare the two APKs
+        run: |
+          mkdir -p apks
+          cp first/android/app/build/outputs/apk/release/app-release-unsigned.apk apks/first.apk
+          cp second-build-folder/android/app/build/outputs/apk/release/app-release-unsigned.apk apks/second.apk
+          python3 -I first/tools/release/compare-apks.py apks/first.apk apks/second.apk
+      - name: Upload both APKs for diffoscope
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reproducibility-apks
+          path: apks/
+          retention-days: 7
+          if-no-files-found: ignore
