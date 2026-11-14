@@ -70,7 +70,16 @@ done
 # Maven Central sometimes answers 429 (rate limit) to sandboxes: retry a few times.
 for attempt in 1 2 3 4; do
   if "$GRADLE" -c "$WORK/settings.gradle.kts" --project-cache-dir "$WORK/.gradle" --console=plain "${tasks[@]}" > "$WORK/out.txt" 2>&1; then
-    grep -E "BUILD SUCCESSFUL" "$WORK/out.txt"; exit 0
+    grep -E "BUILD SUCCESSFUL" "$WORK/out.txt"
+    # buildSrc (release version/signing helpers) is its own small build with its own tests.
+    if [ -f "$ANDROID/buildSrc/build.gradle.kts" ]; then
+      if ! "$GRADLE" -p "$ANDROID/buildSrc" --project-cache-dir "$WORK/.gradle-buildsrc" --console=plain test \
+        > "$WORK/out-buildsrc.txt" 2>&1; then
+        grep -vE "JAVA_TOOL_OPTIONS" "$WORK/out-buildsrc.txt" | tail -40; exit 1
+      fi
+      echo "buildSrc tests: BUILD SUCCESSFUL"
+    fi
+    exit 0
   fi
   grep -q "Could not resolve" "$WORK/out.txt" || break
   echo "dependency download failed (attempt $attempt), retrying..."; sleep 10
