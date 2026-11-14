@@ -24,9 +24,10 @@
 | `pr-hygiene.yml` | PR | Conventional PR title, DCO check, actionlint | P0 |
 | `codeql.yml` | PR, push develop/main, weekly | CodeQL (actions; java-kotlin from P1; swift from P11) | P0 |
 | `dependency-review.yml` | PR | `actions/dependency-review-action`, fail on high severity / disallowed licences | P0 |
-| `android-ci.yml` | PR, push develop | spotless + detekt + lint → unit tests → assembleDebug artifact | P1 |
+| `android-ci.yml` | PR, push develop | spotless + lint → unit tests (incl. `buildSrc`) → assembleDebug artifact → unsigned R8 `assembleRelease` + SBOM (P10) | P1 |
 | `android-conformance.yml` | PR (android paths), nightly | Integration tests + emulator tests + ffprobe suite | P2 |
 | `fuzz.yml` | nightly | Parser fuzzing | P5 |
+| `android-reproducible.yml` | push develop, PRs touching build config, manual | Unsigned release APK built twice from clean checkouts in two folders; must be byte-identical (§7) | P10 |
 | `release-android.yml` | tag `v*` | Signed APK/AAB, SBOM, attestation, GitHub Release, (later) Play upload | P10 |
 | `ios-ci.yml` | PR/push (ios paths) | SwiftLint, build, unit tests on simulator, server ffprobe test | P11 |
 | `release-ios.yml` | tag `ios-v*` | fastlane → TestFlight | P14 (funded) |
@@ -211,53 +212,20 @@ jobs:
 
 ### `release-android.yml`
 
-```yaml
-name: release-android
-on:
-  push:
-    tags: ["v*"]
-permissions:
-  contents: write
-  id-token: write
-  attestations: write
-jobs:
-  release:
-    runs-on: ubuntu-24.04
-    environment: release            # requires manual approval
-    defaults: { run: { working-directory: android } }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "17" }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { cache-read-only: true }
-      - name: Decode keystore
-        run: echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-        env: { KEYSTORE_B64: "${{ secrets.ANDROID_KEYSTORE_B64 }}" }
-      - name: Build signed release
-        env:
-          AFTERLENS_KEYSTORE: ${{ runner.temp }}/release.jks
-          AFTERLENS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          AFTERLENS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          AFTERLENS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease :app:bundleRelease :app:cyclonedxBom
-      - name: Collect artifacts
-        run: |
-          mkdir -p ../dist
-          cp app/build/outputs/apk/release/*.apk ../dist/afterlens-${GITHUB_REF_NAME}.apk
-          cp app/build/outputs/bundle/release/*.aab ../dist/afterlens-${GITHUB_REF_NAME}.aab
-          cp app/build/reports/bom.json ../dist/afterlens-${GITHUB_REF_NAME}.sbom.cdx.json
-          cd ../dist && sha256sum * > SHA256SUMS
-      - uses: actions/attest-build-provenance@v2
-        with: { subject-path: "dist/*.apk" }
-      - uses: softprops/action-gh-release@v2
-        with:
-          files: dist/*
-          generate_release_notes: true
-          prerelease: ${{ contains(github.ref_name, '-') }}
-      - if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks"
-```
+The real file is `.github/workflows/release-android.yml` (P10). What it does, in order:
+
+1. Runs in the **`release` environment**, so it waits for the owner's approval (D-53).
+2. Checks the tag is `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-rc.N` and that all four secrets exist (`ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`); fails with a clear message otherwise.
+3. Checks the tag equals the literal `versionName` in `android/app/build.gradle.kts` (doc 10 §11). The workflow never overrides the version; Gradle also fails if `-PafterlensExpectedVersion` differs or the versionCode doesn't match the versionName.
+4. Decodes the keystore into `$RUNNER_TEMP` and checks it opens with the password.
+5. Builds `:app:assembleRelease :app:bundleRelease :app:cyclonedxDirectBom` with **no Gradle cache** (`cache-disabled`, `--no-build-cache`). Signing comes from `AFTERLENS_KEYSTORE`, `AFTERLENS_KEYSTORE_PASSWORD`, `AFTERLENS_KEY_ALIAS`, `AFTERLENS_KEY_PASSWORD` (`android/buildSrc/.../ReleaseSigning.kt`: all four or none; none = unsigned build; never the debug key).
+6. Verifies the APK with `apksigner verify --print-certs` (fails on a debug certificate), the versionName with `aapt2 dump badging`, and the AAB with `jarsigner -verify`. The certificate SHA-256 goes into the job summary.
+7. Collects `afterlens-<version>.apk`, `.aab`, `.sbom.cdx.json`, `-mapping.txt` and `SHA256SUMS`.
+8. `actions/attest-build-provenance` on the APK and AAB (Sigstore, stored by GitHub).
+9. `gh release create` with the `## [<version>]` section of `CHANGELOG.md` followed by GitHub's generated notes; **pre-release when the tag contains `-`**.
+10. Deletes the decoded key (always).
+
+Every action is pinned to a commit SHA. The job has `contents: write`, `id-token: write`, `attestations: write`; the workflow default is `contents: read`.
 
 ### `ios-ci.yml` (Phase 11)
 
@@ -312,23 +280,17 @@ Renovate (preferred; groups AndroidX/Compose/Kotlin updates and pins action SHAs
 
 | Secret | Where | Backup |
 |---|---|---|
-| `ANDROID_KEYSTORE_B64` + passwords + alias | Environment `release` secrets | Encrypted copy (e.g. a 7-Zip AES-256 or age-encrypted file) on **two** offline media (a USB stick + a password manager attachment), passphrase stored separately |
+| `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Environment `release` secrets (step-by-step: `docs/release/signing-key.md`) | Encrypted copy (e.g. a 7-Zip AES-256 or age-encrypted file) on **two** offline media (a USB stick + a password manager attachment), passphrase stored separately |
 | Play service account JSON (later) | Environment `release` | Password manager |
 | App Store Connect API key (later) | Environment `release-ios` | Password manager |
 
 Losing the Android signing key means users can't update the F-Droid/GitHub build. For Play, use **Play App Signing** (Google holds the app key; we hold the upload key, which is resettable).
 
-Key generation (one time, on your computer, by following doc 18):
-
-```bash
-keytool -genkeypair -v -keystore afterlens-release.jks -alias afterlens \
-  -keyalg EC -groupname secp256r1 -validity 10000   # or RSA 4096
-base64 -w0 afterlens-release.jks > keystore.b64       # paste into the GitHub secret
-```
+Key generation (one time, on your computer): follow `docs/release/signing-key.md` (RSA 4096, 10000 days, then `base64 -w0` into the `ANDROID_KEYSTORE_B64` secret).
 
 ## 5. Versioning and changelog
 
-Tags `vMAJOR.MINOR.PATCH[-rc.N]`. `versionName` is read from the tag (`git describe`); `versionCode` is computed (D-44). The CHANGELOG is generated from Conventional Commits (release-please or git-cliff, [ADR in Phase 10]).
+Tags `vMAJOR.MINOR.PATCH[-rc.N]`. `versionName` and `versionCode` are **literals** in `android/app/build.gradle.kts`, set by a release commit before tagging, because F-Droid's update checker reads them from the file (doc 10 §11). The build checks that the code matches the name (D-44: `1.0.0-rc.1` = 1000001, `1.0.0` = 1000099) and the release workflow checks that the tag matches the name. The CHANGELOG is generated from Conventional Commits (release-please or git-cliff, [ADR in Phase 10]).
 
 ## 6. Cost and time control
 
@@ -337,3 +299,26 @@ Tags `vMAJOR.MINOR.PATCH[-rc.N]`. `versionName` is read from the tag (`git descr
 - The Gradle cache is written only from `develop`.
 - Emulator tests run on PRs touching Android code + nightly, not on docs PRs.
 - macOS jobs only on iOS changes; `timeout-minutes` on every job.
+
+## 7. Release build: R8, SBOM and reproducibility (P10)
+
+**R8.** Release builds use `isMinifyEnabled` and `isShrinkResources`. `android/app/proguard-rules.pro` explains every rule:
+
+- `-dontobfuscate` + `-keepattributes SourceFile,LineNumberTable`: the app is open source, so renaming hides nothing; real names keep crash and diagnostics reports readable, and `RtspStreamEngine.isFromMicrophone()` and the diagnostics report depend on class names. Shrinking and optimisation stay on.
+- `-keep class !com.pedro.whip.**,com.pedro.** { *; }`: RootEncoder 2.8.1 ships no consumer rules. Its sources use no reflection, JNI or ServiceLoader, so this is conservative, not required; revisit after v1.0 device testing. WHIP is excluded (unused; it would pull in Bouncy Castle).
+- `-dontwarn` only for classes that don't exist on Android and are referenced by code we never run: `java.lang.management.ManagementFactory`/`RuntimeMXBean` (Ktor's `IntellijIdeaDebugDetector`) and `javax.naming.**` (Bouncy Castle's LDAP certificate store). If R8 reports other missing classes, `android-ci` prints AGP's `missing_rules.txt`; add a rule only after finding why the class is missing.
+- The release workflow publishes `mapping.txt` so line numbers in stack traces can be mapped back.
+
+**SBOM.** CycloneDX Gradle plugin `org.cyclonedx.bom` 3.5.1 (supports Gradle 8.4+, built with Gradle 9.8), applied to `:app`: `./gradlew :app:cyclonedxDirectBom` writes `app/build/reports/sbom/afterlens.cdx.json` (CycloneDX 1.6, `releaseRuntimeClasspath` only, i.e. what ships in the APK). Covered by D-54; CI builds it on every Android PR.
+
+**Reproducibility.** `android-reproducible.yml` builds the unsigned release APK twice, from two checkouts in different folders, with `--no-build-cache --rerun-tasks` and a stopped daemon in between, and runs `tools/release/compare-apks.py`, which fails unless the files are byte-identical and otherwise lists each differing entry (content or zip metadata). Both APKs are uploaded when it fails, for `diffoscope`. Measures taken:
+
+| Source of difference | Measure |
+|---|---|
+| `META-INF/version-control-info.textproto` (AGP adds the git commit to release builds) | `vcsInfo.include = false`: a build from a source tarball or a patched checkout (as F-Droid does) would otherwise differ [VERIFY against F-Droid's reproducible-builds docs] |
+| Dependency-info block (Google-encrypted list of dependencies in the APK signing block / AAB) | `dependenciesInfo { includeInApk = false; includeInBundle = false }`; F-Droid flags it. Turn `includeInBundle` back on only for a future Play upload if wanted |
+| Timestamps in `BuildConfig` | None are added (keep it that way) |
+| Build cache / incremental state | Release workflow: no Gradle cache. Check: `--no-build-cache --rerun-tasks` |
+| Absolute paths | The two builds run in different folders, so any embedded path shows up as a difference |
+
+F-Droid compares its own unsigned build with our signed APK by copying our signature onto theirs [VERIFY current F-Droid process], so the signed APK from `release-android.yml` must come from the same commit and JDK 17 (Temurin) as its build.

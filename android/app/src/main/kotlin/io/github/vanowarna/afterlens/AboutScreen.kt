@@ -26,13 +26,16 @@ import io.github.vanowarna.afterlens.core.designsystem.ListGroup
 import io.github.vanowarna.afterlens.core.designsystem.ListRow
 
 /**
- * About and licences (P9, Settings → Help): version, the app's licence, the source link and a
- * summary of the third-party notices in the NOTICE file. The full texts live in the repository.
+ * About and licences (P9, Settings → Help): version, developer, the app's licence, the source,
+ * privacy policy and issue links (P10) and a summary of the third-party notices in the NOTICE
+ * file. The full texts live in the repository.
  */
 @Composable
 fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val repoUrl = stringResource(R.string.about_repo_url)
+    val privacyUrl = stringResource(R.string.about_privacy_url)
+    val issuesUrl = stringResource(R.string.about_issues_url)
     val apache = stringResource(R.string.about_apache)
     Column(
         modifier = modifier
@@ -64,6 +67,12 @@ fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Mo
                     valueMono = true
                 )
             }
+            item {
+                ListRow(
+                    title = stringResource(R.string.about_developer),
+                    value = stringResource(R.string.about_developer_name)
+                )
+            }
             item { ListRow(title = stringResource(R.string.about_licence), value = apache) }
             item {
                 ListRow(
@@ -73,6 +82,24 @@ fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Mo
                     showChevron = true,
                     onClick = { openUrl(context, repoUrl) },
                     modifier = Modifier.testTag("about_source")
+                )
+            }
+            item {
+                ListRow(
+                    title = stringResource(R.string.about_privacy),
+                    subtitle = stringResource(R.string.about_privacy_summary),
+                    showChevron = true,
+                    onClick = { openUrl(context, privacyUrl) },
+                    modifier = Modifier.testTag("about_privacy")
+                )
+            }
+            item {
+                ListRow(
+                    title = stringResource(R.string.about_report_problem),
+                    subtitle = stringResource(R.string.about_report_problem_summary),
+                    showChevron = true,
+                    onClick = { openUrl(context, issuesUrl) },
+                    modifier = Modifier.testTag("about_issues")
                 )
             }
         }
@@ -92,6 +119,11 @@ fun AboutScreen(versionName: String, onBack: () -> Unit, modifier: Modifier = Mo
 
         Text(
             stringResource(R.string.about_full_texts),
+            style = AfterlensType.Caption,
+            color = AfterlensColors.TextTertiary
+        )
+        Text(
+            stringResource(R.string.about_copyright),
             style = AfterlensType.Caption,
             color = AfterlensColors.TextTertiary
         )

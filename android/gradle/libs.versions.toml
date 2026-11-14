@@ -4,6 +4,8 @@
 agp = "9.3.2"
 kotlin = "2.4.10"
 spotless = "8.3.0"
+# CycloneDX SBOM for releases (doc 12, D-54). Gradle Plugin Portal, 2026-10-09.
+cyclonedx = "3.5.1"
 ktlint = "1.8.0"
 
 androidxActivity = "1.9.3"
@@ -48,4 +50,5 @@ android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

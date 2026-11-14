@@ -189,3 +189,15 @@ Entry template:
   - **Screens:** Welcome and Permissions (first run only), Live standby/streaming/landscape/dimmed with problem cards, Connect, Video, Pro (dials), Viewers, Settings, About, Diagnostics, background help.
 - **Verified:** Locally: Spotless clean; JVM tests pass (new: settings model, idle dimmer, health rules, blocked addresses, data use, send rate, network edit, sheet logic). CI: wave 1 green on the first run; the Settings slice needed the Compose preview dependency in `:app`.
 - **Open / next:** owner tests P9 on the Redmi; then P10 (release v1.0).
+- **Merge note:** CI green on the full phase (4 UI tests, all emulator checks); squash-merged as vanowarna/camera-streaming-app#12. Owner tested on the Redmi: "Its perfect" (2026-11-14). Owner's computer: Windows 11 + WSL2 Ubuntu.
+
+## 2026-11-14 — P10 — Release v1.0 started
+
+- **Branch:** `phase/p10-release` → `develop`
+- **Plan:** two parallel agents: (1) release engineering: version from tag, release signing from secrets, R8 in CI, SBOM, `release-android.yml` with attestation, reproducible-build check, owner signing-key guide; (2) F-Droid/fastlane metadata, privacy policy, security review v1, v1.0 exit checklist, CHANGELOG/README.
+- **Owner next:** create the release key in WSL2 and the four GitHub secrets, then the RC test.
+- **Done:**
+  - **Release engineering:** literal `versionCode`/`versionName` in `app/build.gradle.kts`, checked by buildSrc (`AfterlensVersion`, 15 tests); scheme `(MAJOR*10000+MINOR*100+PATCH)*100+S` (rc.N → N, final → 99), so 1.0.0 = 1000099 (doc 10 §11, amends D-44; F-Droid reads literals). Release signing from four env vars (all or none; never the debug key). R8 kept on with `-dontobfuscate`, conservative RootEncoder keep rules, `shrinkResources`. CycloneDX SBOM 3.5.1. `release-android.yml` (tag `v*`, `release` environment, secret and tag checks, apksigner, attestation, GitHub Release with CHANGELOG notes). `android-reproducible.yml` builds the unsigned release twice and compares. Owner guide `docs/release/signing-key.md`.
+  - **Store and docs:** fastlane metadata (icon, feature graphic, 1000099 changelog), F-Droid template and guide, privacy policy, About credits ("Developer: vanowarna", © 2026 vanowarna, Report a problem, Privacy policy), v1.0 checklist, CHANGELOG 1.0.0 section, README install section, `dataExtractionRules` (no cloud backup or device transfer).
+  - **Security review v1:** fixed S-1 (refuse global IPv6 viewers) and M2 (start extra needs a per-process token); the rest is listed for v1.1.
+- **Decision (D-86):** the owner has one phone. The v1.0 device test is the full checklist and 24 h soak on the Redmi plus the CI emulator as the second device (replaces "≥ 3 phones" in doc 13 §7 / doc 20 for v1.0).

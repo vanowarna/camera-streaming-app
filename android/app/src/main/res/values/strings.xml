@@ -128,12 +128,21 @@
     <string name="about_version">Version</string>
     <string name="about_licence">Licence</string>
     <string name="about_source">Source code</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_privacy_summary">No data collected. Video stays on your network.</string>
+    <string name="about_developer">Developer</string>
+    <string name="about_report_problem">Report a problem</string>
+    <string name="about_report_problem_summary">On GitHub Issues. Never post your password.</string>
     <string name="about_group_third_party">Third-party software</string>
     <string name="about_rtsp_server_note">Apache License 2.0 · modified copy of its server code</string>
     <string name="about_full_texts">The full licence texts are in the LICENSE and NOTICE files of the source code.</string>
     <string name="about_apache" translatable="false">Apache License 2.0</string>
     <string name="about_ofl" translatable="false">SIL Open Font License 1.1</string>
     <string name="about_repo_url" translatable="false">https://github.com/vanowarna/camera-streaming-app</string>
+    <string name="about_developer_name" translatable="false">vanowarna</string>
+    <string name="about_copyright" translatable="false">© 2026 vanowarna · Apache License 2.0</string>
+    <string name="about_issues_url" translatable="false">https://github.com/vanowarna/camera-streaming-app/issues</string>
+    <string name="about_privacy_url" translatable="false">https://github.com/vanowarna/camera-streaming-app/blob/main/docs/privacy-policy.md</string>
     <string name="about_rootencoder" translatable="false">RootEncoder</string>
     <string name="about_rtsp_server" translatable="false">RTSP-Server</string>
     <string name="about_zxing" translatable="false">ZXing</string>

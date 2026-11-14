@@ -1,5 +1,6 @@
 package io.github.vanowarna.afterlens
 
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,4 +22,14 @@ class StartRequests {
 
     /** True once per request. */
     fun consume(): Boolean = _pending.getAndUpdate { false }
+
+    /**
+     * A random value known only inside this app's process. The tile puts it in its start intent;
+     * MainActivity is exported (it is the launcher activity), so a start intent from another app
+     * without this token is ignored and cannot make the camera go live.
+     */
+    val token: String = UUID.randomUUID().toString()
+
+    /** True if [candidate] is this process's [token]. */
+    fun isValidToken(candidate: String?): Boolean = candidate == token
 }

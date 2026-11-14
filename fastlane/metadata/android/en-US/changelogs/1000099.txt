@@ -1,0 +1,10 @@
+First stable release.
+
+- RTSP camera stream (H.264, or H.265 where supported) with a password on by default
+- QR code and copy-link to connect
+- Browser view (MJPEG) and snapshot link for Home Assistant
+- Keeps streaming with the screen off
+- Pro camera controls, optional sound, date-time and name in the video
+- Found on the network (mDNS); see and disconnect viewers
+- New "Monitor" design, Quick Settings tile
+- No account, no cloud, no ads, no tracking

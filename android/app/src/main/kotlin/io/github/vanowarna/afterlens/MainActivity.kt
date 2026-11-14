@@ -73,8 +73,15 @@ class MainActivity : ComponentActivity() {
      * the camera permission and that nothing is streaming yet).
      */
     private fun handleStartIntent(intent: Intent?, appOpened: Boolean) {
-        val fromTile = intent?.getBooleanExtra(EXTRA_START_STREAM, false) == true
-        if (fromTile) intent.removeExtra(EXTRA_START_STREAM)
+        // The extra carries StartRequests.token, so only the app's own tile can start a stream.
+        val token = intent?.getStringExtra(EXTRA_START_STREAM)
+        if (token != null) intent.removeExtra(EXTRA_START_STREAM)
+        val fromTile = container.startRequests.isValidToken(token)
+        if (token != null &&
+            !fromTile
+        ) {
+            Logger.w(TAG, "Ignored a start request from outside the app")
+        }
         if (fromTile || (appOpened && container.appSettings.goLiveOnOpen.value)) {
             Logger.i(TAG, if (fromTile) "Start requested by the tile" else "Going live on open")
             container.startRequests.request()

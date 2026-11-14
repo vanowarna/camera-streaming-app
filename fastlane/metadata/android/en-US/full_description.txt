@@ -1,0 +1,34 @@
+Afterlens gives the camera in a spare or old phone a second life as a network camera. It streams the camera as a standard RTSP stream on your own Wi-Fi, so you can watch it in VLC, OBS, ffmpeg, Home Assistant, Frigate, Blue Iris and other NVR or CCTV software.
+
+<b>What it does</b>
+<ul>
+<li>RTSP stream with H.264, or H.265 on phones that support it: rtsp://phone-ip:8554/live</li>
+<li>Password on by default (Digest login), with a generated password and a lockout after too many wrong tries</li>
+<li>Connect with a QR code or copy the link</li>
+<li>Browser view (MJPEG) and a snapshot link (JPEG), for example for Home Assistant</li>
+<li>Keeps streaming with the screen off or the app closed, with a visible notification and a Stop button</li>
+<li>Pro controls: zoom, exposure, ISO and shutter, focus, white balance, torch, size, frame rate and bitrate</li>
+<li>Optional sound from the microphone (off by default)</li>
+<li>Date, time and camera name written into the video</li>
+<li>Found automatically by apps that look for cameras on the network (mDNS)</li>
+<li>See who is watching, and disconnect a viewer</li>
+<li>Heat protection and automatic restart if the stream fails</li>
+<li>Quick Settings tile and a dim screen while live</li>
+</ul>
+
+<b>Privacy</b>
+<ul>
+<li>No account, no cloud, no ads, no tracking, no analytics</li>
+<li>The app never contacts the internet. Video goes only to the devices you connect on your network</li>
+<li>The app always shows when it is live: a notification, a LIVE sign and Android's camera indicator</li>
+</ul>
+
+<b>Good to know</b>
+<ul>
+<li>Viewers must be on the same Wi-Fi (or hotspot) as the phone. The app never streams over mobile data. To watch from away, reach your home network with your own VPN (for example on your router). A VPN app on the camera phone itself is not supported yet</li>
+<li>Keep the phone plugged in for long use. Streaming all day uses a lot of power and makes the phone warm</li>
+<li>Some phone makers stop apps in the background. The app shows how to allow it to keep running</li>
+<li>Please tell people when they are on camera, and follow your local laws on video and sound recording</li>
+</ul>
+
+Made by vanowarna. Free and open source (Apache-2.0).
