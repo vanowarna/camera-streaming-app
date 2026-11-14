@@ -35,12 +35,44 @@ object Endpoints {
      * Whether the server should serve a viewer that reached the phone on [interfaceName]
      * (the interface owning the connection's local address). Loopback is allowed: only the phone
      * itself or `adb forward` can use it. An unknown interface is allowed so that phones that
-     * hide interface names still work; the Wi-Fi-only listing keeps it rare.
+     * hide interface names still work; the Wi-Fi-only listing keeps it rare. A connection to a
+     * global IPv6 address of the phone ([isGlobalIpv6]) is refused: such an address can be
+     * reachable from the internet, and global IPv6 stays off until it is a setting (doc 07 §5).
      */
-    fun acceptsConnection(interfaceName: String?, isLoopback: Boolean): Boolean = when {
+    fun acceptsConnection(
+        interfaceName: String?,
+        isLoopback: Boolean,
+        isGlobalIpv6: Boolean = false
+    ): Boolean = when {
         isLoopback -> true
+        isGlobalIpv6 -> false
         interfaceName == null -> true
         else -> !isCellular(interfaceName) && !isVpn(interfaceName)
+    }
+
+    /**
+     * True for a 16-byte IPv6 address that is not loopback, link-local (fe80::/10), unique local
+     * (fc00::/7), unspecified or IPv4-mapped: one that may be routable on the internet.
+     */
+    fun isGlobalIpv6(address: ByteArray): Boolean {
+        if (address.size != 16) return false
+        val first = address[0].toInt() and 0xFF
+        val second = address[1].toInt() and 0xFF
+        val allZeroPrefix = address.copyOfRange(0, 10).all { it.toInt() == 0 }
+        val ipv4Mapped = allZeroPrefix &&
+            (address[10].toInt() and 0xFF) == 0xFF && (address[11].toInt() and 0xFF) == 0xFF
+        val loopbackOrUnspecified = address.copyOfRange(0, 15).all { it.toInt() == 0 }
+        return when {
+            loopbackOrUnspecified || ipv4Mapped -> false
+
+            first == 0xFE && (second and 0xC0) == 0x80 -> false
+
+            // link-local
+            (first and 0xFE) == 0xFC -> false
+
+            // unique local
+            else -> true
+        }
     }
 
     fun rtspUrl(address: String, port: Int, path: String): String {

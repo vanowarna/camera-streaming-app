@@ -59,6 +59,8 @@ class EndpointsTest {
         assertFalse(Endpoints.acceptsConnection("rmnet_data0", isLoopback = false))
         assertFalse(Endpoints.acceptsConnection("ccmni1", isLoopback = false))
         assertFalse(Endpoints.acceptsConnection("tun0", isLoopback = false))
+        assertFalse(Endpoints.acceptsConnection("wlan0", isLoopback = false, isGlobalIpv6 = true))
+        assertFalse(Endpoints.acceptsConnection(null, isLoopback = false, isGlobalIpv6 = true))
     }
 
     @Test
@@ -72,5 +74,17 @@ class EndpointsTest {
             Endpoints.httpUrlFor("rtsp://[fd00::1]:8554/live", 8080, "mjpeg")
         )
         assertEquals(null, Endpoints.httpUrlFor("http://x/y", 8080, "mjpeg"))
+    }
+
+    @Test
+    fun globalIpv6IsDetected() {
+        fun v6(text: String) = java.net.InetAddress.getByName(text).address
+        assertTrue(Endpoints.isGlobalIpv6(v6("2001:db8::1")))
+        assertTrue(Endpoints.isGlobalIpv6(v6("2a02:1810::42")))
+        assertFalse(Endpoints.isGlobalIpv6(v6("fe80::1")))
+        assertFalse(Endpoints.isGlobalIpv6(v6("fd12:3456::1")))
+        assertFalse(Endpoints.isGlobalIpv6(v6("::1")))
+        assertFalse(Endpoints.isGlobalIpv6(v6("::")))
+        assertFalse(Endpoints.isGlobalIpv6(v6("192.168.1.42")))
     }
 }

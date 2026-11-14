@@ -63,7 +63,7 @@ class StreamTileService : TileService() {
     private fun openAppToStart() {
         Logger.i(TAG, "Start from the Quick Settings tile: opening the app")
         val intent = Intent(this, MainActivity::class.java)
-            .putExtra(MainActivity.EXTRA_START_STREAM, true)
+            .putExtra(MainActivity.EXTRA_START_STREAM, container.startRequests.token)
             .addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP
