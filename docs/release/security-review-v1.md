@@ -25,7 +25,7 @@ Fixed in this review (§3): device-to-device transfer of app data on Android 12+
 
 Most important open items, in order:
 
-1. **⚠️ S-1 Global IPv6.** The RTSP and HTTP servers listen on every address, including a
+1. **✅ S-1 Global IPv6 (fixed before v1.0, commit 271b353).** The RTSP and HTTP servers listen on every address, including a
    global IPv6 address on Wi-Fi. Doc 07 §5 says global IPv6 is off by default. Most home routers
    block incoming IPv6, and a password is still needed, but this should be closed in v1.0.x.
 2. **❌ S-2 No fuzzing.** Doc 07 asks for an hour of fuzzing per parser. Unit tests cover the size
@@ -70,7 +70,7 @@ Most important open items, in order:
 |---|---|---|---|
 | N1 | No viewers over mobile data or a VPN | ✅ | Every accepted socket is checked by its local interface: `RtspServer.kt:130`, `HttpServer.kt:186` → `RtspStreamEngine.kt:503-507` → `core/stream/…/core/stream/Endpoints.kt:40-44` (cellular prefixes `rmnet`, `ccmni`, `pdp`, `wwan`, `v4-rmnet`, `clat`, `seth`; VPN `tun`, `ppp`, `ipsec`). Tests `EndpointsTest.refusesViewersArrivingOverMobileDataOrVpn`, `HttpServerTest.connectionsFromRefusedInterfacesAreClosed`. |
 | N2 | Mobile-data and VPN addresses are never shown | ✅ | `Endpoints.kt:30-32`, used at `RtspStreamEngine.kt:332`, `458`. Tests `shareableDropsLoopbackCellularAndDuplicates`, `vpnAddressesAreNotShared`. |
-| N3 | Bind only to private interfaces; global IPv6 off | ⚠️ | **S-1.** Both servers listen on all addresses (`core/server/…/core/server/rtsp/Sockets.kt:44` `ServerSocket(port)`; `HttpServer.kt:139-142` with `bindAddress = null`) and filter per connection. A connection to the phone's **global IPv6** address on Wi-Fi passes the filter, because the interface is `wlan0`. An interface whose name can't be read is also accepted (`Endpoints.kt:42`). Risk: low (most routers drop inbound IPv6; the password still applies). Fix for v1.0.x: in `acceptsConnection`, refuse IPv6 local addresses that are not link-local or ULA (`fc00::/7`), with a unit test. |
+| N3 | Bind only to private interfaces; global IPv6 off | ✅ | **S-1, fixed before v1.0:** `Endpoints.acceptsConnection` now refuses a connection to a global IPv6 address (`Endpoints.isGlobalIpv6`, unit-tested); link-local and ULA stay allowed. Before: Both servers listen on all addresses (`core/server/…/core/server/rtsp/Sockets.kt:44` `ServerSocket(port)`; `HttpServer.kt:139-142` with `bindAddress = null`) and filter per connection. A connection to the phone's **global IPv6** address on Wi-Fi passes the filter, because the interface is `wlan0`. An interface whose name can't be read is also accepted (`Endpoints.kt:42`). Risk: low (most routers drop inbound IPv6; the password still applies). Fix for v1.0.x: in `acceptsConnection`, refuse IPv6 local addresses that are not link-local or ULA (`fc00::/7`), with a unit test. |
 | N4 | No UPnP, no port mapping | ✅ | No UPnP code (searched for `upnp`, `igd`: none). |
 | N5 | No internet connections | ✅ | Searched all Kotlin and XML for `http://`, `https://`, `HttpURLConnection`, `OkHttp`, `Retrofit`, `ktor`, `URL(`, `openConnection`, client `Socket(`. Found only: licence headers, the About-screen links (opened in the browser only on tap, `app/src/main/res/values/strings.xml`), a design preview sample, and the local URL builder (`Endpoints.kt:46-66`). Dependencies: RootEncoder (RTSP/RTMP/SRT clients exist in the library but are not used; we only use our RTSP server fork), ZXing, AndroidX. No analytics or Google Play services. |
 | N6 | mDNS shows only the camera name, service type, port and path | ✅ | `core/server/…/core/server/MdnsAdvertiser.kt:86-97`, TXT `path` only (`RtspStreamEngine.kt:309`). The name falls back to the phone's device name, which may contain a person's name; the privacy policy says so. |
@@ -94,7 +94,7 @@ Most important open items, in order:
 | # | Check | Result | Evidence |
 |---|---|---|---|
 | M1 | `exported` set on every component | ✅ | `app/src/main/AndroidManifest.xml`: `MainActivity` exported (launcher, required); `StreamingService` `exported="false"`; `StreamTileService` exported but protected by `android.permission.BIND_QUICK_SETTINGS_TILE` (only System UI can bind). No receivers or providers. |
-| M2 | Launcher activity extras from other apps | ⚠️ | `MainActivity` honours `EXTRA_START_STREAM` from **any** caller in release builds (`app/…/afterlens/MainActivity.kt:75-81`). Another app on the phone could open Afterlens and make it go live. Limits: the camera permission must already be granted, Afterlens comes to the front visibly with the LIVE sign and notification, and viewers still need the password. Follow-up: accept the extra only from our own tile (for example a per-install random token in the PendingIntent, checked in the activity). |
+| M2 | Launcher activity extras from other apps | ✅ | **Fixed before v1.0:** the tile's start extra now carries a random per-process token (`StartRequests.token`); `MainActivity` ignores a start extra without it. Before: `MainActivity` honours `EXTRA_START_STREAM` from **any** caller in release builds (`app/…/afterlens/MainActivity.kt:75-81`). Another app on the phone could open Afterlens and make it go live. Limits: the camera permission must already be granted, Afterlens comes to the front visibly with the LIVE sign and notification, and viewers still need the password. Follow-up: accept the extra only from our own tile (for example a per-install random token in the PendingIntent, checked in the activity). |
 | M3 | PendingIntents are immutable and explicit | ✅ | `StreamingService.kt:212-216`, `230-234`; `StreamTileService.kt:72-79`; all `FLAG_IMMUTABLE` with explicit component intents. |
 | M4 | Debug-only intents are gated | ✅ | `MainActivity.kt:96` returns early unless `BuildConfig.DEBUG`; that is the only caller of `CredentialStore.setForDebug` and `injectFailure`. Release builds have R8 on (`app/build.gradle.kts`, `isMinifyEnabled = true`). |
 | M5 | Debug app can't replace the release app | ✅ | Debug uses the `.debug` application ID and a public debug key (`app/build.gradle.kts`); release signing is separate (P10 signing task). |
@@ -126,10 +126,10 @@ Most important open items, in order:
 
 | ID | What | When |
 |---|---|---|
-| S-1 | Refuse connections to global IPv6 addresses (and decide on unknown interface names) | v1.0.x, or before v1.0 if time allows |
+| S-1 | ~~Refuse connections to global IPv6 addresses~~ done; unknown interface names still accepted | Done (v1.0); names: v1.1 |
 | S-2 | Parser fuzzing (Jazzer) with an ADR | Before v1.0, or accept the risk in doc 17 |
 | S-3 | Turn on the GitHub settings in B-3 | Before the v1.0 tag (owner) |
-| S-4 | `EXTRA_START_STREAM` only from our tile (M2) | v1.1 |
+| S-4 | ~~`EXTRA_START_STREAM` only from our tile (M2)~~ | Done (v1.0) |
 | S-5 | Bind Digest nonces to the client IP (A9); keep blocked entries in the throttle (A12) | v1.1 |
 | S-6 | Redact or drop raw exceptions in logcat; `INFO` level in release (C7) | v1.1 |
 | S-7 | "Open Wi-Fi" warning (T3) and Gradle dependency verification (D3) | v1.1 |
