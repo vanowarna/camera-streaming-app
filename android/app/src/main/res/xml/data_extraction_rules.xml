@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12+: nothing is copied to a cloud backup or to a new phone (doc 07 §7).
+    android:allowBackup="false" alone does not stop device-to-device transfer on Android 12+.
+    Settings and the encrypted stream password stay on this phone (its Keystore key never
+    moves, so a copied password could not be read anyway).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>
