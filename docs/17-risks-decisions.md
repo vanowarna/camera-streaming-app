@@ -57,6 +57,8 @@ This document *is* the decision log. ADRs live in `docs/adr/`.
 | D-82 | Until the P4 foreground service, a camera stream stops when the app leaves the screen (Android cuts background camera access anyway). Superseded by D-83 | 16 |
 | D-83 | The stream controller stays app-scoped in `AppContainer`; `StreamingService` (camera FGS) only follows its state: it starts with each camera stream from the START tap, holds the wake/Wi-Fi locks and ends with the stream. No activity–service binding. The test pattern does not use the service | 08, 16 |
 | D-84 | RTSP-Server forked into `:core:server` (`rtsp` package); security logic in the pure-Kotlin `:core:security`; viewers on mobile data or VPN refused after `accept()`; one login per TCP connection | ADR-0004 |
+| D-85 | Release versions are literals in `app/build.gradle.kts`, bumped by a release commit; `versionCode = (MAJOR*10000 + MINOR*100 + PATCH) * 100 + S` (S = N for `-rc.N`, 99 for final), so 1.0.0 = 1000099. Amends D-44 (F-Droid reads the literals) | 10, 13 |
+| D-86 | v1.0 device test with the owner's single phone: full checklist and 24 h soak on the Redmi Note 11 Pro, the CI emulator as the second device (replaces "≥ 3 phones" for v1.0) | 13, 20 |
 
 ## 3. ADRs
 

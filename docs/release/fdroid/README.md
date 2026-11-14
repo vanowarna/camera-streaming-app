@@ -19,7 +19,7 @@ Check each of these. If one is not true, fix it first.
 |---|---|---|
 | 1 | `v1.0.0` is tagged and the GitHub release exists | F-Droid builds from the tag's commit |
 | 2 | `fastlane/metadata/android/en-US/images/phoneScreenshots/` has 4–6 real screenshots | The listing looks empty without them ([how](../../../fastlane/metadata/android/en-US/images/phoneScreenshots/README.md)) |
-| 3 | The changelog file name in `fastlane/metadata/android/en-US/changelogs/` equals the 1.0.0 `versionCode` (`10000.txt` for the D-44 scheme) | F-Droid shows "What's new" from the file named after the version code |
+| 3 | The changelog file name in `fastlane/metadata/android/en-US/changelogs/` equals the 1.0.0 `versionCode` (`1000099.txt`; doc 10 §11) | F-Droid shows "What's new" from the file named after the version code |
 | 4 | `android/app/build.gradle.kts` at the tag has **literal** `versionCode` and `versionName` values | F-Droid's update check reads them from the source; a value that only comes from a CI variable or the git tag is invisible to it |
 | 5 | A release build works **without** the signing secrets (it just comes out unsigned) | F-Droid builds without our key and signs the APK itself |
 | 6 | No Google Play services, Firebase or tracking libraries | F-Droid only accepts free software (Afterlens has none of these) |
@@ -65,7 +65,7 @@ You do everything in the browser except one optional local test.
    - replace `COMMIT_SHA_OF_v1.0.0` with the full commit SHA of the `v1.0.0` tag. To find it,
      open <https://github.com/vanowarna/camera-streaming-app/tags>, click the commit link under
      `v1.0.0`, and copy the long 40-character ID from the address bar;
-   - if the 1.0.0 `versionCode` is not `10000`, change both `10000` values.
+   - the 1.0.0 `versionCode` is `1000099` (doc 10 §11); check it matches `android/app/build.gradle.kts` at the tag.
 5. Commit message: `New App: io.github.vanowarna.afterlens`. Click **Commit changes**.
 
 ### 4. Open the merge request
