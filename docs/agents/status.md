@@ -2,16 +2,16 @@
 
 > Update this file in **every** task PR. Keep it current, not historical (history goes in `log.md`).
 
-**Last updated:** 2026-11-10
+**Last updated:** 2026-11-14
 
 ## Where we are
 
 | Item | Value |
 |---|---|
-| Current phase | **P9 Final UI** (in review); P8 merged |
+| Current phase | **P10 Release v1.0** (in progress); P9 merged and tested by the owner ("perfect") |
 | Roadmap | Approved by the owner on 2026-10-13; P0 → P2 authorized then, P3 onward on 2026-10-16 (stop where owner input is needed) |
-| Active task | P9 on `phase/p9-final-ui`: "Monitor" design (owner-approved canvas <https://claude.ai/artifact/VnJ1BEiHyi9KvHamUXwzBT>), design system + non-UI features first, then screens |
-| Next task | Build the P9 screens on the new design system → green CI → owner tests P9 → P10 (release v1.0). Still open: owner tests P8, owner 24 h soak → tag `v0.1.0` |
+| Active task | P10 on `phase/p10-release`: signed releases, version from tag, SBOM, attestation, reproducibility, F-Droid metadata, privacy policy, security review |
+| Next task | Owner: release key + GitHub secrets (docs/release/signing-key.md) → tag `v1.0.0-rc.1` → owner v1.0 exit test → first PR `release/1.0.0` → `main` → tag `v1.0.0` → F-Droid MR |
 | Last phase tag | — |
 | Latest pre-release | `dev-latest` (Development build, updated on every `develop` merge) |
 
@@ -29,8 +29,8 @@
 | P6 MVP hardening (v0.1.0) | ✅ Merged (vanowarna/camera-streaming-app#8, orientation fix vanowarna/camera-streaming-app#9); owner 24 h soak pending | — |
 | P7 Pro controls + H.265 + audio | ✅ Merged (vanowarna/camera-streaming-app#10); owner: everything works (2026-11-06) | — |
 | P8 Extra outputs | ✅ Merged (vanowarna/camera-streaming-app#11) | — |
-| P9 Final UI | 🟡 In review (vanowarna/camera-streaming-app#12) | — |
-| P10 Release v1.0 | ⬜ | — |
+| P9 Final UI | ✅ Merged (vanowarna/camera-streaming-app#12); owner: "perfect" (2026-11-14) | — |
+| P10 Release v1.0 | 🔵 In progress (`phase/p10-release`) | — |
 | P11–P14 iOS | ⬜ | — |
 
 ## Open PRs
@@ -57,5 +57,6 @@
 | Item | Value |
 |---|---|
 | Test phones | Redmi Note 11 Pro, Android 13 (MIUI). Expect MIUI battery/autostart limits in P4 |
+| Computer | Windows 11 with Ubuntu on WSL2 (2026-11-14) |
 | Review time / week | _unknown (ask)_ |
 | Preferred communication | Short summaries with clear "what you need to do" steps |

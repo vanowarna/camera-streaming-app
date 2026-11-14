@@ -189,3 +189,10 @@ Entry template:
   - **Screens:** Welcome and Permissions (first run only), Live standby/streaming/landscape/dimmed with problem cards, Connect, Video, Pro (dials), Viewers, Settings, About, Diagnostics, background help.
 - **Verified:** Locally: Spotless clean; JVM tests pass (new: settings model, idle dimmer, health rules, blocked addresses, data use, send rate, network edit, sheet logic). CI: wave 1 green on the first run; the Settings slice needed the Compose preview dependency in `:app`.
 - **Open / next:** owner tests P9 on the Redmi; then P10 (release v1.0).
+- **Merge note:** CI green on the full phase (4 UI tests, all emulator checks); squash-merged as vanowarna/camera-streaming-app#12. Owner tested on the Redmi: "Its perfect" (2026-11-14). Owner's computer: Windows 11 + WSL2 Ubuntu.
+
+## 2026-11-14 — P10 — Release v1.0 started
+
+- **Branch:** `phase/p10-release` → `develop`
+- **Plan:** two parallel agents: (1) release engineering: version from tag, release signing from secrets, R8 in CI, SBOM, `release-android.yml` with attestation, reproducible-build check, owner signing-key guide; (2) F-Droid/fastlane metadata, privacy policy, security review v1, v1.0 exit checklist, CHANGELOG/README.
+- **Owner next:** create the release key in WSL2 and the four GitHub secrets, then the RC test.
